@@ -9,6 +9,7 @@ import { getRenderingConfig, inspectReelOutput, stageRunAudio, type RenderResult
 import type { ReelSpec } from './reel-spec.js';
 import { resolveReel, segmentsFromSession, type ResolvedReel } from './resolve.js';
 import { storyImagePrompt } from './style.js';
+import { stageLogos } from './logos.js';
 
 export type KitAsset = { url?: string; focus?: { x: number; y: number }; source?: 'upload' | 'cloudflare'; updatedAt?: number };
 export interface KitVisuals {
@@ -115,7 +116,7 @@ export async function generateKitAsset(session: ScriptSession, assetId: string) 
  */
 export function kitPublicDir() {
   const target = path.resolve('media/kit-public');
-  for (const folder of ['fonts', 'sfx', 'music', 'visuals']) {
+  for (const folder of ['fonts', 'sfx', 'music']) {
     const from = path.resolve('remotion/public', folder);
     if (fs.existsSync(from)) fs.cpSync(from, path.join(target, folder), { recursive: true, force: false, errorOnExist: false });
   }
@@ -156,7 +157,8 @@ async function prepareRender(session: ScriptSession) {
     src: segment.audioSrc, text: segments[index].words.join(' '), wordFrames: segments[index].wordFrames,
     start: segment.startFrame, duration: segment.durationInFrames,
   }));
-  return { serveUrl, inputProps: { reel, images, narration }, reel };
+  const logos = stageLogos(kit.spec, path.join(serveUrl, 'public'));
+  return { serveUrl, inputProps: { reel, images, narration, logos }, reel };
 }
 
 /** Frames worth inspecting: the end state of each shot (and the middle of long shots). */

@@ -1,5 +1,6 @@
 // Scene kit: data-driven scene components. Each takes a resolved scene (cue strings already turned into local frames).
 import React from 'react';
+import { logoKey, type KitLogo } from '../../kit/logo-key.js';
 import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
 import { IPhoneMockup } from '../PremiumVisuals.js';
 import {
@@ -29,13 +30,36 @@ export function IconByName({ name, size = 48, color }: { name?: string; size?: n
   }
 }
 
-/** Brand logo: drawn marks first, then approved files in remotion/public/visuals. Unknown names return null. */
-const logoFiles: Record<string, string> = { kafka: 'visuals/kafka.png', redis: 'visuals/redis.svg', zomato: 'visuals/zomato.png' };
+/**
+ * Real brand logos, resolved on the server (uploaded logos, then Simple Icons) and handed to the reel as props.
+ * KitReel registers them before rendering its children; every render receives the same props, so this stays deterministic.
+ */
+let registeredLogos: Record<string, KitLogo> = {};
+export function registerLogos(logos: Record<string, KitLogo> | undefined) { registeredLogos = logos ?? {}; }
+
 export function Logo({ name, size = 56 }: { name?: string; size?: number }) {
   if (!name) return null;
-  const key = name.toLowerCase();
-  if (key === 'whatsapp') return <WhatsAppMark size={size} />;
-  if (logoFiles[key]) return <Img src={staticFile(logoFiles[key])} style={{ width: size, height: size, objectFit: 'contain', borderRadius: size * 0.2 }} />;
+  const logo = registeredLogos[logoKey(name)];
+  if (logo?.type === 'glyph') {
+    const [r, g, b] = [0, 2, 4].map(i => parseInt(logo.hex.slice(i, i + 2), 16));
+    const ink = 0.299 * r + 0.587 * g + 0.114 * b > 186 ? '#111827' : '#ffffff';
+    return (
+      <svg width={size} height={size} viewBox="0 0 100 100" style={{ flexShrink: 0, borderRadius: size * 0.22, boxShadow: '0 6px 16px rgba(0,0,0,0.35)' }}>
+        <title>{logo.title}</title>
+        <rect width="100" height="100" rx="22" fill={`#${logo.hex}`} />
+        <g transform="translate(22 22) scale(2.333)"><path d={logo.path} fill={ink} /></g>
+      </svg>
+    );
+  }
+  if (logo?.type === 'image') {
+    return (
+      <div style={{ width: size, height: size, flexShrink: 0, borderRadius: size * 0.22, background: '#ffffff', display: 'grid', placeItems: 'center',
+        overflow: 'hidden', boxShadow: '0 6px 16px rgba(0,0,0,0.35)' }}>
+        <Img src={staticFile(logo.src)} style={{ width: '82%', height: '82%', objectFit: 'contain' }} />
+      </div>
+    );
+  }
+  if (logoKey(name) === 'whatsapp') return <WhatsAppMark size={size} />;
   return null;
 }
 
@@ -57,7 +81,7 @@ export type StoryProps = {
   people?: { names: string[]; label?: string; at: number; until?: number };
   counter?: { to: number; label: string; at: number };
   notifications?: { app: string; logo?: string; at: number; every?: number; until?: number;
-    items: Array<{ who: string; text: string; time: string }>; remaining?: { from: number; to: number; label: string } };
+    items: Array<{ who: string; text: string; time: string; logo?: string }>; remaining?: { from: number; to: number; label: string } };
   question?: { text: string; accent?: string; at: number; until?: number };
   card?: { who: string; text: string; time: string; altTime?: string; at: number; highlightAt?: number };
   takeaways?: { title: { kicker?: string; text: string; tone?: Tone; at?: number };
@@ -152,7 +176,7 @@ export function StoryScene({ scene, src, duration }: { scene: StoryProps; src: s
               border: `2px solid ${warn && depth === 0 ? C.amber : 'rgba(255,255,255,0.12)'}`, boxShadow: '0 18px 40px rgba(0,0,0,0.45)',
               display: 'flex', gap: 18, alignItems: 'center' }}>
               <div style={{ width: 60, height: 60, flexShrink: 0, display: 'grid', placeItems: 'center' }}>
-                {Logo({ name: n.logo, size: 60 }) ?? <div style={{ width: 60, height: 60, borderRadius: 16, background: C.cyan }} />}
+                {Logo({ name: item.logo ?? n.logo, size: 60 }) ?? <div style={{ width: 60, height: 60, borderRadius: 16, background: C.cyan }} />}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: sans, fontSize: 24, color: C.secondary }}>
@@ -227,7 +251,7 @@ export type PhoneProps = {
   title: Title; app: { name: string; logo?: string };
   screen: { type: 'steps'; counter?: { to: number; label: string; at: number };
     items: Array<{ label: string; icon?: string; tag?: string; tone: Tone; at: number }>; result?: { text: string; tone: Tone; at: number } }
-  | { type: 'chat'; title?: string; items: Array<{ who: string; text: string; time: string }>; highlightAt?: number; flip?: { to: string; at: number; tone: Tone } };
+  | { type: 'chat'; title?: string; items: Array<{ who: string; text: string; time: string; logo?: string }>; highlightAt?: number; flip?: { to: string; at: number; tone: Tone } };
   side?: { heading?: string; at?: number; gauges?: Array<{ label: string; from: number; to: number; at: number }>;
     alert?: { text: string; sub?: string; at: number; shake?: boolean } };
   notes?: Array<{ text: string; tone: Tone; solid?: boolean; at: number; until?: number }>;
@@ -315,7 +339,7 @@ function ChatScreen({ screen }: { screen: Extract<PhoneProps['screen'], { type: 
         const lit = screen.highlightAt !== undefined && f >= screen.highlightAt && (!screen.flip || f < screen.flip.at);
         return (
           <div key={item.who + i} style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-            <Avatar name={item.who} hue={hueOf(item.who)} size={56} />
+            {(item.logo ? Logo({ name: item.logo, size: 56 }) : null) ?? <Avatar name={item.who} hue={hueOf(item.who)} size={56} />}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 28, color: C.ink }}>{item.who}</div>
               <div style={{ fontFamily: sans, fontSize: 24, color: C.secondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.text}</div>
@@ -504,16 +528,20 @@ function FlowNodeView({ node, box, state, count, events, inPhone }: {
   const tag = tags.at(-1);
   const s = state?.state ?? 'idle';
   const color = toneColor(undefined, s === 'idle' ? C.secondary : undefined);
-  const visual = node.logo ? Logo({ name: node.logo, size: inPhone ? 48 : 66 })
-    : node.kind === 'person' ? <Avatar name={node.label} hue={hueOf(node.label)} size={inPhone ? 52 : 66} />
+  // A brand without a logo yet falls back to the same neutral icon as a generic node.
+  const visual = (node.logo ? Logo({ name: node.logo, size: inPhone ? 48 : 66 }) : null)
+    ?? (node.kind === 'person' ? <Avatar name={node.label} hue={hueOf(node.label)} size={inPhone ? 52 : 66} />
     : <IconByName name={node.icon ?? (node.kind === 'device' ? 'phone' : 'server')} size={inPhone ? 44 : 56}
-      color={{ idle: C.secondary, active: C.cyan, processing: C.purple, success: C.green, warning: C.amber, error: C.red, dim: C.detail }[s] ?? color} />;
+      color={{ idle: C.secondary, active: C.cyan, processing: C.purple, success: C.green, warning: C.amber, error: C.red, dim: C.detail }[s] ?? color} />);
   const badgeView = badge && <Chip color={toneColor(badge.tone)} solid size={26}>{badge.text}</Chip>;
   return (
     <>
       {node.kind === 'store'
         ? <Cylinder x={box.x} y={box.y} w={box.w} h={box.h} title={node.label} count={count?.toLocaleString('en-IN')} appear={appear} state={s} badge={badgeView} />
         : <Node x={box.x} y={box.y} w={box.w} h={box.h} appear={appear} state={s} icon={visual} title={node.label} sub={state?.sub ?? node.sub} badge={badgeView} />}
+      {node.kind === 'store' && node.logo && Logo({ name: node.logo, size: 1 }) && (
+        <div style={{ position: 'absolute', left: box.x - 24, top: box.y - box.h / 2 - 30, opacity: appear }}>{Logo({ name: node.logo, size: 48 })}</div>
+      )}
       {tag && <div style={{ position: 'absolute', left: box.x - box.w / 2, top: box.y + box.h / 2 + 8 }}>
         <Chip color={toneColor(tag.tone)} size={26}>{tag.lock && <Icon.lock size={24} color={toneColor(tag.tone)} />}{tag.text}</Chip>
       </div>}

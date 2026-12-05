@@ -5,10 +5,11 @@ import type { ResolvedReel, ResolvedShot } from '../../kit/resolve.js';
 import { KineticCaptions } from '../KineticCaptions.js';
 import { EditorialFonts, PremiumGridBackground } from '../PremiumVisuals.js';
 import { C, clamp, mono, sans } from './primitives.js';
-import { CardsScene, CtaScene, FlowScene, PhoneScene, RecordScene, StoryScene, WindowScene, toneColor } from './scenes.js';
+import { CardsScene, CtaScene, FlowScene, PhoneScene, RecordScene, StoryScene, WindowScene, registerLogos, toneColor } from './scenes.js';
+import type { KitLogo } from '../../kit/logo-key.js';
 
 export type KitNarration = { src: string; text: string; wordFrames: number[]; start: number; duration: number };
-export type KitReelProps = { reel: ResolvedReel; images: Record<string, string>; narration: KitNarration[] };
+export type KitReelProps = { reel: ResolvedReel; images: Record<string, string>; narration: KitNarration[]; logos?: Record<string, KitLogo> };
 
 const IRIS = 22;
 
@@ -108,7 +109,8 @@ function soundCues(reel: ResolvedReel) {
   return cues.sort((a, b) => a[1] - b[1]).filter((cue, i, all) => i === 0 || cue[1] - all[i - 1][1] >= 6);
 }
 
-export function KitReel({ reel, images, narration }: KitReelProps) {
+export function KitReel({ reel, images, narration, logos }: KitReelProps) {
+  registerLogos(logos);
   const ctaFrom = reel.shots.find(s => s.scene.kind === 'cta')?.from ?? reel.total;
   const storyRanges = reel.shots.filter(s => s.scene.kind === 'story').map(s => [s.from, s.from + s.duration] as [number, number]);
   return (

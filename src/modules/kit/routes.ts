@@ -12,6 +12,7 @@ import {
   generateKitAsset, kitRevision, missingAssets, renderKitReel, renderKitStills, resolveForSession, saveKitAsset, strippedJson, type KitVisuals,
 } from './session-kit.js';
 import type { ReelSpec } from './reel-spec.js';
+import { logoNames, resolveLogo, saveCustomLogo, saveLogoAlias } from './logos.js';
 
 type Deps = { persist: (session: ScriptSession) => Promise<void>; work: (handler: RequestHandler) => RequestHandler };
 type AutoJob = { status: 'running' | 'done' | 'failed'; progress: DirectorProgress; error?: string };
@@ -67,6 +68,25 @@ export function kitRouter({ persist, work }: Deps) {
   });
 
   router.get('/source-pack', (_req, res) => res.json({ files: sourcePack(scriptPromptText()) }));
+
+  // Logos: every brand named in the plan, found in your uploads or the Simple Icons library, or missing.
+  router.get('/:sessionId/logos', (req, res) => {
+    const current = session(req.params.sessionId);
+    if (!current) return res.status(404).json({ error: 'Session not found.' });
+    const names = current.kitVisuals ? logoNames(current.kitVisuals.spec) : [];
+    res.json({ logos: names.map(name => { const { logo: _logo, file: _file, ...status } = resolveLogo(name, true); return status; }) });
+  });
+  const logoImage = express.raw({ type: ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'application/octet-stream'], limit: '2mb' });
+  router.put('/logos/:name', logoImage, (req, res) => {
+    if (!Buffer.isBuffer(req.body)) return res.status(400).json({ error: 'Upload a PNG, JPEG, WebP or SVG logo.' });
+    try { saveCustomLogo(req.params.name, req.body); } catch (error) { return res.status(400).json({ error: (error as Error).message }); }
+    res.json({ ok: true });
+  });
+  router.post('/logos/:name/alias', json, (req, res) => {
+    const library = String(req.body?.library ?? '').trim();
+    if (!library) return res.status(400).json({ error: 'Type the library logo name, e.g. PostgreSQL.' });
+    try { res.json({ ok: true, title: saveLogoAlias(req.params.name, library) }); } catch (error) { res.status(400).json({ error: (error as Error).message }); }
+  });
 
   router.get('/:sessionId', (req, res) => {
     const current = session(req.params.sessionId);

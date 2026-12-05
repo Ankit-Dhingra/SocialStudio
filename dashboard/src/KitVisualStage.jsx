@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Bot, Camera, Check, Copy, Crosshair, Download, ImagePlus, Play, RefreshCw, Sparkles, TriangleAlert, Upload, Wand2, X } from 'lucide-react';
 import { pipelineFetch } from './pipeline-api.js';
 import { cleanPastedText } from './paste-clean.js';
+import { LogosPanel } from './LogosPanel.jsx';
 
 const kindLabel = { story: 'Story', phone: 'Phone', cards: 'Cards', flow: 'Flow', record: 'Record', window: 'Window', cta: 'CTA' };
 
@@ -248,6 +249,8 @@ export function KitVisualStage({ sessionId, toApiUrl, onReadyChange, onRender })
           </div>
         </section>
       )}
+
+      {kit && <LogosPanel sessionId={sessionId} toApiUrl={toApiUrl} planRevision={state.revision} />}
 
       {/* STEP 3: STILLS + RENDER */}
       {kit && (

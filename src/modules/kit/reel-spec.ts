@@ -29,7 +29,7 @@ const storyScene = z.strictObject({
   people: z.strictObject({ names: z.array(short(14)).min(2).max(20), label: short(24).optional(), at: cue, until: cue.optional() }).optional(),
   counter: z.strictObject({ to: z.number().int().positive(), label: short(20), at: cue }).optional(),
   notifications: z.strictObject({ app: short(20), logo: z.string().optional(), at: cue, every: z.number().int().min(3).max(30).optional(),
-    items: z.array(z.strictObject({ who: short(24), text: short(40), time: short(16) })).min(2).max(10),
+    items: z.array(z.strictObject({ who: short(24), text: short(40), time: short(16), logo: z.string().optional() })).min(2).max(10),
     remaining: z.strictObject({ from: z.number().int(), to: z.number().int(), label: short(20) }).optional(),
     until: cue.optional() }).optional(),
   question: z.strictObject({ text: short(40), accent: short(20).optional(), at: cue, until: cue.optional() }).optional(),
@@ -50,7 +50,7 @@ const phoneScene = z.strictObject({
       items: z.array(z.strictObject({ label: short(18), icon: short(4).optional(), tag: short(8).optional(), tone, at: cue })).min(1).max(5),
       result: z.strictObject({ text: short(20), tone, at: cue }).optional() }),
     z.strictObject({ type: z.literal('chat'), title: short(16).optional(),
-      items: z.array(z.strictObject({ who: short(16), text: short(28), time: short(14) })).min(1).max(6),
+      items: z.array(z.strictObject({ who: short(16), text: short(28), time: short(14), logo: z.string().optional() })).min(1).max(6),
       highlightAt: cue.optional(), flip: z.strictObject({ to: short(14), at: cue, tone }).optional() }),
   ]),
   side: z.strictObject({

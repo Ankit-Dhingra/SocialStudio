@@ -21,7 +21,7 @@ The kit renders: dark premium grid, matte graphite cards, glowing packets on das
 - Accuracy: show only what the narration says. Mark illustrative internals honestly (sub: "example", "simplified"). No invented company internals, no invented numbers.
 - Headings: aim for under ~26 characters so they stay on one big line (longer ones are shrunk or wrapped, and the scene moves down).
 - Text: Roman Hinglish or short English tech terms on screen ("Server pe safe store", "ACK ✓"). Never Devanagari on screen. Keep labels short (limits below are enforced).
-- Brand logos: only use logo names from the supported list. Otherwise use an icon.
+- Real logos: whenever a node, app, card or notification is a real company or product (PhonePe, HDFC Bank, NPCI, Uber, AWS, Kafka), set "logo" to its proper name. The studio finds the official logo automatically; generic parts ("Server", "Cache") use an icon instead.
 - Cover every narration scene exactly once, in order, with beats.`;
 
 export const guideCues = `## Cues (timing)
@@ -58,8 +58,8 @@ export const kindGuides: Record<string, string> = {
   "focusChip": [ { "text": "≤22", "tone": "red|green|amber|cyan|purple|white", "at": cue } ],   // status chip above the prop; each replaces the previous ("✕ No network" → "● Internet ON")
   "people": { "names": ["Maa","Rahul",...2–20], "label": "≤24", "at": cue },                      // avatar row (senders, riders, customers)
   "counter": { "to": 1000, "label": "≤20", "at": cue },                                           // green pill counting up, shown next to people.label
-  "notifications": { "app": "WhatsApp", "logo": "whatsapp", "at": cue, "every": 7,
-      "items": [ { "who": "≤24", "text": "≤40", "time": "≤16" } ×2–10 ], "remaining": { "from": 1000, "to": 640, "label": "≤20" } },  // phone notification stack
+  "notifications": { "app": "WhatsApp", "logo": "WhatsApp", "at": cue, "every": 7,
+      "items": [ { "who": "≤24", "text": "≤40", "time": "≤16", "logo": "<brand if the sender is a company>" } ×2–10 ], "remaining": { "from": 1000, "to": 640, "label": "≤20" } },  // phone notification stack
   "question": { "text": "≤40", "accent": "≤20 (amber)", "at": cue },                             // the hook question
   "card": { "who": "≤24", "text": "≤40", "time": "≤16", "altTime": "≤24", "at": cue, "highlightAt": cue },   // one message/receipt card, a value highlighted
   "takeaways": { "title": { "kicker": "✓ ASLI ENGINEERING", "text": "≤48", "tone": "green", "at": cue },
@@ -74,7 +74,7 @@ export const kindGuides: Record<string, string> = {
   "screen": { "type": "steps", "counter": { "to": 1000, "label": "≤12", "at": cue },
               "items": [ { "label": "≤18", "icon": "1 emoji", "tag": "≤8", "tone": "<tone>", "at": cue } ×1–5 ],
               "result": { "text": "≤20", "tone": "red", "at": cue } }
-        OR { "type": "chat", "title": "≤16", "items": [ { "who": "≤16", "text": "≤28", "time": "≤14" } ×1–6 ],
+        OR { "type": "chat", "title": "≤16", "items": [ { "who": "≤16", "text": "≤28", "time": "≤14", "logo": "<brand if the sender is a company>" } ×1–6 ],
               "highlightAt": cue, "flip": { "to": "≤14", "at": cue, "tone": "red" } },     // flip = every time changes (wrong-time bugs, price changes)
   "side": { "heading": "≤24", "at": cue, "gauges": [ { "label": "≤14", "from": 0–100, "to": 0–100, "at": cue } ×≤3 ],
             "alert": { "text": "≤20", "sub": "≤48", "at": cue } },                          // resources, load, battery, latency
@@ -130,7 +130,7 @@ teaser = dims the scene and teases the next problem ("Ek aur problem…").`,
 export const guideVocabulary = `## Allowed values
 tone: cyan (data moving / active), purple (processing), green (success / online / correct), amber (waiting / warning), red (error / wrong / offline), white.
 icon: server, db, phone, lock, clock, cpu, check, cross, wifi, wifi-off, gear, user.
-logo (only these are bundled; otherwise omit logo and use icon): whatsapp, kafka, redis, zomato.
+logo: the company/product name as people write it ("HDFC Bank", "Google Pay", "Apache Kafka"). Use it for every real brand; omit it for generic components (they get an icon).
 Kicker convention: "❌ PROBLEM", "❌ NAIVE APPROACH", "✓ THE FIX", "FLOW", "01 · <PRINCIPLE>", "✓ ASLI ENGINEERING".`;
 
 export const guideImages = `## Images (assets)

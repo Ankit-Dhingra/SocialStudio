@@ -112,3 +112,26 @@ test('ChatGPT copy escaping is removed before parsing', () => {
   const pasted = '{\\\n&#x20; "title": "a b",\\\n&#x20; "x": "q\\nz"\\\n}';
   assert.deepEqual(JSON.parse(cleanPastedText(pasted)), { title: 'a b', x: 'q\nz' });
 });
+
+test('logos: library matches, aliases and uploads (temporary library)', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  process.env.LOGOS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-logos-'));
+  const { logoNames, resolveLogo, saveCustomLogo, saveLogoAlias, stageLogos } = await import('../src/modules/kit/logos.js');
+  assert.equal(resolveLogo('PhonePe').source, 'library');
+  assert.equal(resolveLogo('HDFC').title, 'HDFC Bank');
+  assert.equal(resolveLogo('Kafka').title, 'Apache Kafka');
+  assert.equal(resolveLogo('NPCI').source, 'missing');
+  assert.equal(saveLogoAlias('Postgres', 'PostgreSQL'), 'PostgreSQL');
+  assert.equal(resolveLogo('postgres').title, 'PostgreSQL');
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4f00000000049454e44ae426082', 'hex');
+  saveCustomLogo('NPCI', png);
+  assert.equal(resolveLogo('npci').source, 'custom');
+  assert.throws(() => saveCustomLogo('Bad', Buffer.from('<svg onload="x()"></svg>')), /Upload a PNG/);
+  const spec = { beats: [{ shots: [{ scene: { nodes: [{ logo: 'NPCI' }, { logo: 'Uber' }], app: { logo: 'uber' } } }] }] };
+  assert.deepEqual(logoNames(spec).sort(), ['NPCI', 'uber']);
+  const staged = stageLogos(spec, fs.mkdtempSync(path.join(os.tmpdir(), 'kit-public-')));
+  assert.equal(staged.npci.type, 'image');
+  assert.equal(staged.uber.type, 'glyph');
+});

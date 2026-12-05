@@ -33,6 +33,7 @@ media/tmp/
 media/kit-bundle/
 media/kit-public/
 media/pronunciations.json
+media/logos/
 !media/.gitkeep
 videos/**/build/
 videos/**/out/

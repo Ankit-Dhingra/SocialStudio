@@ -9,6 +9,7 @@ import path from 'node:path';
 import { openBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import { KitCueError, resolveReel, segmentsFromSession } from '../../src/modules/kit/resolve.js';
 import { kitBundle } from '../../src/modules/kit/session-kit.js';
+import { stageLogos } from '../../src/modules/kit/logos.js';
 import { stageRunAudio } from '../../src/modules/render/video-renderer.js';
 
 const arg = (name: string) => process.argv.find(a => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=')
@@ -48,7 +49,8 @@ const narration = session.timeline.segments.map((segment: any, index: number) =>
   src: segment.audioSrc, text: segments[index].words.join(' '), wordFrames: segments[index].wordFrames,
   start: segment.startFrame, duration: segment.durationInFrames,
 }));
-const inputProps = { reel, images, narration };
+const logos = stageLogos(spec, path.join(serveUrl, 'public'));
+const inputProps = { reel, images, narration, logos };
 
 await fs.mkdir(out, { recursive: true });
 const browser = await openBrowser('chrome');
