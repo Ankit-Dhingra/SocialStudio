@@ -1,4 +1,3 @@
-import { canonicalBrandText } from './brand.js';
 
 const commonSpellings: Readonly<Record<string, string>> = {
   'मैं': 'main', 'में': 'mein', 'है': 'hai', 'हैं': 'hain', 'हूँ': 'hoon',
@@ -97,18 +96,3 @@ export function toHinglish(text: string): string {
 }
 
 // Keep URLs, file references, cue matching and entity identity intact when preparing display props.
-const internalFields = new Set([
-  'id', 'sceneId', 'entity', 'source', 'target', 'from', 'to', 'asset', 'beatAsset', 'lottieAsset',
-  'audioSrc', 'bgmSrc', 'src', 'url', 'publicPostUrl', 'cue', 'cues', 'evidence', 'continuity',
-  'action', 'actionCue', 'openCue', 'scanCue', 'takeawayCue', 'spokenNarration',
-]);
-
-export function localizeVideoText<T>(props: T): T {
-  if (typeof props === 'string') return toHinglish(canonicalBrandText(props)) as T;
-  if (Array.isArray(props)) return props.map(item => localizeVideoText(item)) as T;
-  if (!props || typeof props !== 'object') return props;
-  return Object.fromEntries(Object.entries(props).map(([field, value]) =>
-    [field, internalFields.has(field) ? value : localizeVideoText(value)],
-  )) as T;
-}
-

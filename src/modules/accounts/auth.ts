@@ -118,11 +118,3 @@ export function studioAuthentication(config: ReturnType<typeof studioAuthConfig>
     media: [verify, authenticate(false)],
   };
 }
-
-export const requireStudioOwner: RequestHandler = (_req, res, next) => {
-  if (!res.locals.studioOwner) {
-    res.status(403).json({ error: 'Operator access is required.' });
-    return;
-  }
-  next();
-};

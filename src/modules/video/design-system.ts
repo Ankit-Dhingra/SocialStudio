@@ -77,4 +77,3 @@ export const VideoDesignTokens = {
     focus: 0.78, transition: 0.40, artwork: 6 },
 };
 
-export const visualDirectionStyle = 'Behind The Tech uses a near-black 56px grid, matte graphite surfaces, Inter typography, cyan data flow and purple processing accents. Use green, amber and red for semantic states. Keep routes crisp and dashed, use progressive reveals and stable object IDs, and retain authentic device UI colors. Use the current stage contract for output.';

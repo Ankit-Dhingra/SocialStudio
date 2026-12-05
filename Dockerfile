@@ -39,11 +39,8 @@ RUN node -e "require('@remotion/renderer').ensureBrowser().then(r => console.log
 COPY . .
 RUN npm --prefix dashboard run build
 
-# Pre-bundle Remotion composition at build time so runtime has 0% Webpack CPU load
-RUN npm run bundle:remotion
-
 # Create media directories
-RUN mkdir -p /app/media/tmp /app/media/runs
+RUN mkdir -p /app/media/tmp /app/media/runs /app/media/sessions
 
 ENV NODE_ENV=production
 ENV TMPDIR=/app/media/tmp
@@ -51,5 +48,5 @@ ENV TMPDIR=/app/media/tmp
 # Expose API port
 EXPOSE 4000
 
-# Start API + in-process BullMQ Worker
+# Start the API (serves the dashboard and renders reels)
 CMD ["npm", "start"]

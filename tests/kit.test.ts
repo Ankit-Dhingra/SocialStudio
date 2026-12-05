@@ -1,0 +1,114 @@
+// Tests for the scene-kit reel flow: cues, validation, auto-fixes, heading layout, pronunciations and paste cleaning.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { cleanPastedText } from '../dashboard/src/paste-clean.js';
+import { KitCueError, cueFrame, normalizeSpec, resolveReel, type NarrationSegment } from '../src/modules/kit/resolve.js';
+import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
+import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';
+
+// Two narration scenes of 30 frames per word.
+const segments: NarrationSegment[] = [
+  { start: 0, duration: 150, words: ['Rahul', 'ne', 'message', 'bheja.', 'Phone', 'offline'], wordFrames: [0, 25, 50, 75, 100, 125],
+    altWords: ['राहुल', 'ने', 'मैसेज', 'भेजा।', 'फोन', 'ऑफलाइन'] },
+  { start: 150, duration: 120, words: ['Follow', 'Behind', 'The', 'Tech.'], wordFrames: [0, 30, 60, 90] },
+];
+
+const reel = (beats: unknown[], extra: Record<string, unknown> = {}) => ({
+  version: 'kit/1', header: { series: 'System design', topic: 'Chat', brand: 'Behind The Tech' },
+  assets: [{ id: 'story', prompt: 'A student holding a phone at a hill station at dusk.' }], beats, ...extra,
+});
+const flowBeat = (events: unknown[], nodes?: unknown[]) => ({
+  scenes: [0, 0],
+  shots: [{ scene: { kind: 'flow', titles: [{ text: 'Ek message ka safar' }],
+    nodes: nodes ?? [
+      { id: 'rahul', kind: 'person', label: 'Rahul', col: 0, row: 0 },
+      { id: 'server', kind: 'service', label: 'Server', col: 0, row: 1 },
+    ],
+    links: [{ from: 'rahul', to: 'server' }], events } }],
+});
+const ctaBeat = { scenes: [1, 1], shots: [{ scene: { kind: 'cta', line: 'Har app ke peeche ki engineering', followAt: '1@0' } }] };
+
+test('cues resolve by word index, phrase, offset and spoken form', () => {
+  assert.equal(cueFrame('0@2', segments), 50);
+  assert.equal(cueFrame('0:message bheja', segments), 50);
+  assert.equal(cueFrame('0@2+8', segments), 58);
+  assert.equal(cueFrame('1:Tech', segments), 240);
+  assert.equal(cueFrame('0:ऑफलाइन', segments), 125); // phrase copied from the spoken (Devanagari) text
+  assert.throws(() => cueFrame('0:nahi hai', segments), /phrase not found/);
+  assert.throws(() => cueFrame('5@0', segments), /does not exist/);
+});
+
+test('a valid spec resolves to shots with local frames', () => {
+  const resolved = resolveReel(reel([flowBeat([{ type: 'packet', from: 'rahul', to: 'server', at: '0@2', until: '0@3' }]), ctaBeat]), segments);
+  assert.equal(resolved.shots.length, 2);
+  assert.equal(resolved.total, 270);
+  const packet = (resolved.shots[0].scene as any).events[0];
+  assert.deepEqual([packet.at, packet.until], [50, 75]);
+  assert.equal((resolved.shots[1].scene as any).followAt, 0);
+});
+
+test('validation reports every problem at once', () => {
+  try {
+    resolveReel(reel([flowBeat([{ type: 'packet', from: 'rahul', to: 'servr', at: '0:missing' }]), ctaBeat]), segments);
+    assert.fail('expected validation errors');
+  } catch (error) {
+    assert.ok(error instanceof KitCueError);
+    const text = error.issues.join('\n');
+    assert.match(text, /unknown node "servr"/);
+    assert.match(text, /phrase not found/);
+  }
+});
+
+test('beats must cover every scene once, in order', () => {
+  assert.throws(() => resolveReel(reel([ctaBeat]), segments), /scene 0 must come next/);
+});
+
+test('placeholder text from the guide is rejected', () => {
+  const beat = flowBeat([]);
+  (beat.shots[0].scene as any).titles = [{ text: '≤48' }];
+  assert.throws(() => resolveReel(reel([beat, ctaBeat]), segments), /Placeholder text/);
+});
+
+test('cosmetic slips are fixed automatically', () => {
+  const spec = normalizeSpec({
+    ...reel([{ scenes: [0, 0], shots: [{ scene: { kind: 'story', image: 'Highway_Trip', focus: { x: 0.5, y: 0.4 } } }] }, ctaBeat]),
+    header: { series: 'System design', topic: 'How FASTag Automatically Deducts Toll', brand: 'Behind The Tech' },
+    assets: [{ id: 'Highway_Trip', prompt: 'A car crossing a highway toll plaza at dusk.' }],
+  }) as any;
+  assert.ok(spec.header.topic.length <= 20);
+  assert.equal(spec.assets[0].id, 'highway-trip');
+  assert.equal(spec.beats[0].shots[0].scene.image, 'highway-trip');
+  assert.doesNotThrow(() => resolveReel(spec, segments));
+});
+
+test('long headings shrink, and content moves below a wrapped heading', () => {
+  const short = titleMetrics('Ek message ka safar', 'FLOW');
+  assert.equal(short.fontSize, 56);
+  assert.equal(short.lines, 1);
+  assert.equal(contentShift([{ text: 'Ek message ka safar', kicker: 'FLOW' }]), 0);
+  const long = titleMetrics('NETC finds the issuing bank and checks the linked balance', 'FLOW');
+  assert.equal(long.lines, 2);
+  assert.ok(long.bottom > designedTitleBottom);
+  assert.ok(contentShift([{ text: 'NETC finds the issuing bank and checks the linked balance', kicker: 'FLOW' }]) > 0);
+});
+
+test('pronunciations change only listed whole words', () => {
+  const list = [{ word: 'FASTag', say: 'फास्टैग', updatedAt: 0 }, { word: 'UPI', keep: true, updatedAt: 0 }];
+  assert.equal(applyPronunciations('कार पर FASTag है, fastag-based UPI नहीं', list), 'कार पर फास्टैग है, फास्टैग-based UPI नहीं');
+  assert.equal(applyPronunciations('MyFASTagApp', list), 'MyFASTagApp');
+});
+
+test('risky words are detected once with their scenes and saved decisions', () => {
+  const words = riskyWords(['FASTag और NPCI', 'फिर FASTag, H3 cell', 'normal words only'], [{ word: 'NPCI', keep: true, updatedAt: 0 }]);
+  const byWord = Object.fromEntries(words.map(word => [word.word, word]));
+  assert.deepEqual(byWord.FASTag.scenes, [0, 1]);
+  assert.equal(byWord.FASTag.status, 'new');
+  assert.equal(byWord.NPCI.status, 'keep');
+  assert.ok(byWord.H3);
+  assert.equal(words.length, 3);
+});
+
+test('ChatGPT copy escaping is removed before parsing', () => {
+  const pasted = '{\\\n&#x20; "title": "a b",\\\n&#x20; "x": "q\\nz"\\\n}';
+  assert.deepEqual(JSON.parse(cleanPastedText(pasted)), { title: 'a b', x: 'q\nz' });
+});

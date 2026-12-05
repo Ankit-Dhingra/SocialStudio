@@ -1,7 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MotionPreview } from './MotionPreview.jsx';
-import { ManualVisualImport } from './ManualVisualImport.jsx';
 import { KitVisualStage } from './KitVisualStage.jsx';
 import { cleanPastedText } from './paste-clean.js';
 import { PronunciationPanel } from './PronunciationPanel.jsx';
@@ -284,22 +282,12 @@ function App({ userId, accountControls }) {
   const [copiedScript, setCopiedScript] = useState(false);
   const [audioSynthesizing, setAudioSynthesizing] = useState(false);
   const [audioResult, setAudioResult] = useState(null);
-  const [stills, setStills] = useState([]);
-  const [reviewedVisualRevision, setReviewedVisualRevision] = useState(null);
-  const [generatingStills, setGeneratingStills] = useState(false);
-  const [automaticVisualJob, setAutomaticVisualJob] = useState('');
-  const [automaticVisualProgress, setAutomaticVisualProgress] = useState(null);
-  const [visualMode, setVisualMode] = useState('automatic');
-  const [visualPreviewError, setVisualPreviewError] = useState(null);
-  const [selectedStill, setSelectedStill] = useState(null);
-  const [selectedMotionFrame, setSelectedMotionFrame] = useState(null);
   const [renderProgress, setRenderProgress] = useState(0);
   const [rendering, setRendering] = useState(false);
   const [renderedMediaUrl, setRenderedMediaUrl] = useState('');
   const [kitReady, setKitReady] = useState(false);
   const [copiedScriptPrompt, setCopiedScriptPrompt] = useState(false);
   useEffect(() => { setKitReady(false); }, [session?.id]);
-  const kitActive = kitReady || Boolean(session?.kitVisuals);
   const [renderError, setRenderError] = useState('');
   const [qaReport, setQaReport] = useState(null);
 
@@ -360,7 +348,6 @@ function App({ userId, accountControls }) {
               setCustomScriptText(fullSession.currentMarkdown);
             }
             if (fullSession.audioResult) setAudioResult(fullSession.audioResult);
-            if (fullSession.stillPreviews) setStills(fullSession.stillPreviews);
 
             const rState = statusData.renderState || fullSession.renderState;
             setRenderError(rState?.status === 'failed' ? rState.error || 'Render failed.' : '');
@@ -424,7 +411,6 @@ function App({ userId, accountControls }) {
         if (session?.id === sessionId) {
           setSession(null);
           setAudioResult(null);
-          setStills([]);
           setRenderedMediaUrl('');
           setStage(1);
           localStorage.removeItem(activeSessionKey);
@@ -444,13 +430,11 @@ function App({ userId, accountControls }) {
       const res = await pipelineFetch(toApiUrl(`/api/pipeline/status/${sess.id}`));
       let fullSession = sess;
       let fullAudio = null;
-      let fullStills = [];
       let mediaUrl = '';
       if (res.ok) {
         const data = await res.json();
         fullSession = data.session || sess;
         fullAudio = fullSession.audioResult || null;
-        fullStills = fullSession.stillPreviews || [];
         mediaUrl = data.mediaUrl || fullSession.renderState?.mediaUrl || '';
       }
       setSession(fullSession);
@@ -463,7 +447,6 @@ function App({ userId, accountControls }) {
         setCustomScriptText(fullSession.currentMarkdown);
       }
       setAudioResult(fullAudio);
-      setStills(fullStills);
       setRenderedMediaUrl(mediaUrl);
       setRenderError(fullSession.renderState?.status === 'failed' ? fullSession.renderState.error || 'Render failed.' : '');
       localStorage.setItem(activeSessionKey, fullSession.id);
@@ -475,7 +458,7 @@ function App({ userId, accountControls }) {
         s = 2;
       } else if (mediaUrl) {
         s = 4;
-      } else if (fullStills && fullStills.length > 0) {
+      } else if (fullSession.kitVisuals) {
         s = 3;
       } else if (fullAudio) {
         s = 2;
@@ -497,7 +480,6 @@ function App({ userId, accountControls }) {
     }
     setSession(null);
     setAudioResult(null);
-    setStills([]);
     setRenderedMediaUrl('');
     setStage(1);
     setIsEditingScript(false);
@@ -528,7 +510,6 @@ function App({ userId, accountControls }) {
             if (data.session) {
               setSession(data.session);
               if (data.session.audioResult) setAudioResult(data.session.audioResult);
-              if (data.session.stillPreviews) setStills(data.session.stillPreviews);
             }
             const status = rState && rState.status !== 'idle' ? rState.status : job?.status;
             setRenderProgress((job?.status === 'running' ? job.progress : rState?.progress) ?? 0);
@@ -552,43 +533,11 @@ function App({ userId, accountControls }) {
   }, [rendering, session?.id]);
 
   function clearRenderPreview() {
-    setStills([]);
-    setReviewedVisualRevision(null);
-    setSelectedStill(null);
     setQaReport(null);
     setRendering(false);
     setRenderProgress(0);
     setRenderError('');
     setRenderedMediaUrl('');
-  }
-
-  // 0. Full Reel Generator (Server-Orchestrated)
-  async function handleGenerateReel() {
-    if (!topic.trim()) return;
-    setStudioLoading(true);
-    setRenderError('');
-    clearRenderPreview();
-    try {
-      const res = await pipelineFetch(toApiUrl('/api/pipeline/generate-reel'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic: topic.trim(), angle: angle.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to start reel generation');
-
-      const curSession = data.session || { id: data.sessionId };
-      setSession(curSession);
-      localStorage.setItem(activeSessionKey, data.sessionId);
-      setRendering(true);
-      setRenderProgress(data.job?.progress || 10);
-      setStage(4);
-    } catch (err) {
-      setRenderError(err.message);
-      alert(`Reel Generation Error: ${err.message}`);
-    } finally {
-      setStudioLoading(false);
-    }
   }
 
   // 1. Generate Script via AI (Contract V4)
@@ -774,65 +723,6 @@ function App({ userId, accountControls }) {
     }
   }
 
-  useEffect(() => {
-    setVisualMode(session?.visualAssets?.source === 'manual' ? 'manual' : 'automatic');
-  }, [session?.id, session?.visualAssets?.source]);
-
-  function acceptVisualPreviews(data) {
-    setStills(data.stills || []);
-    setReviewedVisualRevision({ sessionId: session.id, fingerprint: data.visuals.fingerprint });
-    setSession(current => current?.id === session.id ? { ...current, visualAssets: data.visuals } : current);
-    setVisualPreviewError(null);
-  }
-
-  async function handleGenerateStills(editorFeedback, sceneIndex) {
-    if (!session?.id) return;
-    setGeneratingStills(true);
-    setAutomaticVisualJob(session.id);
-    setAutomaticVisualProgress(null);
-    setVisualPreviewError(null);
-    try {
-      const res = await pipelineFetch(toApiUrl('/api/pipeline/stills'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: session.id, editorFeedback, sceneIndex, visualMode: 'automatic' }),
-      });
-      let data = await res.json();
-      let status = res.status;
-      if (status === 202) {
-        setAutomaticVisualProgress(data.automaticProgress);
-        const endpoint = toApiUrl(`/api/pipeline/stills/${session.id}`);
-        for (;;) {
-          await new Promise(resolve => setTimeout(resolve, 2000));
-          const poll = await pipelineFetch(endpoint);
-          const snapshot = await poll.json();
-          if (!poll.ok) throw new Error(snapshot.error || 'Could not check Automatic Groq progress.');
-          if (snapshot.automaticResult) {
-            ({ status, body: data } = snapshot.automaticResult);
-            break;
-          }
-          if (!snapshot.automaticProgress) throw new Error('Automatic Groq lost its job status. Click Generate Visuals to resume.');
-          setAutomaticVisualProgress(snapshot.automaticProgress);
-        }
-      }
-      if (status >= 400) {
-        const details = data.issues?.slice(0, 3).map(issue => {
-          const scenes = issue.scenes?.map(index => index + 1).join(', ');
-          return [issue.message, scenes ? `Scenes ${scenes}` : '', issue.path, issue.resolution].filter(Boolean).join(' · ');
-        });
-        throw new Error((details?.length ? details : [data.error || 'Failed to generate visual stills']).join(' | '));
-      }
-      acceptVisualPreviews(data);
-      setRenderedMediaUrl('');
-    } catch (err) {
-      setVisualPreviewError({ sessionId: session.id, message: err.message });
-    } finally {
-      setAutomaticVisualJob('');
-      setAutomaticVisualProgress(null);
-      setGeneratingStills(false);
-    }
-  }
-
   // 5. Trigger Video Render
   async function handleRenderVideo() {
     if (!session?.id) return;
@@ -841,16 +731,7 @@ function App({ userId, accountControls }) {
     setRenderProgress(5);
     setStage(4);
     try {
-      const res = kitActive ? await pipelineFetch(toApiUrl(`/api/pipeline/kit/${encodeURIComponent(session.id)}/render`), { method: 'POST' })
-        : await pipelineFetch(toApiUrl('/api/pipeline/render'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId: session.id,
-          visualRevision: reviewedVisualRevision?.sessionId === session.id
-            ? reviewedVisualRevision.fingerprint : session.visualAssets?.inputRevision ? session.visualAssets.fingerprint : undefined,
-        }),
-      });
+      const res = await pipelineFetch(toApiUrl(`/api/pipeline/kit/${encodeURIComponent(session.id)}/render`), { method: 'POST' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Render trigger failed');
     } catch (err) {
@@ -869,7 +750,6 @@ function App({ userId, accountControls }) {
   }
 
   const detectedKeys = detectKeys(customScriptText);
-  const awaitingManualVisuals = visualMode === 'manual' && session?.visualAssets?.source !== 'manual';
 
   const libraryReels = sessionsList.filter((s) => Boolean(s.hasVideo || s.mediaUrl));
   const draftsList = sessionsList.filter((s) => !s.hasVideo && !s.mediaUrl);
@@ -1564,7 +1444,7 @@ function App({ userId, accountControls }) {
                 >
                   <div className="timeline-step-circle">{stage > 3 ? <Check size={13} strokeWidth={2.5} /> : '3'}</div>
                   <div className="timeline-step-text">
-                    <span className="timeline-step-title">3. Visual Stills Review</span>
+                    <span className="timeline-step-title">3. Visual Story</span>
                     <span className="timeline-step-sub">{session?.storyboard?.scenes?.length ? `${session.storyboard.scenes.length} Visual Cuts QA` : 'Visual Cuts QA'}</span>
                   </div>
                 </button>
@@ -2400,7 +2280,7 @@ function App({ userId, accountControls }) {
                     <button
                       type="button"
                       className="btn btn-primary"
-                      disabled={rendering || (!kitActive && Boolean(session?.visualAssets?.unresolvedScenes?.length))}
+                      disabled={rendering || !(kitReady || session?.kitVisuals)}
                       onClick={handleRenderVideo}
                       style={{
                         padding: '8px 20px',
@@ -2413,10 +2293,6 @@ function App({ userId, accountControls }) {
                       <span>{rendering ? `Rendering (${renderProgress}%)` : 'Start Render'}</span>
                     </button>
                   </div>
-
-                  {!!session?.visualAssets?.unresolvedScenes?.length && (
-                    <p role="status" className="text-sm text-amber-200">Return to visual previews and retry the flagged scenes to enable export.</p>
-                  )}
 
                   {/* PROGRESS BAR */}
                   {rendering && (
@@ -2583,49 +2459,6 @@ function App({ userId, accountControls }) {
         </div>
       )}
 
-      {/* =========================================================================
-          STILL LIGHTBOX MODAL (FROM STAGE 3)
-          ========================================================================= */}
-      {selectedStill && (
-        <div
-          className="still-lightbox-overlay"
-          onClick={() => setSelectedStill(null)}
-          style={{ zIndex: 100 }}
-        >
-          <div className="still-lightbox-content" onClick={(e) => e.stopPropagation()}>
-            <div className="still-lightbox-header">
-              <span style={{ fontSize: 13, fontWeight: 700 }}>
-                {selectedStill.label || 'Still Preview (1080×1920)'}
-              </span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setSelectedStill(null)}
-              >
-                <X size={14} />
-              </button>
-            </div>
-            {selectedStill.motionFrames?.length > 0 && (
-              <div className="still-motion-controls" role="group" aria-label="Motion keyframes">
-                {selectedStill.motionFrames.map((beat) => (
-                  <button
-                    key={beat.label}
-                    type="button"
-                    className={`btn btn-sm ${(selectedMotionFrame?.label || 'After') === beat.label ? 'btn-primary' : 'btn-ghost'}`}
-                    aria-pressed={(selectedMotionFrame?.label || 'After') === beat.label}
-                    onClick={() => setSelectedMotionFrame(beat)}
-                  >
-                    {beat.label}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="still-lightbox-body">
-              <img src={toApiUrl(selectedMotionFrame?.url || selectedStill.url)} alt={selectedStill.label || 'Reel preview'} />
-            </div>
-          </div>
-        </div>
-      )}
       {/* FLOATING TOAST NOTIFICATION */}
       {draftToast && (
         <div className="toast-notification" role={draftToast.error ? 'alert' : 'status'}>

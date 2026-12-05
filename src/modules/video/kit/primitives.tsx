@@ -21,11 +21,6 @@ export function usePop(at: number, frames = 12) {
   const { fps } = useVideoConfig();
   return spring({ frame: frame - at, fps, durationInFrames: frames, config: { damping: 14, mass: 0.6 } });
 }
-/** Linear-eased 0→1 between two local frames. */
-export function useSpan(from: number, to: number) {
-  return interpolate(useCurrentFrame(), [from, to], [0, 1], ease);
-}
-
 export type State = 'idle' | 'active' | 'processing' | 'success' | 'warning' | 'error' | 'dim';
 export const stateColor: Record<State, string> = {
   idle: 'rgba(255,255,255,0.18)', active: C.cyan, processing: C.purple, success: C.green, warning: C.amber, error: C.red,

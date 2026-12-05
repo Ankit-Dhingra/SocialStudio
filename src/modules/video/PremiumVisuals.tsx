@@ -2,7 +2,7 @@ import React, { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { AbsoluteFill, Easing, interpolate, staticFile, useCurrentFrame, useDelayRender, useVideoConfig } from 'remotion';
 import { VideoDesignTokens as design } from './design-system.js';
 
-const { colors, effects, radius, spacing } = design;
+const { colors } = design;
 export const motionEase = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.22, 0.61, 0.36, 1) } as const;
 
 let loadedFonts: Promise<unknown> | undefined;
@@ -27,26 +27,6 @@ export function PremiumGridBackground() {
     backgroundSize: 'auto, 56px 56px, 56px 56px, auto, auto, auto',
     backgroundPosition: 'center',
   }} />;
-}
-
-export type PanelState = 'default' | 'active' | 'processing' | 'success' | 'warning' | 'error';
-export const panelAccents: Record<PanelState, string> = {
-  default: colors.border, active: colors.cyan, processing: colors.purple, success: colors.success,
-  warning: colors.warning, error: colors.error,
-};
-
-export function panelStyle(state: PanelState = 'default', emphasized = state === 'active'): CSSProperties {
-  const accent = panelAccents[state];
-  return { boxSizing: 'border-box', background: colors.surface, borderRadius: radius.card,
-    border: `1.5px solid ${state === 'default' ? accent : `${accent}${emphasized ? 'c9' : '88'}`}`,
-    padding: spacing.cardPadding, boxShadow: emphasized && state !== 'default'
-      ? `${effects.panelShadow}, ${effects.focusGlow} ${accent}22` : effects.panelShadow };
-}
-
-export function PremiumCard({ children, style, state, emphasized }: {
-  children: ReactNode; style?: CSSProperties; state?: PanelState; emphasized?: boolean;
-}) {
-  return <div style={{ ...panelStyle(state, emphasized), ...style }}>{children}</div>;
 }
 
 export function IPhoneMockup({ children, width = 542, top = 212, left, screen = 'dark', reveal = true, style }: {

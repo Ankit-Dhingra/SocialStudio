@@ -1,5 +1,5 @@
 // Scene kit: data-driven scene components. Each takes a resolved scene (cue strings already turned into local frames).
-import React, { type ReactNode } from 'react';
+import React from 'react';
 import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
 import { IPhoneMockup } from '../PremiumVisuals.js';
 import {
@@ -683,4 +683,3 @@ export function CtaScene({ scene, brand }: { scene: { kicker?: string; line: str
   );
 }
 
-export type KitChild = ReactNode;

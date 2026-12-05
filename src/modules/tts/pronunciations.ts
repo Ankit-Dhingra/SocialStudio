@@ -37,10 +37,6 @@ export function upsertPronunciations(updates: Array<{ word: string; say?: string
   return entries;
 }
 
-export function removePronunciation(word: string) {
-  savePronunciations(loadPronunciations().filter(entry => entry.word.toLowerCase() !== word.toLowerCase()));
-}
-
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Replace listed words in the text sent to the voice provider (whole words, any case). */
 export function applyPronunciations(text: string, entries = loadPronunciations()) {

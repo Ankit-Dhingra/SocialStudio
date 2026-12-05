@@ -34,8 +34,6 @@ media/kit-bundle/
 media/kit-public/
 media/pronunciations.json
 !media/.gitkeep
-!media/music/
-!media/raw_assets/
 videos/**/build/
 videos/**/out/
 
@@ -70,3 +68,4 @@ reference_reels/extracted_visuals/
 # Local Backups & Staged Demo Media
 /backups/
 /media/demo/
+/redis_server/

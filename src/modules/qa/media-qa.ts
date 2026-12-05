@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import { RenderResult } from '../render/video-renderer.js';
 import { VideoTimeline } from '../video/timeline.js';
 

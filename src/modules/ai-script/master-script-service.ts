@@ -4,9 +4,6 @@ import { randomUUID } from 'node:crypto';
 import dotenv from 'dotenv';
 import { Storyboard, StoryboardSchema, SceneTypeEnum } from '../contracts/storyboard.js';
 import { convertCreatorScriptToStoryboard, decodePastedScript, isCreatorScript, parseCustomScriptToStoryboard } from './custom-script-parser.js';
-import type { ReelVisualAssets } from '../render/reel-visual-assets.js';
-import type { AutomaticVisualDraft } from '../render/automatic-visual-directives.js';
-import type { StoryDirectionOverrides } from '../video/visual-story.js';
 
 dotenv.config();
 
@@ -60,22 +57,12 @@ export interface ScriptSession {
   voiceoverNeedsRefresh?: boolean;
   timeline?: any;
   stillPreviews?: any[];
-  visualAssets?: ReelVisualAssets;
   kitVisuals?: import('../kit/session-kit.js').KitVisuals;
-  automaticVisualDraft?: AutomaticVisualDraft;
-  storyDirections?: StoryDirectionOverrides;
-  motionPreview?: {
-    visualRevision?: string;
-    mediaUrl: string;
-    sceneIndex: number;
-    scope?: 'scene' | 'sequence' | 'hook' | 'transition' | 'ending';
-    durationSec: number;
-    direction?: ReelVisualAssets['direction'];
-    shots: Array<{
-      id: string; title: string; kind: string; fromSec: number; action?: string; camera?: string; footage?: boolean;
-      appName?: string; hasScreenCapture?: boolean;
-    }>;
-  };
+  /** Fields written by the retired visual pipeline. Kept loosely typed so older saved reels still load. */
+  visualAssets?: any;
+  automaticVisualDraft?: unknown;
+  storyDirections?: unknown;
+  motionPreview?: any;
   renderState?: RenderState;
   job?: any;
   createdAt: number;
