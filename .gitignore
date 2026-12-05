@@ -30,6 +30,9 @@ media/generated-reel-visuals/
 media/previews/
 media/sessions/
 media/tmp/
+media/kit-bundle/
+media/kit-public/
+media/pronunciations.json
 !media/.gitkeep
 !media/music/
 !media/raw_assets/

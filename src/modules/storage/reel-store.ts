@@ -92,6 +92,8 @@ function collectMedia(session: ScriptSession) {
     add(preview.url);
     for (const frame of preview.motionFrames ?? []) add(frame.url);
   }
+  for (const asset of Object.values(session.kitVisuals?.assets ?? {})) add(asset.url);
+  for (const still of session.kitVisuals?.stills ?? []) add(still.url);
   for (const shot of session.visualAssets?.shots.flat() ?? []) {
     add(shot.asset);
     add(shot.beatAsset);
@@ -153,7 +155,7 @@ export async function restoreRenderInputs(session: ScriptSession) {
   if (!reelMedia || !session.userId) return;
   const record = await readStoredReel(session.userId, session.id);
   for (const binding of record?.media ?? []) {
-    if (!/^\/(audio\/runs|generated-reel-visuals)\//.test(binding.source)) continue;
+    if (!/^\/(audio\/runs|generated-reel-visuals)\/|^\/media\/runs\/[^/]+\/kit-assets\//.test(binding.source)) continue;
     const entry = mediaLocation(session.id, binding.source);
     if (!entry) continue;
     if (await lstat(entry.file).then(info => info.isFile()).catch(error => {

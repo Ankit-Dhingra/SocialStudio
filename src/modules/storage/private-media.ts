@@ -126,7 +126,11 @@ export function privateMediaFromEnv(env: NodeJS.ProcessEnv = process.env): Priva
       const result = await cloudinary.uploader.upload(path.resolve(source), {
         ...credentials, type: deliveryType, resource_type: entry.resourceType,
         public_id: entry.publicId, asset_folder: prefix, overwrite: false, timeout: 120_000,
-      }).catch(() => { throw new Error('Cloudinary private media upload failed.'); });
+      }).catch((error: { message?: string; http_code?: number; error?: { message?: string; http_code?: number } }) => {
+        const reason = error?.error?.message ?? error?.message;
+        const code = error?.error?.http_code ?? error?.http_code;
+        throw new Error(`Cloudinary private media upload failed${code ? ` (HTTP ${code})` : ''}${reason ? `: ${String(reason).slice(0, 200)}` : '.'}`);
+      });
       if (result.public_id !== entry.publicId || result.type !== deliveryType || result.format !== entry.format ||
           result.resource_type !== entry.resourceType || !result.bytes || result.bytes > entry.maxBytes) {
         throw new Error('Cloudinary returned an unexpected private media asset.');

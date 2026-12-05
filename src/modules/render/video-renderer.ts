@@ -57,7 +57,7 @@ function findFfprobe(): string {
   return 'ffprobe';
 }
 
-function getRenderingConfig() {
+export function getRenderingConfig() {
   const numCpus = os.cpus()?.length || 4;
 
   // Concurrency: Use env if provided. On Windows, cap at 2-3 to avoid GPU/DirectX memory crashes under ANGLE.
@@ -78,7 +78,7 @@ function getRenderingConfig() {
   return { concurrency, ffmpegThreads, gl, browserExecutable };
 }
 
-function stageRunAudio(location: string, timeline: VideoTimeline) {
+export function stageRunAudio(location: string, timeline: VideoTimeline) {
   // A development bundle snapshots public/. Later jobs introduce new run-specific assets.
   for (const {audioSrc} of timeline.segments) {
     if (!/^audio\/runs\/[\w./-]+$/.test(audioSrc) || audioSrc.split('/').includes('..')) continue;
@@ -246,7 +246,7 @@ function validateRenderPlan(storyboard: Storyboard, timeline: VideoTimeline, vis
   }
 }
 
-function inspectReelOutput(outputFilePath: string, scale = 1): RenderResult {
+export function inspectReelOutput(outputFilePath: string, scale = 1): RenderResult {
   if (!fs.existsSync(outputFilePath)) {
     throw new Error(`Render failed: Output file was not created at ${outputFilePath}`);
   }

@@ -1,0 +1,292 @@
+{
+  "version": "kit/1",
+  "header": { "series": "System design", "topic": "WhatsApp", "brand": "Behind The Tech" },
+  "assets": [
+    {
+      "id": "trek",
+      "file": "output/hook-test/images/cloudflare-flux-2-dev.jpg",
+      "prompt": "A young Indian college student (early 20s, hoodie, backpack) sitting on a rock outside a small wooden Himalayan homestay at dusk after a week-long trek, snow peaks behind, prayer flags, a chai glass beside him. He holds his smartphone up toward the sky searching for signal, slightly worried expression. Subject in the middle third, phone clearly visible upper-centre-right with its screen facing away, open dark sky in the top 25%, simple dark ground in the bottom 25%."
+    }
+  ],
+  "chapters": {
+    "labels": ["Storage", "Processing", "Timestamp"],
+    "until": "13@0",
+    "marks": [
+      { "index": -1, "at": "6@0" },
+      { "index": 0, "at": "7@0" },
+      { "index": 1, "at": "9@0" },
+      { "index": 2, "at": "11@0" },
+      { "index": 0, "at": "12:और" }
+    ]
+  },
+  "beats": [
+    {
+      "scenes": [0, 1],
+      "shots": [{ "scene": {
+        "kind": "story", "image": "trek", "focus": { "x": 0.712, "y": 0.415 }, "grade": "night", "zoomAt": "1@0", "shake": "0:crash",
+        "title": { "text": "7 DIN", "accent": "OFFLINE", "at": "0:7" },
+        "focusChip": [
+          { "text": "✕ No network", "tone": "red", "at": "0:ऑफलाइन" },
+          { "text": "● Internet ON", "tone": "green", "at": "0:internet" },
+          { "text": "⚠ Overload?", "tone": "amber", "at": "0:crash" }
+        ],
+        "people": { "names": ["Maa", "Papa", "Rahul", "Priya", "Aman", "Neha", "Boss", "Didi", "Karan", "Sana", "Rohit", "Isha", "Vikas", "Tanya", "Arjun", "Meera", "Dev", "Pooja", "Kabir", "Riya"], "label": "20 log", "at": "0:20" },
+        "counter": { "to": 1000, "label": "messages", "at": "0:1,000" },
+        "notifications": {
+          "app": "WhatsApp", "logo": "whatsapp", "at": "0:सारे", "every": 7,
+          "remaining": { "from": 1000, "to": 640, "label": "aur aa rahe…" },
+          "items": [
+            { "who": "Maa", "text": "Beta pahunch gaye? Call karo", "time": "Mon 10:02 AM" },
+            { "who": "College Gang (214)", "text": "Kal ki class cancel 🎉", "time": "Tue 9:15 PM" },
+            { "who": "Rahul", "text": "Bhai kahan gayab hai?", "time": "Wed 6:40 PM" },
+            { "who": "Boss", "text": "Monday ka deck ready?", "time": "Thu 11:20 AM" },
+            { "who": "Priya", "text": "Photos bhej na trip ki", "time": "Fri 8:05 PM" },
+            { "who": "Family ❤️ (87)", "text": "Papa: Good morning 🌸", "time": "Sat 7:00 AM" },
+            { "who": "Aman", "text": "Match dekha??", "time": "Sat 10:48 PM" },
+            { "who": "Neha", "text": "Notes chahiye the", "time": "Sun 1:30 PM" }
+          ]
+        },
+        "question": { "text": "Phir bhi", "accent": "crash nahi. Kaise?", "at": "0:कैसे" },
+        "card": { "who": "Maa", "text": "Beta pahunch gaye? Call karo", "time": "Mon 10:02 AM", "altTime": "mila: Sun 6:00 PM", "at": "1@0+6", "highlightAt": "1:time" }
+      } }]
+    },
+    {
+      "scenes": [2, 2],
+      "shots": [{ "scene": {
+        "kind": "phone",
+        "title": { "kicker": "❌ NAIVE APPROACH", "text": "Sab 1,000 ek saath?", "tone": "red" },
+        "app": { "name": "WhatsApp", "logo": "whatsapp" },
+        "screen": {
+          "type": "steps",
+          "counter": { "to": 1000, "label": "msgs", "at": "2:1,000" },
+          "items": [
+            { "label": "Download", "icon": "⬇", "tag": "×1000", "tone": "cyan", "at": "2:download" },
+            { "label": "Decrypt", "icon": "🔓", "tag": "×1000", "tone": "purple", "at": "2:decrypt" },
+            { "label": "Render", "icon": "🖼", "tag": "×1000", "tone": "amber", "at": "2:render" }
+          ],
+          "result": { "text": "App hang 🥵", "tone": "red", "at": "2:load" }
+        },
+        "side": {
+          "heading": "PHONE RESOURCES", "at": "2:phone",
+          "gauges": [
+            { "label": "Memory", "from": 22, "to": 96, "at": "2:memory" },
+            { "label": "CPU", "from": 18, "to": 99, "at": "2:CPU" }
+          ],
+          "alert": { "text": "Overload", "sub": "Phone slow · battery drain · freeze", "at": "2:load" }
+        },
+        "rainAt": "2:1,000"
+      } }]
+    },
+    {
+      "scenes": [3, 3],
+      "shots": [{ "scene": {
+        "kind": "phone",
+        "title": { "kicker": "❌ PROBLEM 2", "text": "Time galat ho gaya", "tone": "red" },
+        "app": { "name": "WhatsApp", "logo": "whatsapp" },
+        "screen": {
+          "type": "chat", "title": "Chats", "highlightAt": "3:अलग-अलग",
+          "items": [
+            { "who": "Rahul", "text": "Hey!", "time": "Mon 10:00 AM" },
+            { "who": "Maa", "text": "Beta pahunch gaye?", "time": "Tue 9:15 PM" },
+            { "who": "Boss", "text": "Deck ready?", "time": "Thu 11:20 AM" },
+            { "who": "Priya", "text": "Photos bhej na", "time": "Fri 8:05 PM" }
+          ],
+          "flip": { "to": "Sun 6:00 PM", "at": "3:time", "tone": "red" }
+        },
+        "notes": [
+          { "text": "Internet ON time = Sun 6:00 PM", "tone": "amber", "at": "3:time" },
+          { "text": "✕ Poori chat history galat", "tone": "red", "solid": true, "at": "3:गलत" }
+        ]
+      } }]
+    },
+    {
+      "scenes": [4, 5],
+      "shots": [{ "scene": {
+        "kind": "cards",
+        "title": { "kicker": "✓ THE FIX", "text": "3 cheezein important", "at": "4:तीन" },
+        "items": [
+          { "title": "Server-side storage", "icon": "server", "tone": "cyan", "at": "4:सर्वर-side", "note": "Messages surakshit rakho", "doneAt": "5:सुरक्षित" },
+          { "title": "Controlled processing", "icon": "cpu", "tone": "purple", "at": "4:controlled", "note": "Dheere-dheere, efficiently", "doneAt": "5:efficiently" },
+          { "title": "Original timestamps", "icon": "clock", "tone": "green", "at": "4:original", "note": "Sahi time preserve", "doneAt": "5:सही" }
+        ]
+      } }]
+    },
+    {
+      "scenes": [6, 8],
+      "shots": [{ "scene": {
+        "kind": "flow",
+        "titles": [
+          { "kicker": "FLOW", "text": "Ek message ka safar" },
+          { "kicker": "01 · STORAGE", "text": "Server pe safe store", "at": "7@0" },
+          { "kicker": "01 · STORAGE → DELIVERY", "text": "7 din baad delivery", "at": "8@0" }
+        ],
+        "nodes": [
+          { "id": "rahul", "kind": "person", "label": "Rahul", "sub": "Mon 10 AM", "col": 0, "row": 0, "at": "6:राहुल" },
+          { "id": "server", "kind": "service", "label": "WhatsApp Server", "sub": "relay", "logo": "whatsapp", "col": 0, "row": 1 },
+          { "id": "store", "kind": "store", "label": "Pending store", "col": 1, "row": 1, "at": "7:अपने" },
+          { "id": "you", "kind": "device", "label": "Tumhara phone", "sub": "Hill station", "icon": "wifi", "col": 0, "row": 2 }
+        ],
+        "links": [
+          { "from": "rahul", "to": "server" },
+          { "from": "server", "to": "store", "at": "7:अपने" },
+          { "from": "server", "to": "you" },
+          { "from": "store", "to": "you", "at": "8:deliver-20" }
+        ],
+        "ticker": [
+          { "text": "MON 10:00 AM", "tone": "cyan", "at": "6:सोमवार" },
+          { "text": "TUE", "tone": "cyan", "at": "8@1" },
+          { "text": "WED", "tone": "cyan", "at": "8@2" },
+          { "text": "THU", "tone": "cyan", "at": "8@3" },
+          { "text": "FRI", "tone": "cyan", "at": "8@4" },
+          { "text": "SAT", "tone": "cyan", "at": "8@6" },
+          { "text": "SUN 6:00 PM", "tone": "amber", "at": "8:रविवार" }
+        ],
+        "events": [
+          { "type": "packet", "from": "rahul", "to": "server", "at": "6:message", "until": "6:भेजा+16", "label": "Hey!" },
+          { "type": "state", "node": "rahul", "state": "active", "at": "6:message" },
+          { "type": "state", "node": "rahul", "state": "idle", "at": "6:भेजा+20" },
+          { "type": "state", "node": "server", "state": "active", "sub": "encrypted relay", "at": "6:भेजा+18" },
+          { "type": "tag", "node": "server", "text": "Hey!", "tone": "cyan", "at": "6:भेजा+18", "until": "7:encrypted" },
+          { "type": "tag", "node": "server", "text": "Encrypted", "tone": "purple", "lock": true, "at": "7:encrypted", "until": "7:सर्वर" },
+          { "type": "state", "node": "you", "state": "error", "sub": "Offline", "at": "6:फोन" },
+          { "type": "break", "from": "server", "to": "you", "at": "6:फोन", "until": "8:ऑनलाइन" },
+          { "type": "packet", "from": "server", "to": "store", "at": "7:सर्वर", "until": "7:करता", "label": "Encrypted", "tone": "purple", "lock": true },
+          { "type": "state", "node": "store", "state": "active", "at": "7:सर्वर" },
+          { "type": "count", "node": "store", "to": 1, "at": "7:करता", "until": "7:करता+2" },
+          { "type": "state", "node": "server", "state": "idle", "at": "7:undelivered" },
+          { "type": "note", "text": "Undelivered", "tone": "amber", "at": "7:undelivered", "until": "8@0" },
+          { "type": "badge", "node": "store", "text": "⏳ 30 din tak", "tone": "amber", "at": "7:30" },
+          { "type": "state", "node": "server", "state": "processing", "at": "8:1,000-3" },
+          { "type": "packet", "from": "rahul", "to": "server", "at": "8:1,000-3", "until": "8:1,000+12", "count": 8, "every": 4 },
+          { "type": "packet", "from": "server", "to": "store", "at": "8:1,000+10", "until": "8:1,000+22", "count": 8, "every": 4 },
+          { "type": "count", "node": "store", "from": 1, "to": 1000, "at": "8:1,000", "until": "8:गए।" },
+          { "type": "state", "node": "server", "state": "idle", "at": "8:रविवार" },
+          { "type": "state", "node": "you", "state": "success", "sub": "Online · Sun 6 PM", "at": "8:ऑनलाइन" },
+          { "type": "note", "text": "● Online aaya", "tone": "green", "at": "8:ऑनलाइन", "until": "8:deliver" },
+          { "type": "state", "node": "store", "state": "success", "at": "8:deliver" },
+          { "type": "note", "text": "Pending → deliver ho rahe", "tone": "green", "solid": true, "at": "8:deliver" },
+          { "type": "packet", "from": "store", "to": "you", "at": "8:deliver", "until": "8:deliver+28", "count": 6, "every": 8, "tone": "green" },
+          { "type": "count", "node": "store", "from": 1000, "to": 940, "at": "8:है।", "until": "8:है।+9" }
+        ]
+      } }]
+    },
+    {
+      "scenes": [9, 9],
+      "shots": [{ "scene": {
+        "kind": "flow", "frame": "phone",
+        "titles": [{ "kicker": "02 · CONTROLLED PROCESSING", "text": "Phone ke andar", "tone": "purple" }],
+        "nodes": [
+          { "id": "incoming", "kind": "service", "label": "Incoming", "sub": "batch · 50 msgs", "icon": "server", "col": 0, "row": 0 },
+          { "id": "worker", "kind": "service", "label": "Background", "sub": "decrypt + sort", "icon": "gear", "col": 0, "row": 1, "at": "9:messaging" },
+          { "id": "db", "kind": "store", "label": "Local DB", "col": 0, "row": 2, "at": "9:process" }
+        ],
+        "links": [{ "from": "incoming", "to": "worker" }, { "from": "worker", "to": "db" }],
+        "events": [
+          { "type": "state", "node": "incoming", "state": "active", "at": "9:messages" },
+          { "type": "packet", "from": "incoming", "to": "worker", "at": "9:messages", "until": "9:messages+16", "count": 10, "every": 12 },
+          { "type": "state", "node": "worker", "state": "processing", "at": "9:background" },
+          { "type": "packet", "from": "worker", "to": "db", "at": "9:process", "until": "9:process+16", "count": 10, "every": 12, "tone": "purple" },
+          { "type": "count", "node": "db", "to": 1000, "at": "9:local", "until": "9:है,+30" },
+          { "type": "state", "node": "db", "state": "success", "at": "9:save" },
+          { "type": "note", "text": "UI smooth ✓", "sub": "Screen pe koi lag nahi", "tone": "green", "place": "left", "at": "9:save" },
+          { "type": "note", "text": "✕ Nahi:", "sub": "har message pe poori screen redraw", "strike": true, "tone": "red", "place": "left", "at": "9:बजाय" }
+        ]
+      } }]
+    },
+    {
+      "scenes": [10, 10],
+      "shots": [{ "scene": {
+        "kind": "window",
+        "title": { "kicker": "02 · CONTROLLED PROCESSING", "text": "Sirf dikhne wale render", "tone": "purple" },
+        "store": "Local DB", "total": "1,000", "visible": 8, "at": "10:visible", "label": "Render: 8 / 1,000",
+        "gauge": { "label": "UI load", "from": 94, "to": 14, "at": "10:load" },
+        "teaser": { "text": "Ek aur problem…", "emoji": "🤔", "at": "10:interesting" }
+      } }]
+    },
+    {
+      "scenes": [11, 11],
+      "shots": [{ "scene": {
+        "kind": "record",
+        "title": { "kicker": "03 · TIMESTAMP", "text": "Time message ke saath chalta hai", "tone": "green" },
+        "header": { "who": "Rahul", "text": "\"Hey!\"", "logo": "whatsapp" },
+        "fields": [
+          { "key": "messageId", "value": "#41", "tone": "cyan" },
+          { "key": "sentAt", "value": "Mon 10:00 AM", "tone": "green", "at": "11:सोमवार", "lockAt": "11:original" },
+          { "key": "receivedAt", "value": "Sun 6:00 PM", "tone": "amber", "at": "11:रविवार" }
+        ],
+        "timeline": { "from": "Mon", "to": "Sun", "note": "6 din ka gap", "at": "11:सोमवार", "endAt": "11:रविवार" },
+        "note": { "text": "🔒 sentAt kabhi nahi badalta", "tone": "green", "at": "11:original" }
+      } }]
+    },
+    {
+      "scenes": [12, 12],
+      "shots": [
+        { "scene": {
+          "kind": "record",
+          "title": { "kicker": "03 · TIMESTAMP", "text": "Chat mein sahi time", "tone": "green" },
+          "header": { "who": "Rahul", "text": "Hey!", "logo": "whatsapp" },
+          "fields": [
+            { "key": "dikhega", "value": "Mon 10:00 AM ✓", "tone": "green", "at": "12:सोमवार" },
+            { "key": "nahi", "value": "Sun 6:00 PM", "tone": "red", "at": "12:रविवार", "strikeAt": "12:नहीं।" }
+          ]
+        } },
+        { "at": "12:और", "scene": {
+          "kind": "flow",
+          "titles": [{ "kicker": "01 · RELIABLE DELIVERY", "text": "Network gaya? Retry!" }],
+          "nodes": [
+            { "id": "server", "kind": "service", "label": "Server", "sub": "pending IDs", "logo": "whatsapp", "col": 0, "row": 0 },
+            { "id": "phone", "kind": "device", "label": "Tumhara phone", "sub": "Online", "icon": "phone", "col": 0, "row": 2 }
+          ],
+          "links": [{ "from": "server", "to": "phone", "twoWay": true }],
+          "lists": [
+            { "title": "Server · message IDs", "at": "12:message", "rows": [
+              { "id": "#41", "states": [{ "text": "sent", "tone": "cyan", "at": "12:अगर" }, { "text": "ACK ✓", "tone": "green", "at": "12:की" }] },
+              { "id": "#42", "states": [{ "text": "pending", "tone": "white", "at": "12:अगर" }, { "text": "failed ✕", "tone": "red", "at": "12:disconnect" },
+                { "text": "retry ↻", "tone": "amber", "at": "12:retry" }, { "text": "ACK ✓", "tone": "green", "at": "12:duplicate+13" }] },
+              { "id": "#43", "states": [{ "text": "pending", "tone": "white", "at": "12:अगर" }, { "text": "sent", "tone": "cyan", "at": "12:बचा" }] }
+            ] },
+            { "title": "Phone · local DB", "at": "12:duplicate+13", "rows": [
+              { "id": "#41", "states": [{ "text": "saved", "tone": "green", "at": "12:duplicate+13" }] },
+              { "id": "#42", "states": [{ "text": "saved", "tone": "green", "at": "12:duplicate+13" }] },
+              { "id": "#41 dupe", "at": "12:entries+6", "states": [{ "text": "skip ✕", "tone": "red", "at": "12:entries+6" }] }
+            ] }
+          ],
+          "events": [
+            { "type": "state", "node": "phone", "state": "success", "at": "12:अगर" },
+            { "type": "packet", "from": "server", "to": "phone", "at": "12:अगर", "until": "12:network+10", "label": "#41" },
+            { "type": "packet", "from": "server", "to": "phone", "at": "12:network+12", "until": "12:disconnect+20", "label": "#42", "fail": true, "holdUntil": "12:retry" },
+            { "type": "break", "from": "server", "to": "phone", "at": "12:disconnect", "until": "12:retry" },
+            { "type": "state", "node": "phone", "state": "error", "sub": "Network drop", "at": "12:disconnect" },
+            { "type": "packet", "from": "phone", "to": "server", "at": "12:delivery", "until": "12:की", "label": "ACK #41", "tone": "green" },
+            { "type": "state", "node": "phone", "state": "success", "sub": "Online", "at": "12:retry" },
+            { "type": "state", "node": "server", "state": "warning", "at": "12:retry" },
+            { "type": "packet", "from": "server", "to": "phone", "at": "12:retry", "until": "12:retry+35", "label": "#42 retry", "tone": "amber" },
+            { "type": "state", "node": "server", "state": "idle", "at": "12:duplicate" },
+            { "type": "packet", "from": "phone", "to": "server", "at": "12:duplicate-7", "until": "12:duplicate+13", "label": "ACK #42", "tone": "green" },
+            { "type": "packet", "from": "server", "to": "phone", "at": "12:entries", "until": "12:बचा", "label": "#41 dupe", "tone": "red" }
+          ]
+        } }
+      ]
+    },
+    {
+      "scenes": [13, 14],
+      "shots": [{ "scene": {
+        "kind": "story", "image": "trek", "focus": { "x": 0.712, "y": 0.415 }, "grade": "warm",
+        "takeaways": {
+          "title": { "kicker": "✓ ASLI ENGINEERING", "text": "Isliye kuch crash nahi hua", "tone": "green", "at": "13:असली" },
+          "items": [
+            { "text": "Encrypted server storage", "icon": "lock", "tone": "purple", "at": "13:encrypted" },
+            { "text": "Reliable delivery · ACK + retry", "icon": "check", "tone": "green", "at": "13:reliable" },
+            { "text": "Efficient local processing", "icon": "cpu", "tone": "cyan", "at": "13:efficient" },
+            { "text": "Original timestamps", "icon": "clock", "tone": "amber", "at": "14:original" }
+          ],
+          "note": { "text": "Mon · Tue · Thu · Fri → sahi jagah ✓", "at": "14:सही" }
+        }
+      } }]
+    },
+    {
+      "scenes": [15, 15],
+      "shots": [{ "scene": { "kind": "cta", "kicker": "SYSTEM DESIGN · REELS", "line": "Har app ke peeche ki engineering", "lineAt": "15:tech", "followAt": "15:follow" } }]
+    }
+  ]
+}

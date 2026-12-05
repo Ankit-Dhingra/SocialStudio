@@ -2,6 +2,9 @@ import React, { useEffect, useState, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionPreview } from './MotionPreview.jsx';
 import { ManualVisualImport } from './ManualVisualImport.jsx';
+import { KitVisualStage } from './KitVisualStage.jsx';
+import { cleanPastedText } from './paste-clean.js';
+import { PronunciationPanel } from './PronunciationPanel.jsx';
 import { pipelineFetch } from './pipeline-api.js';
 import { AuthShell } from './AuthShell.jsx';
 import {
@@ -293,6 +296,10 @@ function App({ userId, accountControls }) {
   const [renderProgress, setRenderProgress] = useState(0);
   const [rendering, setRendering] = useState(false);
   const [renderedMediaUrl, setRenderedMediaUrl] = useState('');
+  const [kitReady, setKitReady] = useState(false);
+  const [copiedScriptPrompt, setCopiedScriptPrompt] = useState(false);
+  useEffect(() => { setKitReady(false); }, [session?.id]);
+  const kitActive = kitReady || Boolean(session?.kitVisuals);
   const [renderError, setRenderError] = useState('');
   const [qaReport, setQaReport] = useState(null);
 
@@ -618,10 +625,11 @@ function App({ userId, accountControls }) {
     setIsEditingScript(false);
     try {
       let payload;
+      const pasted = cleanPastedText(customScriptText);
       try {
-        payload = JSON.parse(customScriptText);
+        payload = JSON.parse(pasted.replace(/^[\s\S]*?```(?:json)?\s*([\s\S]*?)```[\s\S]*$/i, '$1'));
       } catch (e) {
-        payload = customScriptText.trim();
+        payload = pasted;
       }
       const res = await pipelineFetch(toApiUrl('/api/pipeline/script/custom'), {
         method: 'POST',
@@ -744,14 +752,14 @@ function App({ userId, accountControls }) {
   }
 
   // 4. Synthesize Voiceover with Sarvam AI
-  async function handleSynthesizeAudio() {
+  async function handleSynthesizeAudio(sceneIndices) {
     if (!session?.id) return;
     setAudioSynthesizing(true);
     try {
       const res = await pipelineFetch(toApiUrl('/api/pipeline/audio/synthesize'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: session.id }),
+        body: JSON.stringify({ sessionId: session.id, ...(Array.isArray(sceneIndices) ? { sceneIndices } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Audio synthesis failed');
@@ -833,7 +841,8 @@ function App({ userId, accountControls }) {
     setRenderProgress(5);
     setStage(4);
     try {
-      const res = await pipelineFetch(toApiUrl('/api/pipeline/render'), {
+      const res = kitActive ? await pipelineFetch(toApiUrl(`/api/pipeline/kit/${encodeURIComponent(session.id)}/render`), { method: 'POST' })
+        : await pipelineFetch(toApiUrl('/api/pipeline/render'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1710,6 +1719,28 @@ function App({ userId, accountControls }) {
                             </div>
                           </div>
 
+                          {/* CHATGPT SCRIPT PROMPT: skip the Groq script call */}
+                          <div className="topic-inputs-grid" style={{ marginBottom: 12 }}>
+                            <input type="text" className="text-field" value={topic} onChange={(e) => setTopic(e.target.value)}
+                              placeholder="Topic (for the ChatGPT prompt), e.g. How FASTag deducts toll" />
+                            <input type="text" className="text-field" value={angle} onChange={(e) => setAngle(e.target.value)}
+                              placeholder="Angle (optional), e.g. Highway trip, car doesn't stop" />
+                            <button type="button" className="btn btn-secondary" disabled={!topic.trim()} style={{ height: 38, gap: 8 }}
+                              onClick={async () => {
+                                try {
+                                  const res = await pipelineFetch(toApiUrl(`/api/pipeline/kit/script-prompt?topic=${encodeURIComponent(topic)}&angle=${encodeURIComponent(angle)}`));
+                                  const data = await res.json();
+                                  if (!res.ok) throw new Error(data.error || 'Could not load the script prompt.');
+                                  await navigator.clipboard.writeText(data.prompt);
+                                  setCopiedScriptPrompt(true);
+                                  setTimeout(() => setCopiedScriptPrompt(false), 2000);
+                                } catch (err) { alert(err.message); }
+                              }}>
+                              {copiedScriptPrompt ? <Check size={13} /> : <Copy size={13} />}
+                              <span>{copiedScriptPrompt ? 'Copied — paste in ChatGPT' : 'Copy ChatGPT script prompt'}</span>
+                            </button>
+                          </div>
+
                           {/* 6-KEY VALIDATION CHECKLIST BAR */}
                           <div className="key-checklist-bar">
                             <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', marginRight: 4 }}>
@@ -2104,7 +2135,7 @@ function App({ userId, accountControls }) {
 
                       <div className="voice-badge-chip">
                         <span className="voice-dot-live" />
-                        <span>sunny_hi_reels (Pace 1.0)</span>
+                        <span>sunny_hi_reels (Pace 1.15)</span>
                       </div>
                     </div>
 
@@ -2143,7 +2174,7 @@ function App({ userId, accountControls }) {
                           type="button"
                           className="btn btn-primary"
                           disabled={audioSynthesizing}
-                          onClick={handleSynthesizeAudio}
+                          onClick={() => handleSynthesizeAudio()}
                           style={{ padding: '9px 22px', fontSize: 13, gap: 8, fontWeight: 600 }}
                         >
                           {audioSynthesizing ? (
@@ -2209,6 +2240,9 @@ function App({ userId, accountControls }) {
                         </div>
                       </div>
                     )}
+
+                    {session?.id && <PronunciationPanel key={session.id} sessionId={session.id} toApiUrl={toApiUrl}
+                      hasAudio={Boolean(activeAudio)} busy={audioSynthesizing} onRevoice={scenes => handleSynthesizeAudio(scenes)} />}
 
                     {/* SCENES STREAM HEADER */}
                     <div className="scenes-stream-header">
@@ -2331,164 +2365,20 @@ function App({ userId, accountControls }) {
                     </div>
                   ) : (
                     <>
-                      <div className="stills-header" style={{ marginBottom: 24 }}>
+                      <div className="stills-header" style={{ marginBottom: 20 }}>
                         <div>
-                          <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>
-                            Stage 3: Visual Shot Review
-                          </h3>
+                          <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 4 }}>Stage 3: Visual Story</h3>
                           <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>
-                            Review camera moves and cuts with the saved voiceover, or inspect individual frames.
+                            Story hook → animated tech explanation → payoff, timed to every spoken word.
                           </p>
-                          <div className="visual-mode-switch" role="group" aria-label="Visual generation mode">
-                            <button type="button" aria-pressed={visualMode === 'automatic'} disabled={generatingStills}
-                              onClick={() => setVisualMode('automatic')}>Automatic (Groq)</button>
-                            <button type="button" aria-pressed={visualMode === 'manual'} disabled={generatingStills}
-                              onClick={() => setVisualMode('manual')}>Manual (Import JSON)</button>
-                          </div>
-                          {visualMode === 'manual' && session?.id && <ManualVisualImport key={session.id} sessionId={session.id} toApiUrl={toApiUrl}
-                            narrationKey={JSON.stringify([(audioResult || session.audioResult)?.fullAudioUrl, session.finalized, session.voiceoverNeedsRefresh])}
-                            busy={generatingStills} onBusyChange={setGeneratingStills} onGenerated={data => { acceptVisualPreviews(data); setRenderedMediaUrl(''); }} />}
                         </div>
-
-                        <div style={{ display: 'flex', gap: 10, marginTop: 14, marginBottom: 24, alignItems: 'center' }}>
-                          {visualMode === 'automatic' && <button
-                            type="button"
-                            className="btn btn-primary"
-                            disabled={generatingStills}
-                            onClick={() => handleGenerateStills()}
-                            style={{ padding: '8px 20px', fontSize: 13, gap: 8 }}
-                          >
-                            {generatingStills ? (
-                              <RefreshCw size={13} className="animate-spin" />
-                            ) : (
-                              <Camera size={13} />
-                            )}
-                            <span>{generatingStills ? 'Generating Visuals…' : 'Generate Visuals'}</span>
-                          </button>}
-
-                          <button
-                            type="button"
-                            className="btn btn-secondary"
-                            onClick={handleSaveDraft}
-                            style={{ padding: '8px 16px', fontSize: 13, gap: 6 }}
-                          >
-                            <Bookmark size={13} />
-                            <span>Save as Draft</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            className="btn btn-emerald"
-                            disabled={generatingStills || awaitingManualVisuals}
-                            onClick={() => setStage(4)}
-                            style={{ padding: '8px 18px', gap: 6 }}
-                          >
-                            <span>Next: Render Video</span>
-                            <ArrowRight size={13} />
-                          </button>
-                        </div>
-                        {visualMode === 'automatic' && automaticVisualJob === session?.id && (
-                          <p role="status" style={{ marginTop: -12, marginBottom: 20, color: 'var(--text-secondary)' }}>
-                            {automaticVisualProgress
-                              ? `${automaticVisualProgress.message} ${automaticVisualProgress.completed}/${automaticVisualProgress.total} scenes validated.`
-                              : 'Preparing the saved visual context…'}
-                          </p>
-                        )}
+                        <button type="button" className="btn btn-secondary" onClick={handleSaveDraft} style={{ padding: '8px 16px', fontSize: 13, gap: 6 }}>
+                          <Bookmark size={13} />
+                          <span>Save as Draft</span>
+                        </button>
                       </div>
-
-                      {visualPreviewError && visualPreviewError.sessionId === session?.id && (
-                        <p role="alert" style={{ color: '#f87171', fontSize: 13 }}>
-                          {visualPreviewError.message}
-                        </p>
-                      )}
-                      {stills.length > 0 && session?.visualAssets?.status === 'ready' && !session.visualAssets.unresolvedScenes?.length && (
-                        <p role="status" style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-                          {stills.length} visual shots ready.
-                        </p>
-                      )}
-                      {!!session?.visualAssets?.unresolvedScenes?.length && (
-                        <p role="status" className="text-sm text-amber-200">
-                          Visual planning is incomplete for scenes {session.visualAssets.unresolvedScenes.map(index => index + 1).join(', ')}. Generate Stills retries the flagged scenes.
-                        </p>
-                      )}
-                      {session?.visualAssets?.review?.status === 'unavailable' && (
-                        <p role="status" className="text-sm text-amber-200">Automated visual review unavailable. Inspect the previews before export.</p>
-                      )}
-                      {session?.visualAssets?.review?.status === 'needs-review' && (
-                        <ul className="text-sm text-amber-200">
-                          {session.visualAssets.review.issues.map(({ sceneIndex, issue }, index) => (
-                            <li key={index}>Scene {sceneIndex + 1} · {issue}</li>
-                          ))}
-                        </ul>
-                      )}
-                      {stills.length > 0 && session?.visualAssets?.visualThread && (
-                        <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>{session.visualAssets.visualThread}</p>
-                      )}
-                      {visualMode === 'automatic' && session?.visualAssets?.source !== 'manual' && <details key={session?.id} style={{ marginBottom: 16 }}>
-                        <summary style={{ cursor: 'pointer', fontSize: 13 }}>Revise visual plan</summary>
-                        <form onSubmit={event => {
-                          event.preventDefault();
-                          const data = new FormData(event.currentTarget);
-                          const feedback = data.get('editorFeedback')?.trim();
-                          const selectedScene = data.get('sceneIndex');
-                          if (feedback) void handleGenerateStills(feedback, selectedScene ? Number(selectedScene) : undefined);
-                        }} style={{ display: 'grid', justifyItems: 'start', gap: 8, marginTop: 8 }}>
-                          <textarea name="editorFeedback" aria-label="Visual direction feedback" required maxLength={500}
-                            rows={2} placeholder="Describe what should change in the shots or timing."
-                            style={{ width: '100%', maxWidth: 540, resize: 'vertical', font: 'inherit', padding: 8 }} />
-                          {stills.length > 0 && (
-                            <select name="sceneIndex" aria-label="Scene to revise">
-                              <option value="">All scenes</option>
-                              {session.storyboard?.scenes?.map((scene, index) => (
-                                <option key={scene.id} value={index}>Scene {index + 1} · {scene.onScreenText}</option>
-                              ))}
-                            </select>
-                          )}
-                          <button type="submit" disabled={generatingStills} className="btn btn-secondary">Regenerate with feedback</button>
-                        </form>
-                      </details>}
-                      {session?.id && !awaitingManualVisuals && <MotionPreview
-                        key={`${session.id}:${audioResult?.fullAudioUrl || session.audioResult?.fullAudioUrl || ''}:${session.visualAssets?.fingerprint || ''}`}
-                        sessionId={session.id} scenes={session.storyboard?.scenes ?? []} toApiUrl={toApiUrl}
-                        visualRevision={session.visualAssets?.fingerprint}
-                        onReviewedRevision={setReviewedVisualRevision}
-                      />}
-
-                      {/* STILLS GRID */}
-                      {stills && stills.length > 0 ? (
-                        <div className="stills-gallery-grid" style={{ marginTop: 24 }}>
-                          {stills.map((still, idx) => {
-                            const scene = session?.storyboard?.scenes?.[still.sceneIndex ?? idx];
-                            return (
-                              <div
-                                key={idx}
-                                className="still-card-wrapper"
-                                onClick={() => {
-                                  setSelectedStill(still);
-                                  setSelectedMotionFrame(null);
-                                }}
-                              >
-                                <div className="still-thumbnail-box">
-                                  <img src={toApiUrl(still.url)} alt={still.label || `Cut ${idx + 1}`} />
-                                  <span className="still-thumbnail-badge">{still.shotId ? `SHOT ${still.shotId}` : `CUT ${String(idx + 1).padStart(2, '0')}`}</span>
-                                  <span className="still-thumbnail-frame">{still.motionFrames?.length ? 'Motion' : still.type || scene?.type || 'SCENE'}</span>
-                                </div>
-                                <div className="still-card-meta">
-                                  <span className="still-card-title">{still.label || scene?.onScreenText || `Cut ${idx + 1}`}</span>
-                                  <span className="still-card-sub">{still.evidence || scene?.technicalKeyPoint || 'Visual Keyframe'}</span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <div className="panel-card empty-placeholder" style={{ padding: '40px 20px' }}>
-                          <Camera size={24} style={{ margin: '0 auto 10px', color: 'var(--text-muted)' }} />
-                          <p style={{ color: 'var(--text-muted)' }}>
-                            Generate previews to review the artwork, animation keyframes and captions.
-                          </p>
-                        </div>
-                      )}
+                      {session?.id && <KitVisualStage key={`${session.id}:${(audioResult || session.audioResult)?.fullAudioUrl || ''}`}
+                        sessionId={session.id} toApiUrl={toApiUrl} onReadyChange={setKitReady} onRender={handleRenderVideo} />}
                     </>
                   )}
                 </section>
@@ -2510,7 +2400,7 @@ function App({ userId, accountControls }) {
                     <button
                       type="button"
                       className="btn btn-primary"
-                      disabled={rendering || Boolean(session?.visualAssets?.unresolvedScenes?.length)}
+                      disabled={rendering || (!kitActive && Boolean(session?.visualAssets?.unresolvedScenes?.length))}
                       onClick={handleRenderVideo}
                       style={{
                         padding: '8px 20px',

@@ -61,6 +61,7 @@ export interface ScriptSession {
   timeline?: any;
   stillPreviews?: any[];
   visualAssets?: ReelVisualAssets;
+  kitVisuals?: import('../kit/session-kit.js').KitVisuals;
   automaticVisualDraft?: AutomaticVisualDraft;
   storyDirections?: StoryDirectionOverrides;
   motionPreview?: {

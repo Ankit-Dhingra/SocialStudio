@@ -45,6 +45,8 @@ import { isStudioUserBusy, studioWork, takeStudioSlot } from './modules/pipeline
 import { DirectiveError, prepareVisualImport, visualArtifactRevision, visualDirectiveMaxBytes, visualPromptContext } from './modules/render/visual-directives.js';
 import { AutomaticVisualError, prepareAutomaticVisuals, type AutomaticProgress } from './modules/render/automatic-visual-directives.js';
 import { verifiedDirectiveExample, visualSourcePack } from './modules/render/visual-source-pack.js';
+import { kitRouter } from './modules/kit/routes.js';
+import { loadPronunciations, riskyWords, suggestPronunciation, upsertPronunciations } from './modules/tts/pronunciations.js';
 import { execFileSync } from 'node:child_process';
 import express from 'express';
 import cors from 'cors';
@@ -63,7 +65,7 @@ async function persistPipelineSession(session: ScriptSession, requireLocalWrite 
 }
 if (process.env.NODE_ENV === 'production' && !reelMedia) throw new Error('Hosted Studio requires private Cloudinary reel storage.');
 const jsonBody = express.json({ limit: '50kb' });
-app.use((req, res, next) => /^\/api\/pipeline\/manual-visual\//i.test(req.path) ? next() : jsonBody(req, res, next));
+app.use((req, res, next) => /^\/api\/pipeline\/(manual-visual|kit)\//i.test(req.path) ? next() : jsonBody(req, res, next));
 app.use(cors({ origin: authConfig.frontendOrigin }));
 app.get('/api/auth-config', (_req, res) => res.json({ publishableKey: authConfig.publishableKey }));
 
@@ -223,6 +225,9 @@ app.use('/api/pipeline', async (req, res, next) => {
   next();
 });
 
+// Scene-kit visuals (story + tech scene kit): director prompts, spec import, images, stills and render.
+app.use('/api/pipeline/kit', kitRouter({ persist: session => persistPipelineSession(session), work: studioWork }));
+
 // 1. List pipeline sessions
 app.get('/api/pipeline/sessions', async (_req, res) => {
   try {
@@ -321,7 +326,7 @@ app.post('/api/pipeline/script/finalize', studioWork(async (req, res) => {
 
 // 6. Voiceover synthesis with Sarvam AI (strictly on-demand to protect credits)
 app.post('/api/pipeline/audio/synthesize', studioWork(async (req, res) => {
-  const { sessionId, spokenNarration } = req.body;
+  const { sessionId, spokenNarration, sceneIndices } = req.body;
   if (!sessionId) {
     return res.status(400).json({ error: 'sessionId is required.' });
   }
@@ -329,6 +334,13 @@ app.post('/api/pipeline/audio/synthesize', studioWork(async (req, res) => {
   const session = masterScriptService.getSession(sessionId);
   if (!session) {
     return res.status(404).json({ error: 'Session not found' });
+  }
+  // Optional: re-voice only these scenes (e.g. after a pronunciation fix) and reuse every other clip.
+  const only = Array.isArray(sceneIndices) && session.audioResult?.clips?.length === session.storyboard.scenes.length
+    ? sceneIndices.filter((index: unknown) => Number.isInteger(index) && (index as number) >= 0 && (index as number) < session.storyboard.scenes.length) as number[]
+    : undefined;
+  if (Array.isArray(sceneIndices) && !only?.length) {
+    return res.status(400).json({ error: 'Choose existing scenes to re-voice (a full voiceover must exist first).' });
   }
   if (!session.finalized) {
     return res.status(409).json({ error: 'Finalize the script before creating voiceover.' });
@@ -357,7 +369,9 @@ app.post('/api/pipeline/audio/synthesize', studioWork(async (req, res) => {
     }
 
     const ttsProvider = getTTSProvider();
-    const audioResult = await synthesizeStoryboardNarration(storyboard, runDir, ttsProvider);
+    if (only) await restoreRenderInputs(session);
+    const audioResult = await synthesizeStoryboardNarration(storyboard, runDir, ttsProvider,
+      only ? { only, reuse: session.audioResult.clips } : {});
 
     // Copy to media runs and dist-remotion so all clients can serve it
     const mediaAudioDir = path.resolve('media/runs', audioRun, 'audio');
@@ -438,6 +452,26 @@ app.post('/api/pipeline/audio/synthesize', studioWork(async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 }));
+
+// Pronunciation list: words the voice may misread, decided once and reused for every reel.
+app.get('/api/pipeline/pronunciations/:sessionId', async (req, res) => {
+  const session = masterScriptService.getSession(req.params.sessionId);
+  if (!session) return res.status(404).json({ error: 'Session not found' });
+  const words = riskyWords(session.storyboard.scenes.map(scene => scene.spokenNarration || scene.narration));
+  const suggestions = await Promise.all(words.filter(word => word.status === 'new').slice(0, 20)
+    .map(async word => [word.word, await suggestPronunciation(word.word)] as const));
+  const suggested = new Map(suggestions);
+  res.json({ words: words.map(word => ({ ...word, suggestion: suggested.get(word.word) ?? '' })), saved: loadPronunciations() });
+});
+
+app.post('/api/pipeline/pronunciations', (req, res) => {
+  const updates = req.body?.updates;
+  if (!Array.isArray(updates) || updates.length > 100 || updates.some((update: any) => typeof update?.word !== 'string'
+    || (update.say !== undefined && typeof update.say !== 'string'))) {
+    return res.status(400).json({ error: 'Send updates as [{ word, say? , keep? }].' });
+  }
+  res.json({ saved: upsertPronunciations(updates) });
+});
 
 const stillPreviewJobs = new Set<string>();
 type AutomaticVisualJob = {

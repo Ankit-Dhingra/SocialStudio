@@ -1,0 +1,239 @@
+// Resolve a kit reel spec against the saved narration timeline: cues → frames, plus validation the director can repair from.
+import { reelBeat, reelSpec, type ReelBeat, type ReelSpec, type SceneSpec } from './reel-spec.js';
+import { titleMetrics } from './title-metrics.js';
+
+/** words = what captions show (the script as written); altWords = the same words as spoken, when they line up 1:1. */
+export interface NarrationSegment { start: number; duration: number; words: string[]; wordFrames: number[]; altWords?: string[] }
+export interface ResolvedShot { from: number; duration: number; scenes: [number, number]; scene: SceneSpec & Record<string, any> }
+export interface ResolvedReel {
+  header: ReelSpec['header'];
+  assets: ReelSpec['assets'];
+  chapters?: { labels: string[]; until?: number; marks: Array<{ index: number; at: number }> };
+  shots: ResolvedShot[];
+  total: number;
+  /** Non-blocking notes for the director (long headings that had to shrink or wrap). */
+  warnings: string[];
+}
+
+const timeKeys = new Set(['at', 'until', 'doneAt', 'highlightAt', 'zoomAt', 'shake', 'lockAt', 'strikeAt', 'endAt', 'lineAt',
+  'followAt', 'holdUntil', 'rainAt']);
+const normalize = (word: string) => word.toLowerCase().replace(/[.,!?;:"'()।॥]/gu, '');
+
+export class KitCueError extends Error {
+  constructor(readonly issues: string[]) { super(`Reel spec has ${issues.length} problem(s):\n- ${issues.join('\n- ')}`); }
+}
+
+/** Absolute frame for a cue string. */
+export function cueFrame(value: string, segments: NarrationSegment[]): number {
+  const match = /^(\d+)(?::(.+?)(?:#(\d+))?|@(\d+))([+-]\d+)?$/u.exec(value.trim());
+  if (!match) throw new Error(`"${value}" is not a cue.`);
+  const [, sceneText, phrase, occurrenceText, wordText, offsetText] = match;
+  const scene = Number(sceneText);
+  const segment = segments[scene];
+  if (!segment) throw new Error(`"${value}": scene ${scene} does not exist (0–${segments.length - 1}).`);
+  let word: number;
+  if (wordText !== undefined) {
+    word = Number(wordText);
+    if (word >= segment.words.length) throw new Error(`"${value}": scene ${scene} has only ${segment.words.length} words.`);
+  } else {
+    const wanted = phrase.split(/\s+/u).map(normalize).filter(Boolean);
+    const search = (list: string[]) => {
+      const words = list.map(normalize);
+      const found: number[] = [];
+      for (let i = 0; i + wanted.length <= words.length; i++) {
+        if (wanted.every((w, k) => words[i + k] === w)) found.push(i);
+      }
+      return found;
+    };
+    // A phrase may be copied from the written script or from the spoken form (e.g. ऑफलाइन vs offline).
+    let hits = search(segment.words);
+    if (!hits.length && segment.altWords) hits = search(segment.altWords);
+    const occurrence = Number(occurrenceText ?? 1);
+    if (!hits[occurrence - 1]) {
+      throw new Error(`"${value}": phrase not found in scene ${scene}. Words are: ${segment.words.map((w, i) => `${i}:${w}`).join(' ')}`);
+    }
+    word = hits[occurrence - 1];
+  }
+  return segment.start + segment.wordFrames[word] + Number(offsetText ?? 0);
+}
+
+function resolveTimes(value: unknown, base: number, segments: NarrationSegment[], issues: string[], where: string, limit = Infinity): unknown {
+  if (Array.isArray(value)) return value.map((item, i) => resolveTimes(item, base, segments, issues, `${where}[${i}]`, limit));
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => {
+    if (timeKeys.has(key) && typeof item === 'string') {
+      try {
+        let local = cueFrame(item, segments) - base;
+        // Small overshoots (an offset past the last word, a word just before a cut) are clamped, not rejected.
+        if (local < 0 && local >= -30) local = 0;
+        if (local >= limit && local < limit + 60 && key !== 'until' && key !== 'holdUntil') local = Math.max(0, limit - 2);
+        if (key !== 'until' && key !== 'holdUntil' && (local < 0 || local >= limit)) {
+          issues.push(`${where}.${key}: cue "${item}" falls outside this shot (it must be a word inside the shot's own narration scenes, after the shot starts).`);
+        }
+        return [key, local];
+      } catch (error) {
+        issues.push(`${where}.${key}: ${(error as Error).message}`);
+        return [key, 0];
+      }
+    }
+    return [key, resolveTimes(item, base, segments, issues, `${where}.${key}`, limit)];
+  }));
+}
+
+function checkReferences(scene: SceneSpec, where: string, issues: string[], assets: Set<string>) {
+  if (scene.kind === 'story' && !assets.has(scene.image)) issues.push(`${where}.image: unknown asset "${scene.image}".`);
+  if (scene.kind !== 'flow') return;
+  const ids = new Set(scene.nodes.map(node => node.id));
+  const cells = new Set<string>();
+  for (const node of scene.nodes) {
+    const cell = `${node.col},${node.row}`;
+    if (cells.has(cell)) issues.push(`${where}: two nodes share col ${node.col}, row ${node.row}.`);
+    cells.add(cell);
+    if (scene.lists?.length && node.col === 1) issues.push(`${where}: node "${node.id}" is in col 1, but lists use the right column.`);
+  }
+  const need = (id: string, field: string) => { if (!ids.has(id)) issues.push(`${where}.${field}: unknown node "${id}".`); };
+  scene.links.forEach((link, i) => { need(link.from, `links[${i}].from`); need(link.to, `links[${i}].to`); });
+  scene.events.forEach((event, i) => {
+    if ('node' in event) need(event.node, `events[${i}].node`);
+    if (event.type === 'packet' || event.type === 'break') {
+      need(event.from, `events[${i}].from`); need(event.to, `events[${i}].to`);
+      if (!scene.links.some(l => (l.from === event.from && l.to === event.to) || (l.from === event.to && l.to === event.from))) {
+        issues.push(`events[${i}] in ${where}: no link between "${event.from}" and "${event.to}".`);
+      }
+    }
+  });
+}
+
+/** Fix cosmetic slips (long header text, asset ids with underscores/capitals) instead of failing the whole plan. */
+export function normalizeSpec(input: unknown): unknown {
+  if (!input || typeof input !== 'object') return input;
+  const spec = structuredClone(input) as any;
+  const cut = (value: unknown, max: number) => {
+    const text = String(value ?? '').trim();
+    if (text.length <= max) return text;
+    const head = text.slice(0, max);
+    return head.lastIndexOf(' ') > max * 0.5 ? head.slice(0, head.lastIndexOf(' ')) : head;
+  };
+  if (spec.header && typeof spec.header === 'object') {
+    for (const [key, max] of [['series', 24], ['topic', 20], ['brand', 24]] as const) if (spec.header[key]) spec.header[key] = cut(spec.header[key], max);
+  }
+  const renamed = new Map<string, string>();
+  for (const asset of Array.isArray(spec.assets) ? spec.assets : []) {
+    if (typeof asset?.id !== 'string') continue;
+    const id = asset.id.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'story';
+    if (id !== asset.id) { renamed.set(asset.id, id); asset.id = id; }
+  }
+  if (renamed.size) {
+    for (const beat of Array.isArray(spec.beats) ? spec.beats : []) {
+      for (const shot of Array.isArray(beat?.shots) ? beat.shots : []) {
+        if (shot?.scene?.kind === 'story' && renamed.has(shot.scene.image)) shot.scene.image = renamed.get(shot.scene.image);
+      }
+    }
+  }
+  return spec;
+}
+
+export function resolveReel(rawInput: unknown, segments: NarrationSegment[]): ResolvedReel {
+  const input = normalizeSpec(rawInput);
+  const parsed = reelSpec.safeParse(input);
+  if (!parsed.success) {
+    throw new KitCueError(parsed.error.issues.map(issue => `${issue.path.join('.') || 'spec'}: ${issue.message}`));
+  }
+  const spec = parsed.data;
+  const issues: string[] = [];
+  JSON.stringify(spec.beats, function (key, value) {
+    if (typeof value === 'string' && /≤|<max|max \d+ chars?|<[a-z ]+>/i.test(value)) issues.push(`Placeholder text "${value}" in "${key}": replace it with real content from the script.`);
+    return value;
+  });
+  let expected = 0;
+  spec.beats.forEach((beat, i) => {
+    const [first, last] = beat.scenes;
+    if (first !== expected) issues.push(`beats[${i}] starts at scene ${first}; scene ${expected} must come next (cover every scene once, in order).`);
+    if (last < first) issues.push(`beats[${i}]: last scene is before first scene.`);
+    if (last >= segments.length) issues.push(`beats[${i}]: scene ${last} does not exist.`);
+    expected = last + 1;
+  });
+  if (expected !== segments.length) issues.push(`Beats end at scene ${expected - 1}; the narration has scenes up to ${segments.length - 1}.`);
+  const assetIds = new Set(spec.assets.map(asset => asset.id));
+  spec.beats.forEach((beat, i) => beat.shots.forEach((shot, k) => {
+    checkReferences(shot.scene, `beats[${i}].shots[${k}].scene`, issues, assetIds);
+    if (k === 0 && shot.at) issues.push(`beats[${i}].shots[0]: the first shot starts with the beat; remove "at".`);
+    if (k > 0 && !shot.at) issues.push(`beats[${i}].shots[${k}]: a later shot needs "at" (the cue where it cuts in).`);
+  }));
+
+  const shots = spec.beats.flatMap((beat, i): ResolvedShot[] => {
+    const beatFrom = segments[beat.scenes[0]].start;
+    const lastSegment = segments[beat.scenes[1]];
+    const beatEnd = lastSegment.start + lastSegment.duration;
+    const starts = beat.shots.map((shot, k) => {
+      if (!shot.at) return beatFrom;
+      try { return cueFrame(shot.at, segments); } catch (error) { issues.push(`beats[${i}].shots[${k}].at: ${(error as Error).message}`); return beatFrom; }
+    });
+    starts.forEach((start, k) => {
+      if (k && (start <= starts[k - 1] || start >= beatEnd)) issues.push(`beats[${i}].shots[${k}].at must fall inside the beat, after the previous shot.`);
+    });
+    return beat.shots.map((shot, k) => {
+      const from = starts[k];
+      const duration = (starts[k + 1] ?? beatEnd) - from;
+      const scene = resolveTimes(shot.scene, from, segments, issues, `beats[${i}].shots[${k}].scene`, duration) as ResolvedShot['scene'];
+      return { from, duration, scenes: beat.scenes, scene };
+    });
+  });
+  const chapters = spec.chapters && {
+    labels: spec.chapters.labels,
+    until: spec.chapters.until ? (resolveTimes({ at: spec.chapters.until }, 0, segments, issues, 'chapters.until') as { at: number }).at : undefined,
+    marks: spec.chapters.marks.map((mark, i) => ({ index: mark.index,
+      at: (resolveTimes({ at: mark.at }, 0, segments, issues, `chapters.marks[${i}]`) as { at: number }).at })),
+  };
+  if (issues.length) throw new KitCueError(issues);
+  const last = segments[segments.length - 1];
+  const warnings: string[] = [];
+  shots.forEach((shot, index) => {
+    const scene = shot.scene as any;
+    const titles: Array<{ text: string; kicker?: string }> = [scene.title, ...(scene.titles ?? []), scene.takeaways?.title]
+      .filter(title => title && typeof title.text === 'string');
+    for (const title of titles) {
+      const { lines, fontSize } = titleMetrics(title.text, title.kicker);
+      if (lines > 1 || fontSize < 50) warnings.push(`Shot ${index + 1} (${scene.kind}): heading "${title.text}" is long (${lines > 1 ? 'wraps to 2 lines' : 'shrunk to fit'}). Under ~26 characters reads best.`);
+    }
+  });
+  return { header: spec.header, assets: spec.assets, chapters, shots, total: last.start + last.duration, warnings };
+}
+
+/** Narration segments from a saved pipeline session (spoken words + word frames). */
+export function segmentsFromSession(session: {
+  timeline: { segments: Array<{ startFrame: number; durationInFrames: number; wordFrames?: number[] }> };
+  audioResult?: { clips?: Array<{ spokenText?: string }> };
+  storyboard: { scenes: Array<{ narration: string }> };
+}): NarrationSegment[] {
+  return session.timeline.segments.map((segment, index) => {
+    const wordFrames = segment.wordFrames ?? [];
+    const split = (text?: string) => (text ?? '').replace(/<[^>]+>/g, ' ').trim().split(/\s+/u).filter(Boolean);
+    // The word timings were aligned to either the spoken text or the storyboard narration; use whichever matches.
+    // Prefer the script as written for captions (keeps "FASTag" even when the voice was told to say "फास्टैग").
+    const candidates = [split(session.storyboard.scenes[index]?.narration), split(session.audioResult?.clips?.[index]?.spokenText)]
+      .filter(candidate => candidate.length && candidate.length === wordFrames.length);
+    const [words, altWords] = candidates;
+    if (!words) throw new Error(`Scene ${index}: the saved word timings do not match the narration. Regenerate the voiceover.`);
+    return { start: segment.startFrame, duration: segment.durationInFrames, words, wordFrames, altWords };
+  });
+}
+
+/** Validate one beat on its own (used by the automatic director to repair beat by beat). */
+export function validateBeat(input: unknown, assetIds: string[], segments: NarrationSegment[], expected: [number, number]): { beat?: ReelBeat; issues: string[] } {
+  const parsed = reelBeat.safeParse(input);
+  if (!parsed.success) return { issues: parsed.error.issues.map(issue => `${issue.path.join('.') || 'beat'}: ${issue.message}`) };
+  const beat = parsed.data;
+  const issues: string[] = [];
+  if (beat.scenes[0] !== expected[0] || beat.scenes[1] !== expected[1]) issues.push(`scenes must be [${expected[0]}, ${expected[1]}].`);
+  const fake = { version: 'kit/1', header: { series: 'x', topic: 'x', brand: 'x' }, assets: assetIds.map(id => ({ id })), beats: [beat] };
+  try {
+    resolveReel({ ...fake, beats: [...Array.from({ length: expected[0] }, (_, i) => ({ scenes: [i, i], shots: [{ scene: { kind: 'cta', line: 'x', followAt: `${i}@0` } }] })), beat,
+      ...Array.from({ length: segments.length - expected[1] - 1 }, (_, k) => { const i = expected[1] + 1 + k; return { scenes: [i, i], shots: [{ scene: { kind: 'cta', line: 'x', followAt: `${i}@0` } }] }; })] },
+    segments.map((segment, index) => index >= expected[0] && index <= expected[1] ? segment : { ...segment, words: ['x'], wordFrames: [0] }));
+  } catch (error) {
+    if (error instanceof KitCueError) issues.push(...error.issues.map(issue => issue.replace(/^beats\[\d+\]/, 'beat')));
+    else issues.push((error as Error).message);
+  }
+  return { beat, issues };
+}

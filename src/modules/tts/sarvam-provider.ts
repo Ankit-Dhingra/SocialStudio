@@ -58,8 +58,12 @@ export class SarvamTTSProvider implements TTSProvider {
     private apiKey: string,
     private speaker = 'sunny_hi_reels',
     private model = 'bulbul:v4-flash',
-    private pace = 0.95,
+    private pace = 1.15,
     private languageCode?: string,
+    // Lower temperature = steadier delivery (fewer random stresses); 0.6 is Sarvam's default.
+    private temperature = 0.35,
+    // Sarvam's own normaliser for English words, numbers and dates inside Hindi text.
+    private preprocessing = true,
   ) {}
 
   private async synthesizeChunk(text: string, filePath: string, speaker: string, pace: number) {
@@ -76,6 +80,8 @@ export class SarvamTTSProvider implements TTSProvider {
             text,
             speaker,
             pace,
+            temperature: this.temperature,
+            enable_preprocessing: this.preprocessing,
             model: this.model,
             language_code: languageCode,
             speech_sample_rate: sampleRate,

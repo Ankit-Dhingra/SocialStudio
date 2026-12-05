@@ -1,0 +1,151 @@
+// Scene-kit reel specification: what the visual director (ChatGPT, an API model, or a person) writes.
+// The director chooses scene kinds and fills their content. Pixels, geometry and timing math are the kit's job.
+//
+// Cue format (every `at` / `until` / `doneAt` / `highlightAt` field):
+//   "6:message भेजा"   first occurrence of that phrase in scene 6's spoken words
+//   "6:message#2"      second occurrence
+//   "6@14"             word 14 (0-based) of scene 6
+//   any cue + "+8" / "-4"  shift by frames (30 fps)
+import { z } from 'zod';
+
+export const cue = z.string().regex(/^\d+(?::.+|@\d+)([+-]\d+)?$/, 'Cue must look like "6:phrase", "6@14" or "6:phrase+8".');
+const tone = z.enum(['cyan', 'purple', 'green', 'amber', 'red', 'white']);
+const icon = z.enum(['server', 'db', 'phone', 'lock', 'clock', 'cpu', 'check', 'cross', 'wifi', 'wifi-off', 'gear', 'user']);
+const short = (max: number) => z.string().min(1).max(max);
+
+const title = z.strictObject({ kicker: short(40).optional(), text: short(48), tone: tone.optional(), at: cue.optional() });
+
+// ---------------------------------------------------------------- story (AI illustration + timed overlays)
+const storyScene = z.strictObject({
+  kind: z.literal('story'),
+  image: short(120).describe('Image asset id from assets[]'),
+  focus: z.strictObject({ x: z.number().min(0.1).max(0.9), y: z.number().min(0.15).max(0.75) })
+    .describe('Normalized position of the key prop (phone, car, counter) in the image'),
+  grade: z.enum(['night', 'day', 'warm']).optional(),
+  zoomAt: cue.optional().describe('Camera pushes into the focus point at this cue'),
+  title: z.strictObject({ text: short(26), accent: short(16).optional(), at: cue, until: cue.optional() }).optional(),
+  focusChip: z.array(z.strictObject({ text: short(22), tone, at: cue })).max(4).optional()
+    .describe('Status chip pinned above the focus prop; each entry replaces the previous one'),
+  people: z.strictObject({ names: z.array(short(14)).min(2).max(20), label: short(24).optional(), at: cue, until: cue.optional() }).optional(),
+  counter: z.strictObject({ to: z.number().int().positive(), label: short(20), at: cue }).optional(),
+  notifications: z.strictObject({ app: short(20), logo: z.string().optional(), at: cue, every: z.number().int().min(3).max(30).optional(),
+    items: z.array(z.strictObject({ who: short(24), text: short(40), time: short(16) })).min(2).max(10),
+    remaining: z.strictObject({ from: z.number().int(), to: z.number().int(), label: short(20) }).optional(),
+    until: cue.optional() }).optional(),
+  question: z.strictObject({ text: short(40), accent: short(20).optional(), at: cue, until: cue.optional() }).optional(),
+  card: z.strictObject({ who: short(24), text: short(40), time: short(16), altTime: short(24).optional(), at: cue,
+    highlightAt: cue.optional() }).optional(),
+  takeaways: z.strictObject({ title: title, items: z.array(z.strictObject({ text: short(40), icon, tone, at: cue })).min(2).max(5),
+    note: z.strictObject({ text: short(48), at: cue }).optional() }).optional(),
+  shake: cue.optional(),
+});
+
+// ---------------------------------------------------------------- phone (device screen + side panel)
+const phoneScene = z.strictObject({
+  kind: z.literal('phone'),
+  title,
+  app: z.strictObject({ name: short(20), logo: z.string().optional() }),
+  screen: z.discriminatedUnion('type', [
+    z.strictObject({ type: z.literal('steps'), counter: z.strictObject({ to: z.number().int(), label: short(12), at: cue }).optional(),
+      items: z.array(z.strictObject({ label: short(18), icon: short(4).optional(), tag: short(8).optional(), tone, at: cue })).min(1).max(5),
+      result: z.strictObject({ text: short(20), tone, at: cue }).optional() }),
+    z.strictObject({ type: z.literal('chat'), title: short(16).optional(),
+      items: z.array(z.strictObject({ who: short(16), text: short(28), time: short(14) })).min(1).max(6),
+      highlightAt: cue.optional(), flip: z.strictObject({ to: short(14), at: cue, tone }).optional() }),
+  ]),
+  side: z.strictObject({
+    heading: short(24).optional(), at: cue.optional(),
+    gauges: z.array(z.strictObject({ label: short(14), from: z.number().min(0).max(100), to: z.number().min(0).max(100), at: cue })).max(3).optional(),
+    alert: z.strictObject({ text: short(20), sub: short(48).optional(), at: cue, shake: z.boolean().optional() }).optional(),
+  }).optional(),
+  notes: z.array(z.strictObject({ text: short(36), tone, solid: z.boolean().optional(), at: cue, until: cue.optional() })).max(3).optional(),
+  rainAt: cue.optional().describe('Packets pour into the phone starting at this cue'),
+});
+
+// ---------------------------------------------------------------- cards (numbered principles / steps)
+const cardsScene = z.strictObject({
+  kind: z.literal('cards'),
+  title,
+  items: z.array(z.strictObject({ title: short(28), icon, tone, at: cue, note: short(32).optional(), doneAt: cue.optional() })).min(2).max(4),
+});
+
+// ---------------------------------------------------------------- flow (nodes, routes, glowing packets, states, ledgers)
+const nodeKind = z.enum(['person', 'service', 'store', 'device']);
+const flowEvent = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('packet'), from: short(20), to: short(20), at: cue, until: cue.optional(), label: short(18).optional(),
+    tone: tone.optional(), lock: z.boolean().optional(), count: z.number().int().min(1).max(20).optional(),
+    every: z.number().int().min(2).max(30).optional(), fail: z.boolean().optional().describe('Stops halfway and turns red'),
+    holdUntil: cue.optional() }),
+  z.strictObject({ type: z.literal('state'), node: short(20), state: z.enum(['idle', 'active', 'processing', 'success', 'warning', 'error']),
+    sub: short(26).optional(), at: cue }),
+  z.strictObject({ type: z.literal('count'), node: short(20), from: z.number().int().optional(), to: z.number().int(), at: cue, until: cue.optional() }),
+  z.strictObject({ type: z.literal('badge'), node: short(20), text: short(20), tone, at: cue, until: cue.optional() }),
+  z.strictObject({ type: z.literal('break'), from: short(20), to: short(20), at: cue, until: cue.optional() }),
+  z.strictObject({ type: z.literal('note'), text: short(36), tone, solid: z.boolean().optional(), place: z.enum(['bottom', 'left']).optional(),
+    sub: short(40).optional(), strike: z.boolean().optional(), at: cue, until: cue.optional() }),
+  z.strictObject({ type: z.literal('tag'), node: short(20), text: short(18), tone: tone.optional(), lock: z.boolean().optional(), at: cue, until: cue.optional() }),
+]);
+const flowScene = z.strictObject({
+  kind: z.literal('flow'),
+  titles: z.array(title.extend({ at: cue.optional() })).min(1).max(4).describe('A later title replaces the earlier one at its cue'),
+  frame: z.enum(['none', 'phone']).optional().describe('phone = the whole flow happens inside the user device'),
+  nodes: z.array(z.strictObject({
+    id: short(20), kind: nodeKind, label: short(20), sub: short(22).optional(), logo: z.string().optional(), icon: icon.optional(),
+    col: z.number().int().min(0).max(1), row: z.number().int().min(0).max(2), at: cue.optional(),
+  })).min(1).max(5),
+  links: z.array(z.strictObject({ from: short(20), to: short(20), at: cue.optional(), twoWay: z.boolean().optional() })).max(6),
+  ticker: z.array(z.strictObject({ text: short(16), tone, at: cue })).max(8).optional().describe('Clock / day chip at top right'),
+  lists: z.array(z.strictObject({ title: short(28), at: cue.optional(),
+    rows: z.array(z.strictObject({ id: short(12), at: cue.optional(), states: z.array(z.strictObject({ text: short(12), tone, at: cue })).min(1).max(4) })).min(1).max(4),
+  })).max(2).optional().describe('Status ledgers in the right column (use only col 0 nodes when present)'),
+  events: z.array(flowEvent).max(40),
+});
+
+// ---------------------------------------------------------------- record (one object's fields + timeline)
+const recordScene = z.strictObject({
+  kind: z.literal('record'),
+  title,
+  header: z.strictObject({ who: short(20), text: short(32), logo: z.string().optional() }),
+  fields: z.array(z.strictObject({ key: short(16), value: short(18), tone, at: cue.optional(), lockAt: cue.optional(), strikeAt: cue.optional() })).min(1).max(5),
+  timeline: z.strictObject({ from: short(10), to: short(10), note: short(20).optional(), at: cue, endAt: cue }).optional(),
+  note: z.strictObject({ text: short(36), tone, at: cue }).optional(),
+});
+
+// ---------------------------------------------------------------- window (only a slice of a big dataset is processed)
+const windowScene = z.strictObject({
+  kind: z.literal('window'),
+  title,
+  store: short(20), total: short(10), visible: z.number().int().min(2).max(10), at: cue,
+  label: short(22),
+  gauge: z.strictObject({ label: short(12), from: z.number(), to: z.number(), at: cue }).optional(),
+  teaser: z.strictObject({ text: short(24), emoji: short(4).optional(), at: cue }).optional(),
+});
+
+// ---------------------------------------------------------------- cta
+const ctaScene = z.strictObject({
+  kind: z.literal('cta'),
+  kicker: short(32).optional(), line: short(40), lineAt: cue.optional(), followAt: cue,
+});
+
+export const sceneSpec = z.discriminatedUnion('kind', [storyScene, phoneScene, cardsScene, flowScene, recordScene, windowScene, ctaScene]);
+
+export const reelBeat = z.strictObject({
+  scenes: z.tuple([z.number().int().min(0), z.number().int().min(0)]).describe('[first, last] narration scene covered, inclusive'),
+  shots: z.array(z.strictObject({ at: cue.optional().describe('Cut to this shot at the cue; omit for the first shot'), scene: sceneSpec }))
+    .min(1).max(3),
+});
+
+export const reelSpec = z.strictObject({
+  version: z.literal('kit/1'),
+  header: z.strictObject({ series: short(24), topic: short(20), brand: short(24) }),
+  assets: z.array(z.strictObject({ id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, 'Asset id: lowercase letters, digits and dashes.'), prompt: z.string().min(20).max(1200).optional(), file: z.string().optional() })).max(4)
+    .describe('Story images. prompt = image-generation prompt (scene only; the channel style is added automatically)'),
+  chapters: z.strictObject({ labels: z.array(short(14)).min(2).max(4), until: cue.optional(),
+    marks: z.array(z.strictObject({ index: z.number().int().min(-1).max(3), at: cue })).min(1)
+      .describe('From each cue the strip highlights labels[index]; -1 shows the strip with nothing highlighted') }).optional(),
+  beats: z.array(reelBeat).min(1),
+});
+
+export type ReelSpec = z.infer<typeof reelSpec>;
+export type SceneSpec = z.infer<typeof sceneSpec>;
+export type ReelBeat = z.infer<typeof reelBeat>;

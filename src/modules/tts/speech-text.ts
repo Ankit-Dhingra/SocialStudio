@@ -11,7 +11,7 @@ const terms: Array<[RegExp, string, string]> = [
   [/\bGPS\b/gi, 'G P S', 'जीपीएस'],
   [/\bAPI\b/gi, 'A P I', 'एपीआई'],
   [/\bAPIs\b/gi, 'A P Is', 'एपीआईज़'],
-  [/\bSpatial\b/gi, 'Spatial', 'स्पेशल'],
+  [/\bSpatial\b/gi, 'Spatial', 'स्पेशियल'],
   [/\bIndexing\b/gi, 'Indexing', 'इंडेक्सिंग'],
   [/\bPricing Engine\b/gi, 'Pricing Engine', 'प्राइसिंग इंजन'],
   [/\bBehind The Tech\b/gi, 'Behind The Tech', 'बिहाइंड द टेक'],
