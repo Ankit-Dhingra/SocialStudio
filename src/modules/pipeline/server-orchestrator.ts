@@ -1,13 +1,19 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { masterScriptService, ScriptSession } from '../ai-script/master-script-service.js';
+import { masterScriptService, type RenderState, type ScriptSession } from '../ai-script/master-script-service.js';
 import { getTTSProvider, synthesizeStoryboardNarration } from '../tts/tts-service.js';
 import { buildVideoTimeline } from '../video/timeline.js';
 import { renderStudioShort } from '../render/video-renderer.js';
 import { renderReviewedPreviews } from '../render/review-storyboard.js';
 import { prepareStoryboardVisuals } from '../render/storyboard-visuals.js';
 import { performMediaQA } from '../qa/media-qa.js';
+import { restoreRenderInputs, saveStoredReel } from '../storage/reel-store.js';
+
+async function checkpoint(session: ScriptSession) {
+  masterScriptService.updateSession(session);
+  await saveStoredReel(session);
+}
 
 export interface PipelineJob {
   id?: string;
@@ -45,10 +51,11 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
       throw new Error(`Session ${sessionId} not found`);
     }
 
+    await restoreRenderInputs(session);
     currentJobId = session.job?.id || session.jobId || `job_${randomUUID()}`;
     session.jobId = currentJobId;
 
-    const updateJob = (stage: PipelineJob['stage'], progress: number, message: string) => {
+    const updateJob = async (stage: PipelineJob['stage'], progress: number, message: string) => {
       session = masterScriptService.getSession(sessionId)!;
       session.jobId = session.jobId || currentJobId;
       session.job = {
@@ -60,13 +67,13 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
         startedAt: session.job?.startedAt || Date.now(),
         updatedAt: Date.now(),
       };
-      masterScriptService.updateSession(session);
+      await checkpoint(session);
       console.log(`[Server Orchestrator][${sessionId}] Stage: ${stage} (${progress}%) - ${message}`);
     };
 
     // 1. Scripting Stage (Generate Initial Draft if missing)
     if (!session.finalized && !session.currentMarkdown?.trim()) {
-      updateJob('scripting', 10, 'Generating Master Script via AI...');
+      await updateJob('scripting', 10, 'Generating Master Script via AI...');
       const full = await masterScriptService.startScriptSession(session.topic, session.angle, session.id);
       session = masterScriptService.getSession(sessionId)!;
       session.currentMarkdown = full.currentMarkdown;
@@ -74,18 +81,19 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
       session.storyboard = full.storyboard;
       session.messages = full.messages;
       session.jobId = currentJobId;
-      masterScriptService.updateSession(session);
+      await checkpoint(session);
     }
 
     // 2. Finalizing Stage (Lock typed scenes without customMarkdown)
     if (!session.finalized) {
-      updateJob('finalizing', 25, 'Finalizing Storyboard scenes...');
+      await updateJob('finalizing', 25, 'Finalizing Storyboard scenes...');
       session = await masterScriptService.finalizeScript(session.id);
+      await saveStoredReel(session);
     }
 
     // 3. Audio Synthesis Stage
     if (!session.audioResult?.clips?.length || !session.timeline) {
-      updateJob('synthesizing', 40, 'Synthesizing the finalized narration...');
+      await updateJob('synthesizing', 40, 'Synthesizing the finalized narration...');
       const audioRun = randomUUID();
       const audioDir = path.resolve('remotion/public/audio/runs', session.id, audioRun);
       fs.mkdirSync(audioDir, { recursive: true });
@@ -103,7 +111,9 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
       const sId = session.id;
       session.audioResult = {
         ...audioResult,
-        fullAudioUrl: `/audio/runs/${sId}/${audioRun}/full-narration.mp3`,
+        ...(fs.existsSync(path.join(audioDir, 'full-narration.mp3')) && {
+          fullAudioUrl: `/audio/runs/${sId}/${audioRun}/full-narration.mp3`,
+        }),
         clips: audioResult.clips.map((c) => ({
           ...c,
           url: `/audio/runs/${sId}/${audioRun}/${path.basename(c.filePath)}`,
@@ -114,7 +124,7 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
       delete session.stillPreviews;
       delete session.visualAssets;
       session.renderState = { status: 'idle', progress: 0 };
-      masterScriptService.updateSession(session);
+      await checkpoint(session);
     }
 
     const storyboard = session.storyboard;
@@ -125,9 +135,10 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
     };
 
     const needsRender = session.renderState?.status !== 'completed' || !session.renderState?.mediaUrl;
+    let completedRender: RenderState | undefined = needsRender ? undefined : session.renderState;
     // Validate the visual revision before resuming an unfinished export.
     if (needsRender || !session.visualAssets?.shots || !session.stillPreviews?.length) {
-      updateJob('stills', 60, 'Planning narration-timed scenes and rendering previews...');
+      await updateJob('stills', 60, 'Planning narration-timed scenes and rendering previews...');
       const previous = session.visualAssets;
       const visuals = await prepareStoryboardVisuals(storyboard, timeline, previous);
       if (!isCurrentRevision()) throw new Error('The finalized script or audio changed while preparing visuals. Start the reel again.');
@@ -146,7 +157,7 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
         if (!isCurrentRevision()) throw new Error('The finalized script or audio changed while preparing previews. Start the reel again.');
         session.visualAssets = reviewed.visuals;
         session.stillPreviews = reviewed.stills;
-        masterScriptService.updateSession(session);
+        await checkpoint(session);
       }
     }
 
@@ -156,7 +167,7 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
       if (process.env.REEL_VISUAL_REVIEW_MODEL?.trim() && review?.status !== 'passed') {
         throw new Error('Visual review needs attention. Open the rendered scene previews and review the flagged scenes before export.');
       }
-      updateJob('rendering', 70, 'Starting Remotion 1080x1920 MP4 Video render...');
+      await updateJob('rendering', 70, 'Starting Remotion 1080x1920 MP4 Video render...');
 
       const renderFilename = `final-${randomUUID()}.mp4`;
       const targetMp4Path = path.resolve('media/runs', session.id, renderFilename);
@@ -166,7 +177,7 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
         status: 'rendering',
         progress: 5,
       };
-      masterScriptService.updateSession(session);
+      await checkpoint(session);
 
       const renderResult = await renderStudioShort({
         storyboard,
@@ -177,11 +188,13 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
           if (!isCurrentRevision()) return;
           const percent = Math.min(99, Math.max(1, Math.round(p.percent)));
           session = masterScriptService.getSession(sessionId)!;
+          if (session.renderState?.status === 'rendering' && percent <= session.renderState.progress) return;
           session.renderState = {
             status: 'rendering',
             progress: percent,
           };
           session.job = {
+            id: session.job?.id || currentJobId,
             status: 'running',
             stage: 'rendering',
             progress: 70 + Math.round(percent * 0.28),
@@ -201,29 +214,32 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
       }
 
       const mediaUrl = `/media/runs/${session.id}/${renderFilename}`;
-      session.renderState = {
+      completedRender = {
         status: 'completed',
         progress: 100,
         mediaUrl,
         qa: qaReport,
       };
-      masterScriptService.updateSession(session);
     }
 
     // 6. Complete
     session = masterScriptService.getSession(sessionId)!;
     session.jobId = session.jobId || currentJobId;
-    session.job = {
+    const completedJob = {
       id: session.job?.id || session.jobId || currentJobId,
       status: 'completed',
       stage: 'completed',
       progress: 100,
       message: 'Reel ready! 1080x1920 MP4 delivered.',
-      mediaUrl: session.renderState?.mediaUrl,
-      qa: session.renderState?.qa,
+      mediaUrl: completedRender?.mediaUrl,
+      qa: completedRender?.qa,
       startedAt: session.job?.startedAt || Date.now(),
       updatedAt: Date.now(),
     };
+    await saveStoredReel({ ...session, renderState: completedRender, job: completedJob, updatedAt: Date.now() });
+    if (!isCurrentRevision()) throw new Error('The finalized script or audio changed while saving the export.');
+    session.renderState = completedRender;
+    session.job = completedJob;
     masterScriptService.updateSession(session);
     console.log(`🎉 [Server Orchestrator] Reel generation completed for session ${sessionId}! Media: ${session.renderState?.mediaUrl}`);
     return session;
@@ -249,7 +265,7 @@ export async function runServerPipeline(sessionId: string): Promise<ScriptSessio
           error: err.message || String(err),
         };
       }
-      masterScriptService.updateSession(session);
+      await checkpoint(session).catch(error => console.error('[Pipeline] Could not persist failed job:', error));
     }
     throw err;
   } finally {

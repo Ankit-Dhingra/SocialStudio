@@ -1,4 +1,4 @@
-FROM node:20-slim
+FROM node:22-slim
 
 # Install system libraries for headless browser, FFmpeg, and TrueType fonts
 RUN apt-get update && apt-get install -y \
@@ -29,12 +29,15 @@ WORKDIR /app
 # Copy package manifests & install
 COPY package*.json ./
 RUN npm ci --include=dev
+COPY dashboard/package*.json ./dashboard/
+RUN npm --prefix dashboard ci
 
 # Pre-download and cache Remotion headless browser binary at build time
 RUN node -e "require('@remotion/renderer').ensureBrowser().then(r => console.log('✔ [Build] Browser ensured:', r))"
 
 # Copy codebase
 COPY . .
+RUN npm --prefix dashboard run build
 
 # Pre-bundle Remotion composition at build time so runtime has 0% Webpack CPU load
 RUN npm run bundle:remotion
@@ -43,7 +46,6 @@ RUN npm run bundle:remotion
 RUN mkdir -p /app/media/tmp /app/media/runs
 
 ENV NODE_ENV=production
-ENV NODE_OPTIONS="--max-old-space-size=160"
 ENV TMPDIR=/app/media/tmp
 
 # Expose API port

@@ -63,3 +63,7 @@ __pycache__/
 *.pyc
 output/
 reference_reels/extracted_visuals/
+
+# Local Backups & Staged Demo Media
+/backups/
+/media/demo/

@@ -35,6 +35,7 @@ export interface RenderState {
 }
 
 export interface ScriptSession {
+  userId?: string;
   id: string;
   ownerDigest?: string;
   jobId?: string;
@@ -96,13 +97,11 @@ function saveSessionToDisk(session: ScriptSession, required = false): void {
   try {
     const file = path.join(SESSIONS_DIR, `${session.id}.json`);
     const serialized = JSON.stringify(session, null, 2);
-    if (required) {
-      const temporary = `${file}.${randomUUID()}.tmp`;
-      try {
-        fs.writeFileSync(temporary, serialized, { flag: 'wx', encoding: 'utf8' });
-        fs.renameSync(temporary, file);
-      } finally { fs.rmSync(temporary, { force: true }); }
-    } else fs.writeFileSync(file, serialized, 'utf8');
+    const temporary = `${file}.${randomUUID()}.tmp`;
+    try {
+      fs.writeFileSync(temporary, serialized, { flag: 'wx', encoding: 'utf8' });
+      fs.renameSync(temporary, file);
+    } finally { fs.rmSync(temporary, { force: true }); }
   } catch (err) {
     if (required) throw err;
     console.warn(`[MasterScript] Warning: failed to save session ${session.id} to disk:`, err);
@@ -114,7 +113,12 @@ function loadSessionFromDisk(id: string): ScriptSession | undefined {
     const file = path.join(SESSIONS_DIR, `${id}.json`);
     if (fs.existsSync(file)) {
       const data: ScriptSession = JSON.parse(fs.readFileSync(file, 'utf8'));
-      if (restoreLegacyNarration(data)) saveSessionToDisk(data);
+      const restoredNarration = restoreLegacyNarration(data);
+      const interruptedExport = data.renderState?.status === 'rendering' && data.job?.status !== 'running';
+      if (interruptedExport) {
+        data.renderState = { status: 'failed', progress: 0, error: 'The server restarted during export. Render again to use the saved script, audio and visual plan.' };
+      }
+      if (restoredNarration || interruptedExport) saveSessionToDisk(data);
       sessions.set(id, data);
       return data;
     }
@@ -721,7 +725,7 @@ export class MasterScriptService {
     throw new Error('All LLM providers (Gemini & Groq) failed or rate limits exceeded.');
   }
 
-  async startScriptSession(topic: string, angle?: string, existingSessionId?: string): Promise<ScriptSession> {
+  async startScriptSession(topic: string, angle?: string, existingSessionId?: string, userId?: string): Promise<ScriptSession> {
     const systemPrompt = getMasterPromptTemplate();
     const userPrompt = `TOPIC: ${topic.trim()}\nANGLE: ${angle ? angle.trim() : 'Focus on real-world production failure, edge cases and distributed architecture'}`;
 
@@ -732,7 +736,7 @@ export class MasterScriptService {
     const sevenKeyObj = tryParseSevenKeyJson(responseText);
     if (sevenKeyObj) {
       console.log(`[MasterScript] Successfully parsed 7-key JSON script: "${sevenKeyObj.title || topic}"`);
-      return this.createCustomSession(sevenKeyObj, topic, existingSessionId, angle);
+      return this.createCustomSession(sevenKeyObj, topic, existingSessionId, angle, userId);
     }
 
     const sections = parseSectionsFromMarkdown(responseText);
@@ -742,6 +746,7 @@ export class MasterScriptService {
 
     const session: ScriptSession = {
       ...(existingSession || {}),
+      ...(userId && { userId }),
       id,
       topic,
       angle,
@@ -871,7 +876,8 @@ Always return the full updated 7 sections so the script remains complete and sel
     customScript: string | Record<string, any>,
     topicFallback = 'Creator Custom Script',
     existingSessionId?: string,
-    angleOverride?: string
+    angleOverride?: string,
+    userId?: string,
   ): Promise<ScriptSession> {
     const decoded = typeof customScript === 'string' ? decodePastedScript(customScript) : customScript;
     const structuredScript = decoded && typeof decoded === 'object' && !Array.isArray(decoded)
@@ -885,6 +891,7 @@ Always return the full updated 7 sections so the script remains complete and sel
 
     const session: ScriptSession = {
       ...(existing || {}),
+      ...(userId && { userId }),
       id,
       topic: scriptObj.title || storyboard.title || topicFallback,
       angle: angleOverride || existing?.angle || 'Behind The Tech Tech Reel',
@@ -937,6 +944,30 @@ Always return the full updated 7 sections so the script remains complete and sel
       session = loadSessionFromDisk(sessionId);
     }
     return session;
+  }
+
+  setRestoredSession(data: ScriptSession): ScriptSession {
+    const cached = sessions.get(data.id);
+    if (cached) return cached;
+    restoreLegacyNarration(data);
+    if (data.renderState?.status === 'rendering' && data.job?.status !== 'running') {
+      data.renderState = { status: 'failed', progress: 0, error: 'The server restarted during export. Render again to use the saved script, audio and visual plan.' };
+    }
+    sessions.set(data.id, data);
+    return data;
+  }
+
+  getCachedSession(sessionId: string): ScriptSession | undefined {
+    return sessions.get(sessionId);
+  }
+
+  pruneCachedSessions(isBusy: (userId: string) => boolean, retain = 128): void {
+    if (sessions.size <= retain) return;
+    const oldest = [...sessions.values()].sort((a, b) => a.updatedAt - b.updatedAt);
+    for (const session of oldest) {
+      if (sessions.size <= retain) break;
+      if (session.userId && !isBusy(session.userId)) sessions.delete(session.id);
+    }
   }
 
   deleteSession(sessionId: string): boolean {

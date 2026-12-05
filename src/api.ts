@@ -26,7 +26,7 @@ for (const binDir of remotionBinDirs) {
 
 import { parseCustomScriptToStoryboard } from './modules/ai-script/custom-script-parser.js';
 import { generateHinglishScript } from './modules/ai-script/script-generator.js';
-import { masterScriptService } from './modules/ai-script/master-script-service.js';
+import { masterScriptService, type ScriptSession } from './modules/ai-script/master-script-service.js';
 import { getTTSProvider, synthesizeStoryboardNarration } from './modules/tts/tts-service.js';
 import { buildVideoTimeline, repairOpeningWordFrames } from './modules/video/timeline.js';
 import { renderStillPreviews, renderStudioShort } from './modules/render/video-renderer.js';
@@ -36,7 +36,12 @@ import { prepareStoryboardVisuals, reviseVisualAssets, storyboardVisualInputRevi
 import { storyDirectionSchema, technicalShotKinds } from './modules/video/visual-story.js';
 import { performMediaQA } from './modules/qa/media-qa.js';
 import { runServerPipeline, isJobRunning } from './modules/pipeline/server-orchestrator.js';
-import { canAdoptLocalSession, canProvisionLegacySession, ownerFor, ownsSession, sessionIdPattern } from './modules/pipeline/session-owner.js';
+import { sessionIdPattern } from './modules/pipeline/session-owner.js';
+import { accountId, requireStudioOwner, studioAuthConfig, studioAuthentication } from './modules/accounts/auth.js';
+import { connectAccounts } from './modules/accounts/users.js';
+import { initReelStorage, listStoredReels, readStoredReel, reelMedia, removeStoredReel, restoreRenderInputs,
+  saveStoredReel, storedMediaUrl, summarizeReel } from './modules/storage/reel-store.js';
+import { isStudioUserBusy, studioWork, takeStudioSlot } from './modules/pipeline/work-limit.js';
 import { DirectiveError, prepareVisualImport, visualArtifactRevision, visualDirectiveMaxBytes, visualPromptContext } from './modules/render/visual-directives.js';
 import { AutomaticVisualError, prepareAutomaticVisuals, type AutomaticProgress } from './modules/render/automatic-visual-directives.js';
 import { verifiedDirectiveExample, visualSourcePack } from './modules/render/visual-source-pack.js';
@@ -47,22 +52,57 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { pool, queue, connection } from './core.js';
+import mongoose from 'mongoose';
 
 export const app = express();
+const authConfig = studioAuthConfig(process.env);
+const auth = studioAuthentication(authConfig);
+async function persistPipelineSession(session: ScriptSession, requireLocalWrite = false) {
+  masterScriptService.updateSession(session, requireLocalWrite);
+  await saveStoredReel(session);
+}
+if (process.env.NODE_ENV === 'production' && !reelMedia) throw new Error('Hosted Studio requires private Cloudinary reel storage.');
 const jsonBody = express.json({ limit: '50kb' });
 app.use((req, res, next) => /^\/api\/pipeline\/manual-visual\//i.test(req.path) ? next() : jsonBody(req, res, next));
-app.use(cors({ origin: '*' })); // Allow dashboard, n8n, and local dev clients
+app.use(cors({ origin: authConfig.frontendOrigin }));
+app.get('/api/auth-config', (_req, res) => res.json({ publishableKey: authConfig.publishableKey }));
 
-// Serve rendered videos and media assets
-for (const directory of ['runs', 'previews', 'generated-reel-visuals']) {
-  app.use(`/media/${directory}`, express.static(path.resolve('media', directory)));
+app.get('/api/account', ...auth.account, (_req, res) => {
+  const { email, mobile, firstName, lastName, isActive, createdAt, updatedAt } = res.locals.studioAccount;
+  res.json({ id: accountId(res), email, mobile, firstName, lastName, isActive, createdAt, updatedAt });
+});
+app.use('/api/pipeline', ...auth.api);
+app.use(['/api/videos', '/api/previews', '/api/queue'], ...auth.api, requireStudioOwner);
+
+// The browser sends the Clerk session cookie with same-origin media requests.
+for (const [route, directory] of [
+  ['/media/runs', 'media/runs'],
+  ['/audio/runs', 'remotion/public/audio/runs'],
+  ['/previews', 'remotion/public/previews'],
+]) {
+  app.use(`${route}/:sessionId`, ...auth.media, async (req, res, next) => {
+    try {
+      const { sessionId } = req.params;
+      const legacyVideo = route === '/media/runs' && z.string().uuid().safeParse(sessionId).success && res.locals.studioOwner;
+      if (reelMedia && !legacyVideo) {
+        if (!sessionIdPattern.test(sessionId)) return res.sendStatus(404);
+        const url = await storedMediaUrl(accountId(res), sessionId, req.originalUrl.split('?')[0]);
+        if (!url) return res.sendStatus(404);
+        return res.set('Referrer-Policy', 'no-referrer').redirect(302, url);
+      }
+      const session = sessionIdPattern.test(sessionId) && masterScriptService.getSession(sessionId);
+      if (!legacyVideo && (!session || session.userId !== accountId(res))) return res.sendStatus(404);
+      return express.static(path.resolve(directory, sessionId), { fallthrough: false, cacheControl: false, index: false })(req, res, next);
+    } catch (error) { next(error); }
+  });
 }
-// Serve Remotion audio assets
-app.use('/audio', express.static(path.resolve('remotion/public/audio')));
-// Serve Remotion visual stills and screenshots
-app.use('/previews', express.static(path.resolve('remotion/public/previews')));
-// Serve output reels and previews
-app.use('/output', express.static(path.resolve('output')));
+for (const [route, directory] of [
+  ['/media/previews', 'media/previews'],
+  ['/media/generated-reel-visuals', 'media/generated-reel-visuals'],
+  ['/output', 'output'],
+]) {
+  app.use(route, ...auth.media, requireStudioOwner, express.static(path.resolve(directory), { cacheControl: false, index: false }));
+}
 
 // Serve compiled Dashboard frontend
 const dashboardDist = path.resolve('dashboard/dist');
@@ -78,6 +118,17 @@ app.get(['/health', '/ping'], (_req, res) => {
     uptime: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
   });
+});
+
+app.get('/ready', async (_req, res) => {
+  try {
+    const db = mongoose.connection.db;
+    if (!db) return res.status(503).json({ ready: false });
+    await db.command({ ping: 1 });
+    return res.json({ ready: true, reelStorage: reelMedia ? 'cloudinary' : 'local' });
+  } catch {
+    return res.status(503).json({ ready: false });
+  }
 });
 
 // Deep health check endpoint (validates Postgres & Redis connectivity)
@@ -152,42 +203,31 @@ app.get('/api/videos', async (_req, res) => {
 // MASTER SCRIPT PIPELINE ENDPOINTS (General Tech Reels & Chatbot Refinement)
 // ==============================================================================
 
-app.use('/api/pipeline', (req, res, next) => {
+app.use('/api/pipeline', async (req, res, next) => {
   let urlSession;
   try { urlSession = decodeURIComponent(req.path).split('/').find(part => part.startsWith('session_')); }
   catch { return res.status(400).json({ error: 'Invalid session ID.' }); }
-  const id = urlSession ?? req.body?.sessionId;
+  const bodySession = req.body?.sessionId;
+  if (urlSession && bodySession && urlSession !== bodySession) return res.status(400).json({ error: 'Conflicting session IDs.' });
+  const id = urlSession ?? bodySession;
   if (id === undefined || id === null || id === '') return next();
   if (typeof id !== 'string' || !sessionIdPattern.test(id)) return res.status(400).json({ error: 'Invalid session ID.' });
-  const session = masterScriptService.getSession(id);
-  if (session?.ownerDigest && !ownsSession(req, session)) return res.status(404).json({ error: 'Session not found.' });
+  if (reelMedia && !masterScriptService.getCachedSession(id)) {
+    try {
+      const stored = await readStoredReel(accountId(res), id);
+      if (!stored) return res.status(404).json({ error: 'Session not found.' });
+      masterScriptService.setRestoredSession(stored.session);
+    } catch (error) { return next(error); }
+  }
+  if (masterScriptService.getSession(id)?.userId !== accountId(res)) return res.status(404).json({ error: 'Session not found.' });
   next();
 });
 
 // 1. List pipeline sessions
-app.get('/api/pipeline/sessions', (req, res) => {
+app.get('/api/pipeline/sessions', async (_req, res) => {
   try {
-    const list = masterScriptService.listSessions().filter(session => !session.ownerDigest || ownsSession(req, session)).map((s) => ({
-      id: s.id,
-      jobId: s.jobId || s.job?.id,
-      topic: s.topic,
-      angle: s.angle,
-      title: s.storyboard?.title || s.topic,
-      finalized: s.finalized || false,
-      hasAudio: Boolean(s.audioResult),
-      hasVideo: Boolean(s.renderState?.mediaUrl),
-      mediaUrl: s.renderState?.mediaUrl || null,
-      renderStatus: s.renderState?.status || 'idle',
-      duration: Number.isFinite(s.renderState?.qa?.durationSec)
-        ? `${Math.round(s.renderState?.qa.durationSec)}s`
-        : s.storyboard?.estimatedDurationSec ? `${s.storyboard.estimatedDurationSec}s` : undefined,
-      scenesCount: s.storyboard?.scenes?.length || 0,
-      sevenKeyScript: s.sevenKeyScript,
-      hasStoryboard: Boolean(s.storyboard?.scenes?.length),
-      job: s.job,
-      updatedAt: s.updatedAt,
-      createdAt: s.createdAt,
-    }));
+    const list = reelMedia ? await listStoredReels(accountId(res)) : masterScriptService.listSessions()
+      .filter(session => session.userId === accountId(res)).map(summarizeReel);
     res.json(list);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -195,66 +235,64 @@ app.get('/api/pipeline/sessions', (req, res) => {
 });
 
 // Delete pipeline session
-app.delete('/api/pipeline/session/:sessionId', (req, res) => {
+app.delete('/api/pipeline/session/:sessionId', studioWork(async (req, res) => {
   try {
     const { sessionId } = req.params;
-    const ok = masterScriptService.deleteSession(sessionId);
+    const ok = reelMedia ? await removeStoredReel(accountId(res), sessionId) : masterScriptService.deleteSession(sessionId);
+    if (reelMedia && ok) masterScriptService.deleteSession(sessionId);
     res.json({ success: ok, sessionId });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
-});
+}));
 
 // 2. Start initial master script generation
-app.post('/api/pipeline/script/start', async (req, res) => {
+app.post('/api/pipeline/script/start', studioWork(async (req, res) => {
   const { topic, angle } = req.body;
   if (!topic || typeof topic !== 'string' || topic.trim().length < 3) {
     return res.status(400).json({ error: 'Please enter a valid technical topic.' });
   }
   try {
-    const session = await masterScriptService.startScriptSession(topic, angle);
-    session.ownerDigest = ownerFor(req, res);
-    masterScriptService.updateSession(session);
+    const session = await masterScriptService.startScriptSession(topic, angle, undefined, accountId(res));
+    await saveStoredReel(session);
     res.status(201).json(session);
   } catch (err: any) {
     console.error('[API /pipeline/script/start Error]:', err);
     res.status(500).json({ error: err.message });
   }
-});
+}));
 
 // 2b. Start session from Creator Custom Script (6-Key / 7-Key JSON or text)
-app.post('/api/pipeline/script/custom', async (req, res) => {
+app.post('/api/pipeline/script/custom', studioWork(async (req, res) => {
   const { customScript, topic, sessionId } = req.body;
   if (!customScript) {
     return res.status(400).json({ error: 'Please provide customScript (6-Key JSON or text).' });
   }
   try {
-    const session = await masterScriptService.createCustomSession(customScript, topic, sessionId);
-    if (!sessionId) {
-      session.ownerDigest = ownerFor(req, res);
-      masterScriptService.updateSession(session);
-    }
+    const session = await masterScriptService.createCustomSession(customScript, topic, sessionId || undefined, undefined, accountId(res));
+    await saveStoredReel(session);
     res.status(201).json(session);
   } catch (err: any) {
     console.error('[API /pipeline/script/custom Error]:', err);
     res.status(500).json({ error: err.message });
   }
-});
+}));
 
 // 3. ChatGPT-style refinement chat
-app.post('/api/pipeline/script/chat', async (req, res) => {
+app.post('/api/pipeline/script/chat', studioWork(async (req, res) => {
   const { sessionId, message } = req.body;
   if (!sessionId || !message) {
     return res.status(400).json({ error: 'sessionId and message are required.' });
   }
   try {
     const session = await masterScriptService.chatRefine(sessionId, message);
+    await saveStoredReel(session);
     res.json(session);
   } catch (err: any) {
     console.error('[API /pipeline/script/chat Error]:', err);
     res.status(500).json({ error: err.message });
   }
-});
+}));
 
 // 4. Get session state
 app.get('/api/pipeline/script/:sessionId', (req, res) => {
@@ -266,22 +304,23 @@ app.get('/api/pipeline/script/:sessionId', (req, res) => {
 });
 
 // 5. Finalize script
-app.post('/api/pipeline/script/finalize', (req, res) => {
+app.post('/api/pipeline/script/finalize', studioWork(async (req, res) => {
   const { sessionId, customMarkdown } = req.body;
   if (!sessionId) {
     return res.status(400).json({ error: 'sessionId is required.' });
   }
   try {
     const session = masterScriptService.finalizeScript(sessionId, customMarkdown);
+    await saveStoredReel(session);
     res.json(session);
   } catch (err: any) {
     console.error('[API /pipeline/script/finalize Error]:', err);
     res.status(500).json({ error: err.message });
   }
-});
+}));
 
 // 6. Voiceover synthesis with Sarvam AI (strictly on-demand to protect credits)
-app.post('/api/pipeline/audio/synthesize', async (req, res) => {
+app.post('/api/pipeline/audio/synthesize', studioWork(async (req, res) => {
   const { sessionId, spokenNarration } = req.body;
   if (!sessionId) {
     return res.status(400).json({ error: 'sessionId is required.' });
@@ -386,7 +425,7 @@ app.post('/api/pipeline/audio/synthesize', async (req, res) => {
       })),
     };
     session.timeline = timeline;
-    masterScriptService.updateSession(session);
+    await persistPipelineSession(session);
 
     res.json({
       ok: true,
@@ -398,7 +437,7 @@ app.post('/api/pipeline/audio/synthesize', async (req, res) => {
     console.error(`[Pipeline Audio Synthesis Error]:`, err);
     res.status(500).json({ error: err.message });
   }
-});
+}));
 
 const stillPreviewJobs = new Set<string>();
 type AutomaticVisualJob = {
@@ -408,7 +447,7 @@ type AutomaticVisualJob = {
 const automaticVisualJobs = new Map<string, AutomaticVisualJob>();
 
 // 6.5. Generate Still Previews (fast 3-4s visual verification without full render)
-app.post('/api/pipeline/stills', async (req, res) => {
+app.post('/api/pipeline/stills', studioWork(async (req, res) => {
   const { sessionId, useSavedDirection, editorFeedback, sceneIndex, sceneIndices, recompileSavedVisuals, visualMode } = req.body;
   if (!sessionId) {
     return res.status(400).json({ error: 'sessionId is required.' });
@@ -463,6 +502,7 @@ app.post('/api/pipeline/stills', async (req, res) => {
   stillPreviewJobs.add(sessionId);
   const run = async () => {
     try {
+      await restoreRenderInputs(session);
       if (automatic && !session.timeline) {
         return reply(409, { error: 'The saved narration timeline is required for automatic visual generation.' });
       }
@@ -471,7 +511,7 @@ app.post('/api/pipeline/stills', async (req, res) => {
           fps: 30,
           audioSrcPrefix: `audio/runs/${sessionId}`,
         });
-        masterScriptService.updateSession(session);
+        await persistPipelineSession(session);
       }
 
       const storyboard = session.storyboard;
@@ -491,9 +531,9 @@ app.post('/api/pipeline/stills', async (req, res) => {
       const generated = job ? await prepareAutomaticVisuals(session, {
         scope, feedback: editorFeedback, recompile: recompileSavedVisuals === true || useSavedDirection === true,
         current: isCurrentRevision, progress: progress => { job.progress = progress; },
-        saveDraft: draft => {
+        saveDraft: async draft => {
           session.automaticVisualDraft = draft;
-          masterScriptService.updateSession(session);
+          await persistPipelineSession(session);
         },
       }) : undefined;
       const planned = generated?.visuals ?? await prepareStoryboardVisuals(storyboard, timeline, previous, {
@@ -517,7 +557,7 @@ app.post('/api/pipeline/stills', async (req, res) => {
       }
       if (!automatic && !leavingManual) {
         session.visualAssets = planned;
-        masterScriptService.updateSession(session);
+        await persistPipelineSession(session);
       }
       if (job) job.progress = {
         completed: storyboard.scenes.length, total: storyboard.scenes.length, message: 'Rendering still previews…',
@@ -552,7 +592,7 @@ app.post('/api/pipeline/stills', async (req, res) => {
         delete session.automaticVisualDraft;
         if (previous?.fingerprint !== visuals.fingerprint) session.renderState = { status: 'idle', progress: 0 };
       }
-      masterScriptService.updateSession(session);
+      await persistPipelineSession(session);
 
       reply(200, {
         ok: true,
@@ -581,12 +621,9 @@ app.post('/api/pipeline/stills', async (req, res) => {
       }, 15 * 60 * 1000).unref();
     }
   };
-  if (job) {
-    void run();
-    return res.status(202).json({ ok: true, automaticProgress: job.progress });
-  }
+  if (job) res.status(202).json({ ok: true, automaticProgress: job.progress });
   await run();
-});
+}));
 
 app.get('/api/pipeline/stills/:sessionId', (req, res) => {
   const session = masterScriptService.getSession(req.params.sessionId);
@@ -638,26 +675,14 @@ app.get('/api/pipeline/visual-source-pack/:name', async (req, res) => {
 });
 
 const importBody = express.text({ type: ['text/plain', 'application/json'], limit: visualDirectiveMaxBytes });
-app.post('/api/pipeline/manual-visual/:sessionId/claim', (req, res) => {
-  if (!canProvisionLegacySession(req)) return res.status(403).json({ error: 'Operator authorization and a browser owner credential are required.' });
-  const session = masterScriptService.getSession(req.params.sessionId);
-  if (!session || session.ownerDigest) return res.status(404).json({ error: 'Unowned session not found.' });
-  try {
-    masterScriptService.updateSession({ ...session, ownerDigest: ownerFor(req, res) }, true);
-    res.json({ ok: true });
-  } catch (error) { visualDirectiveFailure(res, error); }
-});
-
 app.get('/api/pipeline/manual-visual/:sessionId/context', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const session = masterScriptService.getSession(req.params.sessionId);
-  if (!session || (session.ownerDigest ? !ownsSession(req, session) : !canAdoptLocalSession(req))) {
+  if (!session || session.userId !== accountId(res)) {
     return res.status(404).json({ error: 'Session not found or unavailable for manual import.' });
   }
   try {
-    const active = session.ownerDigest ? session : { ...session, ownerDigest: ownerFor(req, res) };
-    if (active !== session) masterScriptService.updateSession(active, true);
-    res.json(await visualPromptContext(active, await verifiedDirectiveExample()));
+    res.json(await visualPromptContext(session, await verifiedDirectiveExample()));
   }
   catch (error) { visualDirectiveFailure(res, error); }
 });
@@ -667,10 +692,10 @@ app.post('/api/pipeline/manual-visual/:sessionId/:action(validate|generate)', (r
     if (error) return res.status(413).json({ error: 'Paste a JSON document no larger than 256 KB.' });
     next();
   });
-}, async (req, res) => {
+}, studioWork(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const session = masterScriptService.getSession(req.params.sessionId);
-  if (!session || !ownsSession(req, session)) return res.status(404).json({ error: 'Session not found.' });
+  if (!session || session.userId !== accountId(res)) return res.status(404).json({ error: 'Session not found.' });
   const generate = req.params.action === 'generate';
   if (generate && (stillPreviewJobs.has(session.id) || isJobRunning(session.id) || session.renderState?.status === 'rendering'
     || ['planning', 'rendering'].includes(motionPreviewJobs.get(session.id)?.status ?? ''))) {
@@ -682,6 +707,7 @@ app.post('/api/pipeline/manual-visual/:sessionId/:action(validate|generate)', (r
     && visualArtifactRevision(session) === revision;
   if (generate) stillPreviewJobs.add(session.id);
   try {
+    await restoreRenderInputs(session);
     const { visuals, strippedFence, focalRepairs, connectorRepairs, layoutWarnings } = await prepareVisualImport(session, req.body, !generate);
     if (!current()) return res.status(409).json({ error: 'The job changed. Copy a fresh visual prompt and try again.' });
     if (!visuals) return res.json({ ok: true, strippedFence, revision, focalRepairs, connectorRepairs, layoutWarnings });
@@ -689,13 +715,13 @@ app.post('/api/pipeline/manual-visual/:sessionId/:action(validate|generate)', (r
     const stills = await renderStillPreviews(session.storyboard, session.timeline,
       path.resolve('remotion/public/previews', session.id, previewRun), `/previews/${session.id}/${previewRun}`, visuals.shots);
     if (!current()) return res.status(409).json({ error: 'The job changed while rendering. The previous preview was preserved.' });
-    masterScriptService.updateSession({ ...session, visualAssets: visuals, stillPreviews: stills,
+    await persistPipelineSession({ ...session, visualAssets: visuals, stillPreviews: stills,
       motionPreview: undefined, storyDirections: undefined, renderState: { status: 'idle', progress: 0 } }, true);
     return res.json({ ok: true, strippedFence, stills, focalRepairs, connectorRepairs, layoutWarnings, visuals: { source: visuals.source, fingerprint: visuals.fingerprint,
       inputRevision: visuals.inputRevision, status: visuals.status, direction: visuals.direction, unresolvedScenes: [] } });
   } catch (error) { return visualDirectiveFailure(res, error); }
   finally { if (generate) stillPreviewJobs.delete(session.id); }
-});
+}));
 
 app.get('/api/pipeline/motion-preview/:sessionId', (req, res) => {
   const session = masterScriptService.getSession(req.params.sessionId);
@@ -703,7 +729,7 @@ app.get('/api/pipeline/motion-preview/:sessionId', (req, res) => {
   res.json({ job: motionPreviewJobs.get(session.id), preview: session.motionPreview });
 });
 
-app.put('/api/pipeline/app-screen/:sessionId/:shotId', express.raw({ type: ['image/png', 'image/jpeg'], limit: '5mb' }), async (req, res) => {
+app.put('/api/pipeline/app-screen/:sessionId/:shotId', express.raw({ type: ['image/png', 'image/jpeg'], limit: '5mb' }), studioWork(async (req, res) => {
   const { sessionId, shotId } = req.params;
   const session = masterScriptService.getSession(sessionId);
   if (!session) return res.status(404).json({ error: 'Session not found.' });
@@ -731,15 +757,15 @@ app.put('/api/pipeline/app-screen/:sessionId/:shotId', express.raw({ type: ['ima
       current.id === shotId ? { ...current, asset } : current)));
     delete session.motionPreview;
     delete session.stillPreviews;
-    masterScriptService.updateSession(session);
+    await persistPipelineSession(session);
     return res.json({ ok: true });
   } catch (error) {
     console.error('[App screen]', error);
     return res.status(500).json({ error: 'Could not save the screenshot.' });
   }
-});
+}));
 
-app.post('/api/pipeline/motion-preview', (req, res) => {
+app.post('/api/pipeline/motion-preview', studioWork(async (req, res) => {
   const request = motionPreviewRequest.safeParse(req.body);
   if (!request.success) return res.status(400).json({ error: 'Choose a session and a valid start scene.' });
   const { sessionId, sceneIndex, scope, directions, visualRevision } = request.data;
@@ -780,8 +806,10 @@ app.post('/api/pipeline/motion-preview', (req, res) => {
     return current?.storyboard === storyboard && current.timeline === timeline;
   };
 
-  void (async () => {
+  res.status(202).json({ job });
+  await (async () => {
     try {
+      await restoreRenderInputs(session);
       const previous = session.visualAssets;
       const visuals = manual ?? automatic ?? await prepareStoryboardVisuals(storyboard, timeline, previous, { directions });
       if (!currentRevision()) return;
@@ -823,7 +851,7 @@ app.post('/api/pipeline/motion-preview', (req, res) => {
           }];
         })),
       };
-      masterScriptService.updateSession(session);
+      await persistPipelineSession(session);
     } catch (error) {
       if (!currentRevision()) return;
       console.error('[Motion Preview]', error);
@@ -833,11 +861,10 @@ app.post('/api/pipeline/motion-preview', (req, res) => {
       if (job.status !== 'failed') motionPreviewJobs.delete(sessionId);
     }
   })();
-  res.status(202).json({ job });
-});
+}));
 
 // 7. Video rendering (1080x1920 MP4)
-app.post('/api/pipeline/render', async (req, res) => {
+app.post('/api/pipeline/render', studioWork(async (req, res) => {
   const { sessionId, visualRevision } = req.body;
   if (!sessionId) {
     return res.status(400).json({ error: 'sessionId is required.' });
@@ -889,14 +916,16 @@ app.post('/api/pipeline/render', async (req, res) => {
     status: 'rendering',
     progress: 5,
   };
-  masterScriptService.updateSession(session);
+  await persistPipelineSession(session);
 
   const targetMp4Path = path.resolve('media/runs', sessionId, renderFilename);
 
   // Trigger rendering asynchronously
-  (async () => {
+  res.json({ ok: true, message: 'Rendering started', renderState: session.renderState });
+  await (async () => {
     let acceptingProgress = true;
     try {
+      await restoreRenderInputs(session);
       console.log(`[Pipeline] Rendering StudioShort for session ${sessionId}...`);
       const planned = visualRevision === undefined ? await prepareStoryboardVisuals(storyboard, renderTimeline, saved) : saved!;
       if (!isCurrentRevision()) return;
@@ -912,7 +941,7 @@ app.post('/api/pipeline/render', async (req, res) => {
       }
       if (reviewed) session.stillPreviews = reviewed.stills;
       session.visualAssets = visuals;
-      masterScriptService.updateSession(session);
+      await persistPipelineSession(session);
       if (visuals.schemaVersion === 'semantic-v1' && visuals.unresolvedScenes?.length) {
         throw new Error(`Resolve visual scenes ${visuals.unresolvedScenes.map(index => index + 1).join(', ')} before exporting.`);
       }
@@ -926,9 +955,11 @@ app.post('/api/pipeline/render', async (req, res) => {
         outputFilePath: targetMp4Path,
         onProgress: (p) => {
           if (!acceptingProgress || !isCurrentRevision()) return;
+          const progress = Math.min(99, Math.max(1, Math.round(p.percent)));
+          if (session.renderState?.status === 'rendering' && progress <= session.renderState.progress) return;
           session.renderState = {
             status: 'rendering',
-            progress: Math.min(99, Math.max(1, Math.round(p.percent))),
+            progress,
           };
           masterScriptService.updateSession(session);
         },
@@ -941,12 +972,10 @@ app.post('/api/pipeline/render', async (req, res) => {
       if (!qaReport.passed) throw new Error(qaReport.errors.join('. '));
 
       const mediaUrl = `/media/runs/${sessionId}/${renderFilename}`;
-      session.renderState = {
-        status: 'completed',
-        progress: 100,
-        mediaUrl,
-        qa: qaReport,
-      };
+      const completed = { status: 'completed' as const, progress: 100, mediaUrl, qa: qaReport };
+      await saveStoredReel({ ...session, renderState: completed, updatedAt: Date.now() });
+      if (!isCurrentRevision()) return;
+      session.renderState = completed;
       masterScriptService.updateSession(session);
       console.log(`🎉 [Pipeline] Video ready at ${mediaUrl}!`);
     } catch (err: any) {
@@ -958,16 +987,11 @@ app.post('/api/pipeline/render', async (req, res) => {
         progress: 0,
         error: err.message || String(err),
       };
-      masterScriptService.updateSession(session);
+      await persistPipelineSession(session);
     }
   })();
 
-  res.json({
-    ok: true,
-    message: 'Rendering started',
-    renderState: session.renderState,
-  });
-});
+}));
 
 // 8. Render status check
 app.get('/api/pipeline/render/status/:sessionId', (req, res) => {
@@ -984,7 +1008,7 @@ app.get('/api/pipeline/render/status/:sessionId', (req, res) => {
 });
 
 // 9. Server-Orchestrated Full Reel Generation (Persisted background job)
-app.post('/api/pipeline/generate-reel', async (req, res) => {
+app.post('/api/pipeline/generate-reel', studioWork(async (req, res) => {
   try {
     const { topic, angle, sessionId } = req.body;
     let targetSessionId = sessionId;
@@ -998,7 +1022,7 @@ app.post('/api/pipeline/generate-reel', async (req, res) => {
       targetSessionId = tempId;
       const initialSession: any = {
         id: tempId,
-        ownerDigest: ownerFor(req, res),
+        userId: accountId(res),
         jobId,
         topic: topic.trim(),
         angle: (angle || '').trim(),
@@ -1020,7 +1044,7 @@ app.post('/api/pipeline/generate-reel', async (req, res) => {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
-      masterScriptService.updateSession(initialSession);
+      await persistPipelineSession(initialSession);
     }
 
     const session = masterScriptService.getSession(targetSessionId);
@@ -1044,13 +1068,8 @@ app.post('/api/pipeline/generate-reel', async (req, res) => {
         startedAt: Date.now(),
         updatedAt: Date.now(),
       };
-      masterScriptService.updateSession(session);
+      await persistPipelineSession(session);
     }
-
-    // Launch background execution independently of client connection
-    runServerPipeline(targetSessionId).catch((err) => {
-      console.error(`[Server Pipeline Background Failure][${targetSessionId}]:`, err);
-    });
 
     res.json({
       ok: true,
@@ -1058,11 +1077,14 @@ app.post('/api/pipeline/generate-reel', async (req, res) => {
       session,
       job: session.job,
     });
+    await runServerPipeline(targetSessionId).catch(error => {
+      console.error(`[Server Pipeline Background Failure][${targetSessionId}]:`, error);
+    });
   } catch (err: any) {
     console.error('[Generate Reel Endpoint Error]:', err);
     res.status(500).json({ error: err.message });
   }
-});
+}));
 
 // 10. Pipeline Job & Session Status (Pollable after reload)
 app.get('/api/pipeline/status/:sessionId', (req, res) => {
@@ -1078,10 +1100,10 @@ app.get('/api/pipeline/status/:sessionId', (req, res) => {
     session.renderState?.status !== 'completed' &&
     !isJobRunning(session.id)
   ) {
-    console.log(`[Server Orchestrator] Resuming stalled job for session ${session.id}...`);
-    runServerPipeline(session.id).catch((err) => {
-      console.error(`[Server Pipeline Resume Failure][${session.id}]:`, err);
-    });
+    const release = takeStudioSlot(accountId(res));
+    if (release) void runServerPipeline(session.id).catch(error => {
+      console.error(`[Server Pipeline Resume Failure][${session.id}]:`, error);
+    }).finally(release);
   }
 
   res.json({
@@ -1357,7 +1379,7 @@ app.post('/api/queue/reset', async (req, res) => {
 
 if (fs.existsSync(dashboardDist)) {
   app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api') || req.path.startsWith('/media') || req.path.startsWith('/audio')) {
+    if (/^\/(api|media|audio|previews|output)(\/|$)/i.test(req.path)) {
       return next();
     }
     res.sendFile(path.join(dashboardDist, 'index.html'));
@@ -1366,6 +1388,7 @@ if (fs.existsSync(dashboardDist)) {
 
 // Error middleware
 app.use((err: any, _req: any, res: any, _next: any) => {
+  if (err.status >= 400 && err.status < 500) return res.sendStatus(err.status);
   console.error('[API Error]:', err);
   res.status(500).json({ error: 'Internal server error', message: err.message });
 });
@@ -1374,7 +1397,12 @@ const port = Number(process.env.PORT || process.env.API_PORT || 4000);
 export const server =
   process.env.NODE_ENV === 'test'
     ? null
-    : app.listen(port, () => {
+    : await connectAccounts(authConfig.mongodbUri).then(async () => {
+      if (reelMedia) {
+        await initReelStorage();
+        setInterval(() => masterScriptService.pruneCachedSessions(isStudioUserBusy), 60_000).unref();
+      }
+      return app.listen(port, () => {
         console.log(`🚀 SocialStudio API running at http://localhost:${port}`);
 
         // Auto-initialize DB schema if needed on startup
@@ -1397,5 +1425,6 @@ export const server =
             .catch((err) => console.error('❌ [Worker] Failed to start worker:', err));
         }
       });
+    });
 
 export default app;

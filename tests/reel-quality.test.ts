@@ -1756,3 +1756,28 @@ test('job ID created before generation survives script finalization', async (t) 
   assert.deepEqual(finalized.sevenKeyScript, approved);
   assert.deepEqual(finalized.storyboard.scenes.map(scene => scene.narration), [approved.hook, approved.conclusion]);
 });
+
+test('a saved direct export interrupted by restart can be retried with existing audio and visuals', async (t) => {
+  const { masterScriptService } = await import('../src/modules/ai-script/master-script-service.js');
+  const fixtures = [undefined, 'running'] as const;
+  for (const jobStatus of fixtures) {
+    const id = `session_restart_${randomUUID()}`;
+    const diskPath = path.resolve('media/sessions', `${id}.json`);
+    t.after(() => masterScriptService.deleteSession(id));
+    const audioResult = { fullAudioUrl: `/audio/runs/${id}/narration.mp3` };
+    const visualAssets = { fingerprint: 'saved-visual-revision' };
+    fs.writeFileSync(diskPath, JSON.stringify({
+      id, storyboard: { scenes: [] }, audioResult, visualAssets,
+      job: jobStatus && { status: jobStatus }, renderState: { status: 'rendering', progress: 45 },
+    }));
+
+    const restored = masterScriptService.getSession(id);
+    assert.equal(restored?.renderState?.status, jobStatus ? 'rendering' : 'failed');
+    assert.deepEqual(restored?.audioResult, audioResult);
+    assert.deepEqual(restored?.visualAssets, visualAssets);
+    if (!jobStatus) {
+      assert.match(restored?.renderState?.error ?? '', /Render again/);
+      assert.equal(JSON.parse(fs.readFileSync(diskPath, 'utf8')).renderState.status, 'failed');
+    }
+  }
+});

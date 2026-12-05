@@ -4,7 +4,7 @@ services:
     env: docker
     plan: free
     region: oregon
-    healthCheckPath: /health
+    healthCheckPath: /ready
     dockerfilePath: ./Dockerfile
     envVars:
       - key: PORT
@@ -12,9 +12,31 @@ services:
       - key: NODE_ENV
         value: production
       - key: AUTOMATION_TOKEN
-        value: change-me-in-local-dev
-      - key: START_WORKER
-        value: "true"
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: OWNER_EMAIL
+        sync: false
+      - key: OWNER_CLERK_USER_ID
+        sync: false
+      - key: PRIVATE_MEDIA_DRIVER
+        value: cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_PRIVATE_PREFIX
+        sync: false
+      - key: STUDIO_MAX_ACTIVE_OPERATIONS
+        value: "1"
       - key: DATABASE_URL
         sync: false
       - key: REDIS_URL

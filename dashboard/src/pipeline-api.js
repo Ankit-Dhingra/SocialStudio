@@ -1,15 +1,16 @@
-const storageKey = 'socialstudio.pipeline-owner';
-let owner;
+let getSessionToken;
 
-export function pipelineFetch(url, options = {}) {
-  if (!owner) {
-    try { owner = localStorage.getItem(storageKey); } catch { /* Browser storage is optional. */ }
-    if (!/^[a-f0-9]{64}$/.test(owner || '')) {
-      owner = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
-      try { localStorage.setItem(storageKey, owner); } catch { /* Keep the credential for this tab. */ }
-    }
-  }
+export function registerPipelineTokenGetter(getToken) {
+  getSessionToken = getToken;
+  return () => { if (getSessionToken === getToken) getSessionToken = undefined; };
+}
+
+export async function pipelineFetch(url, options = {}) {
+  const target = new URL(url, window.location.origin);
+  if (target.origin !== window.location.origin) throw new Error('Invalid Studio API origin.');
+  const token = await getSessionToken?.();
+  if (!token) throw new Error('Sign in to continue.');
   const headers = new Headers(options.headers);
-  headers.set('X-SocialStudio-Owner', owner);
-  return fetch(url, { ...options, headers });
+  headers.set('Authorization', `Bearer ${token}`);
+  return fetch(target, { ...options, headers, redirect: 'error' });
 }

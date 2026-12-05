@@ -63,6 +63,26 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+.auth-screen {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  background: radial-gradient(ellipse at 50% 0%, var(--bg-muted), var(--bg-canvas) 66%);
+}
+
+.auth-brand, .auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.auth-brand { font-size: 18px; font-weight: 650; }
+.auth-status { display: grid; gap: 16px; justify-items: center; text-align: center; }
+.sidebar-account { margin-inline-start: auto; display: flex; }
+
 /* ==============================================================================
    RESPONSIVE APP CONTAINER
    ============================================================================== */

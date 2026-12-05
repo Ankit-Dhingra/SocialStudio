@@ -88,7 +88,7 @@ function buildInput(context: Context, svg: string, range: Range, previous: Direc
 
 export async function prepareAutomaticVisuals(session: ScriptSession, options: {
   scope?: number[]; feedback?: string; recompile?: boolean; progress?: (progress: AutomaticProgress) => void;
-  current?: () => boolean; saveDraft?: (draft: AutomaticVisualDraft) => void;
+  current?: () => boolean; saveDraft?: (draft: AutomaticVisualDraft) => void | Promise<void>;
 } = {}) {
   const started = Date.now();
   const context = await visualPromptContext(session, await verifiedDirectiveExample());
@@ -208,7 +208,7 @@ export async function prepareAutomaticVisuals(session: ScriptSession, options: {
       }
       if (draft.sequences.length > sequenceCount) {
         update('Saving validated sequences…');
-        options.saveDraft?.({ key, sequences: draft.sequences });
+        await options.saveDraft?.({ key, sequences: draft.sequences });
       }
       attempt.issues = issues;
       return issues;

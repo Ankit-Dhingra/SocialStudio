@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MotionPreview } from './MotionPreview.jsx';
 import { ManualVisualImport } from './ManualVisualImport.jsx';
 import { pipelineFetch } from './pipeline-api.js';
+import { AuthShell } from './AuthShell.jsx';
 import {
   Sparkles,
   FileText,
@@ -94,8 +95,7 @@ const QUICK_CHAT_SUGGESTIONS = [
   'Code snippet ka context simple kardo',
 ];
 
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-const toApiUrl = (p) => (p && p.startsWith('http') ? p : `${API_BASE}${p || ''}`);
+const toApiUrl = (path) => path || '';
 
 function detectKeys(text) {
   try {
@@ -248,7 +248,9 @@ function getSceneVisualMeta(type) {
   }
 }
 
-function App() {
+function App({ userId, accountControls }) {
+  const activeStageKey = `socialstudio_active_stage:${userId}`;
+  const activeSessionKey = `socialstudio_active_session:${userId}`;
   // Sidebar Navigation: 'overview' or 'create'
   const [activeNav, setActiveNav] = useState('overview');
 
@@ -317,12 +319,12 @@ function App() {
 
   // Sync active stage and session to localStorage
   useEffect(() => {
-    localStorage.setItem('socialstudio_active_stage', String(stage));
+    localStorage.setItem(activeStageKey, String(stage));
   }, [stage]);
 
   useEffect(() => {
     if (session?.id) {
-      localStorage.setItem('socialstudio_active_session', session.id);
+      localStorage.setItem(activeSessionKey, session.id);
     }
   }, [session?.id]);
 
@@ -334,7 +336,7 @@ function App() {
         const list = await res.json();
         setSessionsList(list || []);
 
-        const savedId = localStorage.getItem('socialstudio_active_session');
+        const savedId = localStorage.getItem(activeSessionKey);
         const targetId = savedId && list.some((s) => s.id === savedId) ? savedId : null;
         if (targetId && !session) {
           const latestRes = await pipelineFetch(toApiUrl(`/api/pipeline/status/${targetId}`));
@@ -354,11 +356,12 @@ function App() {
             if (fullSession.stillPreviews) setStills(fullSession.stillPreviews);
 
             const rState = statusData.renderState || fullSession.renderState;
+            setRenderError(rState?.status === 'failed' ? rState.error || 'Render failed.' : '');
             if (statusData.mediaUrl || rState?.mediaUrl) {
               setRenderedMediaUrl(statusData.mediaUrl || rState?.mediaUrl);
             }
 
-            const savedStage = parseInt(localStorage.getItem('socialstudio_active_stage') || '1', 10);
+            const savedStage = parseInt(localStorage.getItem(activeStageKey) || '1', 10);
             if (fullSession.voiceoverNeedsRefresh) {
               setStage(2);
             } else if (savedStage >= 1 && savedStage <= 4) {
@@ -392,8 +395,8 @@ function App() {
           const data = await response.json().catch(() => ({}));
           throw new Error(data.error || `Server returned HTTP ${response.status}.`);
         }
-        localStorage.setItem('socialstudio_active_session', session.id);
-        localStorage.setItem('socialstudio_active_stage', String(stage));
+        localStorage.setItem(activeSessionKey, session.id);
+        localStorage.setItem(activeStageKey, String(stage));
         await loadSessions();
       }
       setDraftToast({ message: 'Draft saved! You can resume it anytime from the Drafts tab.' });
@@ -417,8 +420,8 @@ function App() {
           setStills([]);
           setRenderedMediaUrl('');
           setStage(1);
-          localStorage.removeItem('socialstudio_active_session');
-          localStorage.removeItem('socialstudio_active_stage');
+          localStorage.removeItem(activeSessionKey);
+          localStorage.removeItem(activeStageKey);
         }
         await loadSessions();
       }
@@ -455,7 +458,8 @@ function App() {
       setAudioResult(fullAudio);
       setStills(fullStills);
       setRenderedMediaUrl(mediaUrl);
-      localStorage.setItem('socialstudio_active_session', fullSession.id);
+      setRenderError(fullSession.renderState?.status === 'failed' ? fullSession.renderState.error || 'Render failed.' : '');
+      localStorage.setItem(activeSessionKey, fullSession.id);
 
       let s = 1;
       if (targetStage) {
@@ -470,7 +474,7 @@ function App() {
         s = 2;
       }
       setStage(s);
-      localStorage.setItem('socialstudio_active_stage', String(s));
+      localStorage.setItem(activeStageKey, String(s));
       setActiveNav('create');
     } catch (err) {
       console.error('Failed to load session into studio:', err);
@@ -495,8 +499,8 @@ function App() {
     setCustomScriptText('');
     setTopic('');
     setAngle('');
-    localStorage.removeItem('socialstudio_active_session');
-    localStorage.removeItem('socialstudio_active_stage');
+    localStorage.removeItem(activeSessionKey);
+    localStorage.removeItem(activeStageKey);
   }
 
   useEffect(() => {
@@ -519,18 +523,17 @@ function App() {
               if (data.session.audioResult) setAudioResult(data.session.audioResult);
               if (data.session.stillPreviews) setStills(data.session.stillPreviews);
             }
-            if (job) {
-              setRenderProgress(job.progress || rState?.progress || 0);
-              if (job.status === 'completed' || rState?.status === 'completed') {
-                setRendering(false);
-                setRenderedMediaUrl(data.mediaUrl || rState?.mediaUrl);
-                setQaReport(job.qa || rState?.qa);
-                setStage(4);
-                loadSessions();
-              } else if (job.status === 'failed' || rState?.status === 'failed') {
-                setRendering(false);
-                setRenderError(job.error || rState?.error || 'Pipeline execution failed.');
-              }
+            const status = rState && rState.status !== 'idle' ? rState.status : job?.status;
+            setRenderProgress((job?.status === 'running' ? job.progress : rState?.progress) ?? 0);
+            if (status === 'completed') {
+              setRendering(false);
+              setRenderedMediaUrl(data.mediaUrl || rState?.mediaUrl);
+              setQaReport(rState?.qa || job?.qa);
+              setStage(4);
+              loadSessions();
+            } else if (status === 'failed') {
+              setRendering(false);
+              setRenderError(rState?.error || job?.error || 'Pipeline execution failed.');
             }
           }
         } catch (e) {
@@ -569,7 +572,7 @@ function App() {
 
       const curSession = data.session || { id: data.sessionId };
       setSession(curSession);
-      localStorage.setItem('socialstudio_active_session', data.sessionId);
+      localStorage.setItem(activeSessionKey, data.sessionId);
       setRendering(true);
       setRenderProgress(data.job?.progress || 10);
       setStage(4);
@@ -875,6 +878,7 @@ function App() {
               <Zap size={16} fill="#09090b" />
             </div>
             <span className="sidebar-brand-title">SocialStudio</span>
+            <div className="sidebar-account">{accountControls}</div>
           </div>
 
           {/* MENU SECTION */}
@@ -2808,6 +2812,6 @@ class ErrorBoundary extends React.Component {
 const root = createRoot(document.getElementById('root'));
 root.render(
   <ErrorBoundary>
-    <App />
+    <AuthShell Studio={App} />
   </ErrorBoundary>
 );

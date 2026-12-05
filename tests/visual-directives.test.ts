@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
+import { copyFile, mkdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import path from 'node:path';
 import test from 'node:test';
+import dotenv from 'dotenv';
+import mongoose from 'mongoose';
+import { connectAccounts, StudioUser } from '../src/modules/accounts/users.js';
 import { exampleComposition, visualSourcePack } from '../src/modules/render/visual-source-pack.js';
 import { loadVisualDirectorReference, visualDirectorFiles } from '../src/modules/render/visual-director-reference.js';
 
@@ -35,6 +38,28 @@ test('manual visual API validates, authorizes and preserves a pinned production 
   const ledger = { sarvam: 0, whisper: 0, groqVisual: 0, artwork: 0, other: 0 };
   const nativeFetch = globalThis.fetch;
   const originalEnv = { ...process.env };
+  const localConfig = dotenv.parse(await readFile('.env').catch(() => Buffer.alloc(0)));
+  const mongo = new URL(process.env.STUDIO_AUTH_TEST_MONGODB_URI || localConfig.MONGODB_URI || 'mongodb://127.0.0.1:27017');
+  assert(['localhost', '127.0.0.1', '[::1]'].includes(mongo.hostname), 'The audit requires a local MongoDB connection.');
+  mongo.pathname = `/socialstudio_audit_${randomUUID().replaceAll('-', '')}`;
+  const frontendOrigin = 'https://studio.example.test';
+  const clerkHost = 'studio-audit.clerk.accounts.dev';
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const tokenFor = (sub: string) => {
+    const now = Math.floor(Date.now() / 1000);
+    const payload = [
+      { alg: 'RS256', typ: 'JWT', kid: 'studio-audit', cat: 'cl_B7d4PD111AAA' },
+      { sub, azp: frontendOrigin, sid: `sess_${sub}`, sts: 'active', iss: `https://${clerkHost}`, iat: now, nbf: now - 5, exp: now + 600, v: 2 },
+    ].map(value => Buffer.from(JSON.stringify(value)).toString('base64url')).join('.');
+    return `${payload}.${sign('RSA-SHA256', Buffer.from(payload), privateKey).toString('base64url')}`;
+  };
+  Object.assign(process.env, {
+    FRONTEND_URL: frontendOrigin,
+    CLERK_PUBLISHABLE_KEY: `pk_test_${Buffer.from(`${clerkHost}$`).toString('base64')}`,
+    CLERK_SECRET_KEY: 'sk_test_audit',
+    CLERK_JWT_KEY: publicKey.export({ format: 'pem', type: 'spki' }).toString(),
+    MONGODB_URI: mongo.toString(),
+  });
   process.env.NODE_ENV = 'test';
   process.env.REDIS_URL = 'redis://127.0.0.1:6379';
   process.env.REEL_IMAGE_GENERATION = 'off';
@@ -62,20 +87,23 @@ test('manual visual API validates, authorizes and preserves a pinned production 
     media: await Promise.all(session.timeline.segments.map(async (segment: { audioSrc: string }) =>
       createHash('sha256').update(await readFile(path.join('remotion/public', segment.audioSrc))).digest('hex'))) });
   const originalInput = await snapshot(saved);
+  await connectAccounts(mongo.toString());
+  const primaryAccount = await StudioUser.create({ clerkUserId: 'user_audit_owner', email: 'audit-owner@example.test', isActive: true });
+  await StudioUser.create({ clerkUserId: 'user_audit_member', email: 'audit-member@example.test', isActive: true });
   const id = `session_${randomUUID()}`;
-  const source = { ...structuredClone(saved), id, ownerDigest: undefined, renderState: { status: 'idle' as const, progress: 0 }, job: undefined };
+  const source = { ...structuredClone(saved), id, userId: String(primaryAccount._id), renderState: { status: 'idle' as const, progress: 0 }, job: undefined };
   source.sevenKeyScript = { ...source.sevenKeyScript, title: 'Membership Probe' };
   masterScriptService.updateSession(source);
-  const owner = randomBytes(32).toString('hex');
-  const second = randomBytes(32).toString('hex');
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
   const endpoint = `/api/pipeline/manual-visual/${id}`;
-  const request = async (route: string, body?: unknown, token = owner) => {
+  const media = `/media/runs/${id}/test.mp4`;
+  const mediaFile = path.resolve(media.slice(1));
+  const request = async (route: string, body?: unknown, subject = 'user_audit_owner') => {
     const text = typeof body === 'string';
     const response = await nativeFetch(base + route, { method: body === undefined ? 'GET' : 'POST',
-      headers: { 'X-SocialStudio-Owner': token, ...(body === undefined ? {} : { 'Content-Type': text ? 'text/plain' : 'application/json' }) },
+      headers: { Authorization: `Bearer ${tokenFor(subject)}`, ...(body === undefined ? {} : { 'Content-Type': text ? 'text/plain' : 'application/json' }) },
       body: body === undefined ? undefined : text ? body : JSON.stringify(body) });
     return { status: response.status, body: await response.json() };
   };
@@ -99,6 +127,25 @@ test('manual visual API validates, authorizes and preserves a pinned production 
     throw new Error(`Render did not finish: ${route}`);
   };
   try {
+    const second = 'user_audit_member';
+    const ownerSessions = await request('/api/pipeline/sessions');
+    assert.equal(ownerSessions.status, 200);
+    assert(ownerSessions.body.some((session: { id: string }) => session.id === id));
+    const memberSessions = await request('/api/pipeline/sessions', undefined, second);
+    assert.equal(memberSessions.status, 200);
+    assert.deepEqual(memberSessions.body, []);
+    const anonymous = await nativeFetch(base + '/api/pipeline/sessions');
+    assert.equal(anonymous.status, 401);
+    const mediaRequest = async (subject: string) => nativeFetch(base + media, {
+      headers: { Cookie: `__session=${tokenFor(subject)}; __client_uat=${Math.floor(Date.now() / 1000) - 10}; __clerk_db_jwt=fixture`, Range: 'bytes=0-3' },
+    });
+    await mkdir(path.dirname(mediaFile), { recursive: true });
+    await writeFile(mediaFile, 'video fixture');
+    assert.equal((await nativeFetch(base + media)).status, 401);
+    assert.equal((await mediaRequest(second)).status, 404);
+    const ownerMedia = await mediaRequest('user_audit_owner');
+    assert.equal(ownerMedia.status, 206);
+    assert.equal(await ownerMedia.text(), 'vide');
     const context = await request(`${endpoint}/context`);
     assert.equal(context.status, 200, JSON.stringify(context.body).slice(0, 1000));
     const artDirection = await loadVisualDirectorReference();
@@ -117,7 +164,7 @@ test('manual visual API validates, authorizes and preserves a pinned production 
     assert.deepEqual(context.body.job.scenes[0].whisper[0], [source.audioResult.clips[0].wordTimestamps[0].word,
       source.audioResult.clips[0].wordTimestamps[0].start, source.audioResult.clips[0].wordTimestamps[0].end]);
     assert(!context.body.prompt.includes(source.timeline.segments[0].audioSrc));
-    assert(!context.body.prompt.includes(owner));
+    assert(!context.body.prompt.includes(String(primaryAccount._id)));
     await writeFile(path.join(output, 'visual-prompt.md'), context.body.prompt);
     await writeFile(path.join(output, 'visual-context.json'), JSON.stringify({ job: context.body.job, specification: context.body.specification,
       artDirection: context.body.artDirection }, null, 2));
@@ -263,8 +310,12 @@ test('manual visual API validates, authorizes and preserves a pinned production 
   } finally {
     await writeFile(path.join(output, 'provider-calls.json'), JSON.stringify(ledger, null, 2));
     masterScriptService.deleteSession(id);
+    await rm(mediaFile, { force: true });
+    await rmdir(path.dirname(mediaFile)).catch(error => { if (!['ENOENT', 'ENOTEMPTY'].includes(error.code)) throw error; });
     await new Promise(resolve => { server.closeAllConnections(); server.close(resolve); });
     connection.disconnect();
+    await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
     globalThis.fetch = nativeFetch;
     process.env = originalEnv;
   }
