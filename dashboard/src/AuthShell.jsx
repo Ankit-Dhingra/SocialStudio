@@ -1,23 +1,76 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { ClerkProvider, SignIn, SignUp, useAuth, useClerk, UserButton } from '@clerk/react';
-import { Zap } from 'lucide-react';
+import { ArrowLeft, Check, Zap } from 'lucide-react';
 import { pipelineFetch, registerPipelineTokenGetter } from './pipeline-api.js';
+import { Landing, Logo, PhoneVideo } from './Landing.jsx';
 
 const appearance = {
   variables: {
     colorPrimary: '#fafafa',
     colorPrimaryForeground: '#09090b',
-    colorBackground: '#09090b',
+    colorBackground: '#0c0c0e',
     colorForeground: '#fafafa',
     colorMutedForeground: '#a1a1aa',
-    colorInput: '#18181b',
+    colorInput: '#141417',
     colorInputForeground: '#fafafa',
     colorNeutral: '#fafafa',
     fontFamily: 'var(--font-sans)',
-    borderRadius: '0.5rem',
+    borderRadius: '0.7rem',
   },
-  elements: { cardBox: { border: '1px solid var(--border)' } },
+  // Class hooks styled in landing.css (.ss-clerk-*).
+  elements: {
+    rootBox: 'ss-clerk-root',
+    cardBox: 'ss-clerk-card',
+    card: 'ss-clerk-inner',
+    headerTitle: 'ss-clerk-title',
+    socialButtonsBlockButton: 'ss-clerk-social',
+    formFieldInput: 'ss-clerk-input',
+    formButtonPrimary: 'ss-clerk-primary',
+    footer: 'ss-clerk-footer',
+    footerActionLink: 'ss-clerk-footer-link',
+  },
 };
+
+const route = () => window.location.pathname.replace(/\/+$/, '') || '/';
+
+/** Split-screen sign-in / sign-up: brand + demo on the left, the Clerk card on the right. */
+function AuthPage({ mode }) {
+  useEffect(() => { document.title = mode === 'sign-up' ? 'Start your free trial — SocialStudio' : 'Sign in — SocialStudio'; }, [mode]);
+  return (
+    <div className="auth-split">
+      <aside className="auth-side">
+        <div className="lp-hero-bg" aria-hidden="true">
+          <div className="lp-grid" /><div className="lp-aurora lp-aurora-a" /><div className="lp-aurora lp-aurora-b" /><div className="lp-noise" />
+        </div>
+        <Logo />
+        <div className="auth-side-body">
+          <div>
+            <h1>{mode === 'sign-up' ? <>Your first two reels<br />are on us.</> : <>Welcome back to<br />your reel studio.</>}</h1>
+            <ul>
+              <li><Check size={16} /> Story hooks, tech animations, real logos</li>
+              <li><Check size={16} /> Natural Hindi & Hinglish voice</li>
+              <li><Check size={16} /> Post-ready 1080×1920 MP4</li>
+            </ul>
+          </div>
+          <div style={{ position: 'relative', display: 'grid', placeItems: 'center' }}>
+            <div className="lp-phone-glow" />
+            <PhoneVideo demo={{ id: mode === 'sign-up' ? 'fastag' : 'whatsapp' }} />
+          </div>
+        </div>
+        <p className="auth-quote">Made with SocialStudio — every frame on this page.</p>
+      </aside>
+      <main className="auth-main">
+        <a href="/" className="auth-back"><ArrowLeft size={15} /> Back to home</a>
+        <div className="auth-card-wrap">
+          <div className="auth-mobile-logo"><Logo /></div>
+          {mode === 'sign-up'
+            ? <SignUp routing="hash" signInUrl="/sign-in" forceRedirectUrl="/" signInForceRedirectUrl="/" />
+            : <SignIn routing="hash" signUpUrl="/sign-up" forceRedirectUrl="/" signUpForceRedirectUrl="/" />}
+        </div>
+      </main>
+    </div>
+  );
+}
 
 function AccessScreen({ children }) {
   return <main className="auth-screen">
@@ -48,7 +101,7 @@ function SignedInStudio({ Studio, getToken }) {
     <p role="alert">{error}</p>
     <div className="auth-actions">
       <button className="btn btn-primary" onClick={() => { setError(null); setAttempt(value => value + 1); }}>Try again</button>
-      <button className="btn btn-secondary" onClick={() => void signOut({ redirectUrl: '/sign-in' })}>Sign out</button>
+      <button className="btn btn-secondary" onClick={() => void signOut({ redirectUrl: '/' })}>Sign out</button>
     </div>
   </section></AccessScreen>;
   if (!account) return <AccessScreen><p role="status">Opening your workspace…</p></AccessScreen>;
@@ -57,13 +110,16 @@ function SignedInStudio({ Studio, getToken }) {
 
 function StudioAccess({ Studio }) {
   const { isLoaded, isSignedIn, userId, getToken } = useAuth();
-  if (!isLoaded) return <AccessScreen><p role="status">Loading SocialStudio…</p></AccessScreen>;
+  const path = route();
+  const authPath = path === '/sign-in' || path === '/sign-up';
+  // Signed-in users landing on an auth URL go straight to the studio.
+  useEffect(() => {
+    if (isSignedIn && authPath) window.history.replaceState(null, '', '/');
+  }, [isSignedIn, authPath]);
+  if (!isLoaded) return authPath ? <AuthPage mode={path.slice(1)} /> : <AccessScreen><p role="status">Loading SocialStudio…</p></AccessScreen>;
   if (isSignedIn) return <SignedInStudio key={userId} Studio={Studio} getToken={getToken} />;
-  const signUp = window.location.pathname.replace(/\/$/, '') === '/sign-up';
-  return <AccessScreen>{signUp
-    ? <SignUp routing="hash" signInUrl="/sign-in" forceRedirectUrl="/" signInForceRedirectUrl="/" />
-    : <SignIn routing="hash" signUpUrl="/sign-up" forceRedirectUrl="/" signUpForceRedirectUrl="/" />}
-  </AccessScreen>;
+  if (authPath) return <AuthPage mode={path.slice(1)} />;
+  return <Landing />;
 }
 
 export function AuthShell({ Studio }) {
@@ -79,7 +135,7 @@ export function AuthShell({ Studio }) {
   }, [key]);
   if (key === null) return <AccessScreen><p role="status">Loading SocialStudio…</p></AccessScreen>;
   if (!key) return <AccessScreen><p role="alert">SocialStudio sign-in is unavailable.</p></AccessScreen>;
-  return <ClerkProvider publishableKey={key} appearance={appearance} afterSignOutUrl="/sign-in">
+  return <ClerkProvider publishableKey={key} appearance={appearance} afterSignOutUrl="/">
     <StudioAccess Studio={Studio} />
   </ClerkProvider>;
 }

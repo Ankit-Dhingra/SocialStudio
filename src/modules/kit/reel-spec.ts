@@ -24,7 +24,7 @@ const storyScene = z.strictObject({
   grade: z.enum(['night', 'day', 'warm']).optional(),
   zoomAt: cue.optional().describe('Camera pushes into the focus point at this cue'),
   title: z.strictObject({ text: short(26), accent: short(16).optional(), at: cue, until: cue.optional() }).optional(),
-  focusChip: z.array(z.strictObject({ text: short(22), tone, at: cue })).max(4).optional()
+  focusChip: z.array(z.strictObject({ text: short(22), tone, at: cue })).max(8).optional()
     .describe('Status chip pinned above the focus prop; each entry replaces the previous one'),
   people: z.strictObject({ names: z.array(short(14)).min(2).max(20), label: short(24).optional(), at: cue, until: cue.optional() }).optional(),
   counter: z.strictObject({ to: z.number().int().positive(), label: short(20), at: cue }).optional(),

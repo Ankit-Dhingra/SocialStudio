@@ -123,6 +123,12 @@ export function normalizeSpec(input: unknown): unknown {
     const id = asset.id.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'story';
     if (id !== asset.id) { renamed.set(asset.id, id); asset.id = id; }
   }
+  // Story chips show one at a time, so extra ones are only trimmed, never an error.
+  for (const beat of Array.isArray(spec.beats) ? spec.beats : []) {
+    for (const shot of Array.isArray(beat?.shots) ? beat.shots : []) {
+      if (Array.isArray(shot?.scene?.focusChip) && shot.scene.focusChip.length > 8) shot.scene.focusChip = shot.scene.focusChip.slice(0, 8);
+    }
+  }
   if (renamed.size) {
     for (const beat of Array.isArray(spec.beats) ? spec.beats : []) {
       for (const shot of Array.isArray(beat?.shots) ? beat.shots : []) {

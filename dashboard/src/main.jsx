@@ -280,6 +280,9 @@ function App({ userId, accountControls }) {
   const [chatSending, setChatSending] = useState(false);
   const [activeScriptTab, setActiveScriptTab] = useState('full'); // 'full' | 'acts' | 'scenes' | 'cheat'
   const [copiedScript, setCopiedScript] = useState(false);
+  // Lets the Generate/Paste tabs reopen their inputs while a script already exists; a new script closes them again.
+  const [showScriptInputs, setShowScriptInputs] = useState(false);
+  useEffect(() => { setShowScriptInputs(false); }, [session]);
   const [audioSynthesizing, setAudioSynthesizing] = useState(false);
   const [audioResult, setAudioResult] = useState(null);
   const [renderProgress, setRenderProgress] = useState(0);
@@ -1474,7 +1477,7 @@ function App({ userId, accountControls }) {
                     <button
                       type="button"
                       className={`script-mode-btn ${scriptMode === 'ai' ? 'active' : ''}`}
-                      onClick={() => setScriptMode('ai')}
+                      onClick={() => { setScriptMode('ai'); if (session) setShowScriptInputs(true); }}
                     >
                       <Sparkles size={13} />
                       <span>Generate Script (AI)</span>
@@ -1482,7 +1485,7 @@ function App({ userId, accountControls }) {
                     <button
                       type="button"
                       className={`script-mode-btn ${scriptMode === 'paste' ? 'active' : ''}`}
-                      onClick={() => setScriptMode('paste')}
+                      onClick={() => { setScriptMode('paste'); if (session) setShowScriptInputs(true); }}
                     >
                       <FileText size={13} />
                       <span>Paste Script</span>
@@ -1490,8 +1493,13 @@ function App({ userId, accountControls }) {
                   </div>
 
                   {/* SCRIPT GENERATOR / PASTE INPUTS (Shown when no script has been generated yet) */}
-                  {!session ? (
+                  {!session || showScriptInputs ? (
                     <>
+                      {session && (
+                        <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setShowScriptInputs(false)}>
+                          ← Back to current script
+                        </button>
+                      )}
                       {/* MODE A: GENERATE SCRIPT (AI) */}
                       {scriptMode === 'ai' && (
                         <section className="topic-generator-card">

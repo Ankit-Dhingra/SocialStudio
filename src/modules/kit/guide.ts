@@ -55,7 +55,7 @@ export const kindGuides: Record<string, string> = {
   "zoomAt": cue,            // camera pushes into the focus prop (use on the last hook beat, before the dive into tech)
   "shake": cue,             // short screen shake (overload, crash, impact)
   "title": { "text": "≤26 chars", "accent": "≤16 chars (red)", "at": cue, "until": cue },        // e.g. "7 DIN" + "OFFLINE", "₹180" + "KAHAN GAYE?"
-  "focusChip": [ { "text": "≤22", "tone": "red|green|amber|cyan|purple|white", "at": cue } ],   // status chip above the prop; each replaces the previous ("✕ No network" → "● Internet ON")
+  "focusChip": [ { "text": "≤22", "tone": "red|green|amber|cyan|purple|white", "at": cue } ],   // status chip above the prop; each replaces the previous ("✕ No network" → "● Internet ON"); 2–4 chips, max 8
   "people": { "names": ["Maa","Rahul",...2–20], "label": "≤24", "at": cue },                      // avatar row (senders, riders, customers)
   "counter": { "to": 1000, "label": "≤20", "at": cue },                                           // green pill counting up, shown next to people.label
   "notifications": { "app": "WhatsApp", "logo": "WhatsApp", "at": cue, "every": 7,
