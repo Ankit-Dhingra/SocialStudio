@@ -14,6 +14,10 @@ interface KineticCaptionsProps {
   backdrop?: string;
   fontFamily?: string;
   fontWeight?: number;
+  /** Scene-kit reels: bigger captions, placed lower, fewer words at a time. */
+  fontSize?: number;
+  top?: number;
+  chunkSize?: number;
 }
 
 export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
@@ -26,6 +30,9 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
   backdrop = `${design.colors.canvas}eb`,
   fontFamily = design.typography.fontFamilySans,
   fontWeight = 750,
+  fontSize = design.typography.caption,
+  top = 1920 - design.safeMargin.bottom,
+  chunkSize = 4,
 }) => {
   const frame = useCurrentFrame();
 
@@ -35,7 +42,7 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
   if (!words.length) return null;
 
   // Group into chunks of 3-4 words for optimal mobile reading speed
-  const CHUNK_SIZE = 4;
+  const CHUNK_SIZE = chunkSize;
   if (frame >= durationInFrames) return null;
   const timed = wordFrames?.length === words.length && wordFrames.every(Number.isFinite);
   const nextWord = timed ? wordFrames.findIndex(start => start > frame) : -1;
@@ -50,7 +57,7 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
     <div
       style={{
         position: 'absolute',
-        top: 1920 - design.safeMargin.bottom,
+        top,
         left: design.safeMargin.left + 20,
         right: design.safeMargin.right,
         display: 'flex',
@@ -60,7 +67,7 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
         gap: '8px 10px',
         pointerEvents: 'none',
         zIndex: 50,
-        ...(useBackdrop ? { background: backdrop, borderRadius: design.radius.card, padding: '8px 14px' } : {}),
+        ...(useBackdrop ? { background: backdrop, borderRadius: design.radius.card, padding: fontSize > 50 ? '12px 20px' : '8px 14px' } : {}),
       }}
     >
       {activeChunk.map((word, idx) => {
@@ -70,7 +77,9 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
             key={idx}
             style={{
               fontFamily,
-              fontSize: design.typography.caption,
+              fontSize,
+              display: 'inline-block',
+              transform: isActive && fontSize > 50 ? 'scale(1.08)' : undefined,
               fontWeight,
               lineHeight: 1.2,
               padding: '3px 7px',

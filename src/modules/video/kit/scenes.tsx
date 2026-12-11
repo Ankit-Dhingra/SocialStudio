@@ -2,7 +2,8 @@
 import React from 'react';
 import { logoKey, type KitLogo } from '../../kit/logo-key.js';
 import { lucideIcon } from '../../kit/icons.js';
-import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
+import { StoryFx, type StoryEffect } from './story-fx.js';
+import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
 import { IPhoneMockup } from '../PremiumVisuals.js';
 import {
   Avatar, BelowTitle, C, Chip, Cylinder, Gauge, Icon, Node, Packet, Route, SceneTitle, T, WhatsAppMark, alpha, clamp, contentShift, display, ease,
@@ -92,22 +93,57 @@ export type StoryProps = {
   card?: { who: string; text: string; time: string; altTime?: string; at: number; highlightAt?: number };
   takeaways?: { title: { kicker?: string; text: string; tone?: Tone; at?: number };
     items: Array<{ text: string; icon: string; tone: Tone; at: number }>; note?: { text: string; at: number } };
+  poses?: Array<{ image: string; at: number; focus?: { x: number; y: number }; move?: CameraMove; fx?: StoryEffect[] }>;
+  move?: CameraMove;
+  fx?: StoryEffect[];
 };
+type CameraMove = 'push' | 'pull' | 'pan-left' | 'pan-right' | 'still';
+type Pose = { image: string; at: number; focus: { x: number; y: number }; move?: CameraMove; fx?: StoryEffect[] };
+
+/** Camera transform for one pose: scale and horizontal shift over the time it is on screen. */
+function camera(move: CameraMove, p: number) {
+  switch (move) {
+    case 'pull': return { scale: interpolate(p, [0, 1], [1.13, 1.02]), x: 0 };
+    case 'pan-left': return { scale: 1.12, x: interpolate(p, [0, 1], [3.5, -3.5]) };
+    case 'pan-right': return { scale: 1.12, x: interpolate(p, [0, 1], [-3.5, 3.5]) };
+    case 'still': return { scale: 1.04, x: 0 };
+    default: return { scale: interpolate(p, [0, 1], [1.0, 1.1]), x: 0 };
+  }
+}
+
+/** One pose layer: its camera move, a soft "breathing" drift so the drawing never sits dead still, and a small punch-in on the cut. */
+function PoseLayer({ pose, src, end, f, zoom, filter, opacity }: { pose: Pose; src: string; end: number; f: number; zoom: number; filter: string; opacity: number }) {
+  const p = interpolate(f, [pose.at, Math.max(pose.at + 1, end)], [0, 1], clamp);
+  const cam = camera(pose.move ?? 'push', p);
+  const punch = pose.at > 0 ? interpolate(f - pose.at, [0, 8], [0.035, 0], { ...clamp, easing: Easing.out(Easing.cubic) }) : 0;
+  const breathe = 1 + 0.005 * Math.sin(f / 19);
+  const driftX = Math.sin(f / 47) * 5;
+  const driftY = Math.cos(f / 61) * 4;
+  return <Img src={staticFile(src)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity,
+    transform: `translate(${cam.x}%, 0) translate(${driftX}px, ${driftY}px) scale(${(cam.scale + punch) * breathe + zoom * 0.55})`,
+    transformOrigin: `${pose.focus.x * 100}% ${pose.focus.y * 100}%`, filter }} />;
+}
 
 // Text on a story image must read against the photo, so its fade follows the theme's story text, not the page colour.
 const veil = (a: number) => `rgba(${T.storyText.ink === '#FFFFFF' || T.storyText.ink === '#F8FAFC' ? '5,7,11' : '255,255,255'},${a})`;
 
-export function StoryScene({ scene, src, duration }: { scene: StoryProps; src: string; duration: number }) {
+export function StoryScene({ scene, images, duration }: { scene: StoryProps; images: Record<string, string>; duration: number }) {
   const f = useCurrentFrame();
+  // Motion comic: the first image plus later poses, each cut in on its word.
+  const poses: Pose[] = [{ image: scene.image, at: 0, focus: scene.focus, move: scene.move ?? (scene.takeaways ? 'pull' : 'push'), fx: scene.fx },
+    ...(scene.poses ?? []).map(pose => ({ ...pose, focus: pose.focus ?? scene.focus, fx: pose.fx ?? scene.fx }))].sort((a, b) => a.at - b.at);
+  const current = poses.reduce((index, pose, i) => (f >= pose.at ? i : index), 0);
+  const pose = poses[current];
+  const previous = current > 0 ? poses[current - 1] : undefined;
+  const fade = interpolate(f - pose.at, [0, 6], [0, 1], clamp);
   // Cartoon titles get a comic outline; the others a soft shadow in the contrasting colour.
   const storyShadow = T.glow === 'hard'
     ? `3px 3px 0 ${T.storyText.shadow}, -2px -2px 0 ${T.storyText.shadow}, 2px -2px 0 ${T.storyText.shadow}, -2px 2px 0 ${T.storyText.shadow}`
     : `0 6px 24px ${T.storyText.shadow}`;
-  const { focus } = scene;
+  const { focus } = pose;
   const fx = focus.x * 100;
   const fy = focus.y * 100;
   const zoom = scene.zoomAt === undefined ? 0 : interpolate(f, [scene.zoomAt, scene.zoomAt + 22], [0, 1], ease);
-  const scale = interpolate(f, [0, duration], scene.takeaways ? [1.12, 1.0] : [1.0, 1.1], clamp) + zoom * 0.55;
   const chips = scene.focusChip ?? [];
   const chip = latest(chips, f);
   const chipChange = chip ? f - chip.at : 99;
@@ -136,13 +172,14 @@ export function StoryScene({ scene, src, duration }: { scene: StoryProps; src: s
   return (
     <AbsoluteFill style={{ overflow: 'hidden' }}>
       <AbsoluteFill style={{ transform: `translateX(${shake}px)` }}>
-        <Img src={staticFile(src)} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${scale})`,
-          transformOrigin: `${fx}% ${fy}%`, filter }} />
+        {previous && fade < 1 && <PoseLayer pose={previous} src={images[previous.image]} end={pose.at} f={f} zoom={zoom} filter={filter} opacity={1} />}
+        <PoseLayer pose={pose} src={images[pose.image]} end={poses[current + 1]?.at ?? duration} f={f} zoom={zoom} filter={filter} opacity={previous ? fade : 1} />
       </AbsoluteFill>
+      {pose.fx && <StoryFx effects={pose.fx} focus={focus} />}
       <AbsoluteFill style={{ background: `radial-gradient(circle at ${fx}% ${fy}%, ${alpha(C.cyan, flash)} 0%, transparent 45%)` }} />
       <AbsoluteFill style={{ background: scene.takeaways
         ? `linear-gradient(180deg, ${veil(0.85)} 0%, ${veil(0.55)} 40%, ${veil(0.25)} 60%, ${veil(0.9)} 80%)`
-        : `linear-gradient(180deg, ${veil(0.78)} 0%, ${veil(0)} 22%, ${veil(0)} 62%, ${veil(0.9)} 82%)` }} />
+        : `linear-gradient(180deg, ${veil(0.78)} 0%, ${veil(0)} 22%, ${veil(0)} 70%, ${veil(0.55)} 86%, ${veil(0.75)} 100%)` }} />
       {scene.grade === 'warm' && <AbsoluteFill style={{ background: 'radial-gradient(circle at 80% 10%, rgba(255,180,90,0.28), transparent 50%)' }} />}
 
       {scene.title && <div style={{ position: 'absolute', top: 262, left: 60, right: 140, opacity: titleShown,
@@ -681,6 +718,10 @@ export function RecordScene({ scene }: { scene: RecordProps }) {
   const tlShown = usePop(tl?.at ?? 9e9);
   const tlEnd = usePop(tl?.endAt ?? 9e9);
   const dot = tl ? interpolate(f, [tl.endAt, tl.endAt + 40], [0, 1], ease) : 0;
+  // The card grows with its fields, so the timeline and the note are placed below its real height (they used to overlap the last rows).
+  const cardBottom = 580 + 60 + 94 + scene.fields.length * 78 + (scene.fields.length - 1) * 14;
+  const tlTop = Math.max(1120, cardBottom + 44);
+  const noteTop = Math.max(1240, tl ? tlTop + 120 : cardBottom + 44);
   return (
     <AbsoluteFill>
       <KitTitle title={scene.title} />
@@ -700,7 +741,7 @@ export function RecordScene({ scene }: { scene: RecordProps }) {
           {scene.fields.map(field => <RecordField key={field.key} field={field} />)}
         </div>
       </div>
-      {tl && <div style={{ position: 'absolute', left: 100, right: 180, top: 1120, height: 80, opacity: tlShown }}>
+      {tl && <div style={{ position: 'absolute', left: 100, right: 180, top: tlTop, height: 80, opacity: tlShown }}>
         <div style={{ position: 'absolute', left: 0, right: 0, top: 18, height: 4, background: line(0.15) }} />
         <div style={{ position: 'absolute', left: 0, width: `${dot * 100}%`, top: 18, height: 4, background: C.amber, boxShadow: glow(C.amber, 12) }} />
         <div style={{ position: 'absolute', left: -12, top: 8, width: 24, height: 24, borderRadius: radius(12), background: C.green }} />
@@ -709,7 +750,7 @@ export function RecordScene({ scene }: { scene: RecordProps }) {
         <div style={{ position: 'absolute', right: -20, top: 44, fontFamily: mono, fontSize: 24, color: C.amber, opacity: tlEnd }}>{tl.to}</div>
         {tl.note && <div style={{ position: 'absolute', left: '50%', top: 44, transform: 'translateX(-50%)', fontFamily: sans, fontWeight: 700, fontSize: 24, color: C.secondary, opacity: tlEnd }}>{tl.note}</div>}
       </div>}
-      {scene.note && <Notes notes={[scene.note]} top={1240} />}
+      {scene.note && <Notes notes={[scene.note]} top={noteTop} />}
       </BelowTitle>
     </AbsoluteFill>
   );

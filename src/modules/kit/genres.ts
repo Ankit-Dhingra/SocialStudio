@@ -12,6 +12,8 @@ export interface Genre {
   /** Default header series and CTA kicker. */
   series: string;
   ctaKicker: string;
+  /** CTA line when the model's own line is unusable. */
+  ctaLine: string;
   /** One paragraph for the director: what kind of reel this is. */
   intro: string;
   /** The reel's middle section (between story hook and payoff). */
@@ -30,7 +32,7 @@ export interface Genre {
 export const genres: Record<GenreId, Genre> = {
   tech: {
     id: 'tech', label: 'Tech', description: 'How apps and systems work behind the screen',
-    series: 'System design', ctaKicker: 'SYSTEM DESIGN · REELS',
+    series: 'System design', ctaKicker: 'SYSTEM DESIGN · REELS', ctaLine: 'Har app ke peeche ki engineering',
     intro: 'A Hinglish tech-explainer reel: how a real app or system works behind the screen.',
     middle: 'TECH EXPLANATION: problem (phone / cards), principles (cards), then the mechanism step by step (flow, record, window, diagram).',
     scenes: ['flow', 'phone', 'cards', 'record', 'window', 'diagram', 'compare', 'stat', 'chart', 'timeline'],
@@ -41,7 +43,7 @@ export const genres: Record<GenreId, Genre> = {
   },
   finance: {
     id: 'finance', label: 'Finance', description: 'Money, investing, loans, tax and the economy',
-    series: 'Money explained', ctaKicker: 'MONEY · EXPLAINED',
+    series: 'Money explained', ctaKicker: 'MONEY · EXPLAINED', ctaLine: 'Paise ke peeche ka logic',
     intro: 'A Hinglish personal-finance reel: how money, investing, loans, tax or the economy really work, for everyday Indian viewers.',
     middle: 'MONEY EXPLANATION: the numbers first (stat, compare), then how the money moves or grows (flow with money looks, chart), then the rule or trick (cards).',
     scenes: ['chart', 'stat', 'compare', 'flow', 'cards', 'record', 'diagram', 'timeline', 'phone'],
@@ -57,7 +59,7 @@ export const genres: Record<GenreId, Genre> = {
   },
   science: {
     id: 'science', label: 'Science', description: 'How nature, the body and the universe work',
-    series: 'Science explained', ctaKicker: 'SCIENCE · EXPLAINED',
+    series: 'Science explained', ctaKicker: 'SCIENCE · EXPLAINED', ctaLine: 'Roz ki cheezon ke peeche ka science',
     intro: 'A Hinglish science-explainer reel: how something in nature, the human body, space or everyday physics/chemistry works.',
     middle: 'SCIENCE EXPLANATION: what we see (story), what is inside (diagram), how it happens step by step (cards or flow with science looks), the surprising number (stat).',
     scenes: ['diagram', 'cards', 'flow', 'stat', 'compare', 'chart', 'timeline', 'record'],
@@ -72,7 +74,7 @@ export const genres: Record<GenreId, Genre> = {
   },
   facts: {
     id: 'facts', label: 'Facts', description: 'Surprising facts, records and comparisons',
-    series: 'Did you know', ctaKicker: 'FACTS · DAILY',
+    series: 'Did you know', ctaKicker: 'FACTS · DAILY', ctaLine: 'Roz ek naya fact',
     intro: 'A Hinglish facts reel: one surprising fact or record, why it is true, and what it means, with big numbers on screen.',
     middle: 'FACT BUILD-UP: the shocking number (stat), the comparison that makes it real (compare, chart), why it happens (cards or diagram).',
     scenes: ['stat', 'compare', 'chart', 'cards', 'diagram', 'timeline', 'flow'],
@@ -87,7 +89,7 @@ export const genres: Record<GenreId, Genre> = {
   },
   history: {
     id: 'history', label: 'History', description: 'Stories from the past and how they shaped today',
-    series: 'History explained', ctaKicker: 'HISTORY · STORIES',
+    series: 'History explained', ctaKicker: 'HISTORY · STORIES', ctaLine: 'Itihaas ke peeche ki kahaniyan',
     intro: 'A Hinglish history reel: a real event or person from the past, told as a story in order, and why it matters today.',
     middle: 'HISTORY STORY: when and where (timeline), who and what (diagram, record), the turning point (stat or compare), the result today (cards).',
     scenes: ['timeline', 'record', 'diagram', 'compare', 'stat', 'cards', 'chart', 'flow'],

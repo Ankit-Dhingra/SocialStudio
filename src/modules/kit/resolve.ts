@@ -81,7 +81,10 @@ function resolveTimes(value: unknown, base: number, segments: NarrationSegment[]
 }
 
 function checkReferences(scene: SceneSpec, where: string, issues: string[], assets: Set<string>) {
-  if (scene.kind === 'story' && !assets.has(scene.image)) issues.push(`${where}.image: unknown asset "${scene.image}".`);
+  if (scene.kind === 'story') {
+    if (!assets.has(scene.image)) issues.push(`${where}.image: unknown asset "${scene.image}".`);
+    scene.poses?.forEach((pose, i) => { if (!assets.has(pose.image)) issues.push(`${where}.poses[${i}].image: unknown asset "${pose.image}".`); });
+  }
   if (scene.kind === 'chart') {
     scene.series.forEach((series, i) => {
       if (series.values.length !== scene.labels.length) issues.push(`${where}.series[${i}].values: ${series.values.length} values but ${scene.labels.length} labels; give one value per label.`);
@@ -173,6 +176,14 @@ export function resolveReel(rawInput: unknown, segments: NarrationSegment[]): Re
   });
   if (expected !== segments.length) issues.push(`Beats end at scene ${expected - 1}; the narration has scenes up to ${segments.length - 1}.`);
   const assetIds = new Set(spec.assets.map(asset => asset.id));
+  spec.assets.forEach((asset, i) => {
+    if (!asset.reference) return;
+    if (asset.reference === asset.id) issues.push(`assets[${i}].reference: an image cannot be drawn from itself.`);
+    else if (!assetIds.has(asset.reference)) issues.push(`assets[${i}].reference: unknown asset "${asset.reference}".`);
+    else if (asset.role === 'character' && spec.assets.find(other => other.id === asset.reference)?.role !== 'character') {
+      issues.push(`assets[${i}].reference: a character sheet can only be drawn from another character sheet.`);
+    }
+  });
   spec.beats.forEach((beat, i) => beat.shots.forEach((shot, k) => {
     checkReferences(shot.scene, `beats[${i}].shots[${k}].scene`, issues, assetIds);
     if (k === 0 && shot.at) issues.push(`beats[${i}].shots[0]: the first shot starts with the beat; remove "at".`);

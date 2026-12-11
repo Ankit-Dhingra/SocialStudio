@@ -18,6 +18,8 @@ const short = (max: number) => z.string().min(1).max(max);
 const title = z.strictObject({ kicker: short(40).optional(), text: short(48), tone: tone.optional(), at: cue.optional() });
 
 // ---------------------------------------------------------------- story (AI illustration + timed overlays)
+export const cameraMoves = ['push', 'pull', 'pan-left', 'pan-right', 'still'] as const;
+export const storyEffects = ['steam', 'rain', 'snow', 'dust', 'sparkle', 'fireflies'] as const;
 const storyScene = z.strictObject({
   kind: z.literal('story'),
   image: short(120).describe('Image asset id from assets[]'),
@@ -40,6 +42,16 @@ const storyScene = z.strictObject({
   takeaways: z.strictObject({ title: title, items: z.array(z.strictObject({ text: short(40), icon, tone, at: cue })).min(2).max(5),
     note: z.strictObject({ text: short(48), at: cue }).optional() }).optional(),
   shake: cue.optional(),
+  // Motion comic: more poses of the same scene (same people, made from the character sheet), cut in on spoken words.
+  poses: z.array(z.strictObject({
+    image: short(120).describe('Image asset id: another pose or camera angle of the same scene'),
+    at: cue.describe('Cut to this pose on this word'),
+    focus: z.strictObject({ x: z.number().min(0.1).max(0.9), y: z.number().min(0.15).max(0.75) }).optional(),
+    move: z.enum(cameraMoves).optional().describe('Camera move while this pose is on screen; default push'),
+    fx: z.array(z.enum(storyEffects)).max(2).optional().describe('Atmosphere for this pose; default: the scene fx'),
+  })).max(5).optional(),
+  move: z.enum(cameraMoves).optional().describe('Camera move for the first image; default push'),
+  fx: z.array(z.enum(storyEffects)).max(2).optional().describe('Moving atmosphere drawn over the image'),
 });
 
 // ---------------------------------------------------------------- phone (device screen + side panel)
@@ -195,7 +207,13 @@ export const reelBeat = z.strictObject({
 export const reelSpec = z.strictObject({
   version: z.literal('kit/1'),
   header: z.strictObject({ series: short(24), topic: short(20), brand: short(24) }),
-  assets: z.array(z.strictObject({ id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, 'Asset id: lowercase letters, digits and dashes.'), prompt: z.string().min(20).max(1200).optional(), file: z.string().optional() })).max(4)
+  assets: z.array(z.strictObject({
+    id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, 'Asset id: lowercase letters, digits and dashes.'),
+    prompt: z.string().min(20).max(1200).optional(),
+    file: z.string().optional(),
+    role: z.enum(['character', 'scene']).optional().describe('character = a character sheet (never shown), used as the reference for scene images'),
+    reference: z.string().optional().describe('Asset id this image is drawn from: a character sheet (new pose), or another story image (same frame, only the action changes)'),
+  })).max(10)
     .describe('Story images. prompt = image-generation prompt (scene only; the channel style is added automatically)'),
   chapters: z.strictObject({ labels: z.array(short(14)).min(2).max(4), until: cue.optional(),
     marks: z.array(z.strictObject({ index: z.number().int().min(-1).max(3), at: cue })).min(1)

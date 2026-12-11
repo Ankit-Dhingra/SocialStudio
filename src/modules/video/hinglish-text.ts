@@ -23,6 +23,11 @@ const commonSpellings: Readonly<Record<string, string>> = {
   'काउंटर': 'counter', 'पेमेंट': 'payment', 'मेसेज': 'message', 'मैसेज': 'message',
   'ऑनलाइन': 'online', 'ऑफलाइन': 'offline', 'ऑफ़लाइन': 'offline', 'स्टेटस': 'status',
   'लाइक': 'like', 'फॉलो': 'follow', 'फ़ॉलो': 'follow', 'शेयर': 'share', 'सेव': 'save',
+  'लाख': 'lakh', 'मिनट': 'minute', 'डिग्री': 'degree', 'किलोमीटर': 'kilometre', 'प्रतिशत': 'percent', 'स्टेशन': 'station',
+  'का': 'ka', 'की': 'ki', 'के': 'ke', 'ना': 'na', 'हवा': 'hawa', 'ऊपर': 'upar', 'सलामी': 'salaami', 'रुपये': 'rupaye', 'रुपए': 'rupaye', 'हज़ार': 'hazaar', 'हजार': 'hazaar', 'दोस्त': 'dost',
+  'बैक्टीरिया': 'bacteria', 'एंजाइम': 'enzyme', 'हाइड्रोजन': 'hydrogen', 'पेरोक्साइड': 'peroxide', 'एसिडिक': 'acidic', 'एसिड': 'acid',
+  'हनी': 'honey', 'ड्रॉप': 'drop', 'प्रेशर': 'pressure', 'कुकर': 'cooker', 'टेम्परेचर': 'temperature', 'इंजन': 'engine', 'ट्रेन': 'train',
+  'रेलवे': 'railway', 'बैंक': 'bank', 'रिटर्न': 'return', 'रिटर्न्स': 'returns', 'ग्रोथ': 'growth', 'सीक्रेट': 'secret', 'फैक्ट': 'fact', 'साइंस': 'science',
   'एपीआई': 'API', 'यूपीआई': 'UPI', 'क्यूआर': 'QR', 'रेडिस': 'Redis', 'काफ्का': 'Kafka',
 };
 
@@ -38,7 +43,7 @@ const vowelSigns: Readonly<Record<string, string>> = {
 const consonants: Readonly<Record<string, string>> = {
   'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n', 'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'n',
   'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n', 'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
-  'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm', 'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v',
+  'प': 'p', 'फ': 'f', 'ब': 'b', 'भ': 'bh', 'म': 'm', 'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v',
   'श': 'sh', 'ष': 'sh', 'स': 's', 'ह': 'h', 'ळ': 'l',
   'क़': 'q', 'ख़': 'kh', 'ग़': 'gh', 'ज़': 'z', 'ड़': 'd', 'ढ़': 'dh', 'फ़': 'f', 'य़': 'y', 'ऴ': 'l',
   'ऱ': 'r', 'ऩ': 'n', 'य़': 'y',
@@ -82,11 +87,17 @@ function romanizeWord(word: string): string {
     const syllable = syllables[index];
     const before = syllables[index - 1];
     const after = syllables[index + 1];
-    if (syllable.inherent && !syllable.ending && before.vowel && !before.ending && after.vowel && after.sound) {
+    if (syllable.inherent && !syllable.ending && before.vowel && after.vowel && after.sound) {
       syllable.vowel = '';
     }
   }
-  return syllables.map(({ sound, vowel, ending }) => sound + vowel + ending).join('');
+  // Hinglish writes a long "aa" as a single "a" (Rahul, paisa, purana), except in one-syllable words (saal, baad, kaam).
+  const spoken = syllables.filter(syllable => syllable.vowel).length;
+  // In a one-syllable word "aa" stays only before a closing consonant (saal, baad, kaam), not at the end (ka, tha).
+  const closed = syllables.length > 1 && !syllables.at(-1)!.vowel;
+  return syllables.map(({ sound, vowel, ending }) => sound + (vowel === 'aa' && sound && (spoken > 1 || !closed) ? 'a' : vowel) + ending).join('')
+    // व between vowels is written w (hawa, dawa); at the start it stays v (vapas).
+    .replace(/(?<=[aeiou])v(?=[aeiou])/g, 'w');
 }
 
 export function toHinglish(text: string): string {

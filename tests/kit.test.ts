@@ -5,6 +5,8 @@ import { cleanPastedText } from '../dashboard/src/paste-clean.js';
 import { KitCueError, cueFrame, normalizeSpec, resolveReel, type NarrationSegment } from '../src/modules/kit/resolve.js';
 import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
 import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';
+import { clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
+import { toHinglish } from '../src/modules/video/hinglish-text.js';
 
 // Two narration scenes of 30 frames per word.
 const segments: NarrationSegment[] = [
@@ -79,6 +81,7 @@ test('cosmetic slips are fixed automatically', () => {
   assert.equal(spec.assets[0].id, 'highway-trip');
   assert.equal(spec.beats[0].shots[0].scene.image, 'highway-trip');
   assert.doesNotThrow(() => resolveReel(spec, segments));
+  assert.deepEqual(clampCues({ at: '1@4', until: '0@2', text: '1@4 words' }, segments), { at: '1@3', until: '0@2', text: '1@4 words' });
 });
 
 test('long headings shrink, and content moves below a wrapped heading', () => {
@@ -151,4 +154,45 @@ test('genre scenes: chart values must match labels, looks only on stores, Lucide
   const jar = flowBeat([{ type: 'count', node: 'server', from: 0, to: 5000, at: '0@2', until: '0@3' }],
     [{ id: 'rahul', kind: 'person', label: 'Rahul', col: 0, row: 0, look: 'jar' }, { id: 'server', kind: 'store', label: 'Aapka paisa', col: 0, row: 1, look: 'jar' }]);
   assert.throws(() => resolveReel(reel([jar, ctaBeat]), segments), (error: KitCueError) => /only "store" nodes have a look/.test(error.issues.join('\n')));
+});
+
+test('motion comic: poses must use known images, references must point at character sheets', () => {
+  const story = (extra: Record<string, unknown>) => ({ scenes: [0, 0], shots: [{ scene: { kind: 'story', image: 'story', focus: { x: 0.5, y: 0.5 }, ...extra } }] });
+  const ok = resolveReel(reel([story({ fx: ['steam'], poses: [{ image: 'story', at: '0@2', move: 'pan-left', fx: ['dust'] }] }), ctaBeat]), segments);
+  assert.equal((ok.shots[0].scene as any).poses[0].at, 50);
+  assert.throws(() => resolveReel(reel([story({ poses: [{ image: 'missing', at: '0@2' }] }), ctaBeat]), segments),
+    (error: KitCueError) => /poses\[0\]\.image: unknown asset "missing"/.test(error.issues.join('\n')));
+  const withSheet = (reference: string) => reel([story({}), ctaBeat], { assets: [
+    { id: 'rahul-sheet', role: 'character', prompt: 'Rahul: 26, slim, short black hair, mustard-yellow hoodie.' },
+    { id: 'story', reference, prompt: 'Rahul on a rooftop balcony at dusk tapping his phone.' }] });
+  assert.doesNotThrow(() => resolveReel(withSheet('rahul-sheet'), segments));
+  assert.throws(() => resolveReel(withSheet('story'), segments), (error: KitCueError) => /cannot be drawn from itself/.test(error.issues.join('\n')));
+  assert.throws(() => resolveReel(withSheet('nope'), segments), (error: KitCueError) => /unknown asset "nope"/.test(error.issues.join('\n')));
+});
+
+test('director repairs: invented icon names become real ones, unused pose images join the hook', () => {
+  const fixed = fixIcons({ items: [{ icon: 'fire-icon' }, { icon: 'bacteria' }, { icon: 'zzzz' }, { icon: 'piggy-bank' }] });
+  assert.deepEqual(fixed.items.map((item: { icon: string }) => item.icon), ['flame', 'bug', 'sparkles', 'piggy-bank']);
+  const spec = reel([{ scenes: [0, 0], shots: [{ scene: { kind: 'story', image: 'story', focus: { x: 0.5, y: 0.5 } } }] }, ctaBeat], { assets: [
+    { id: 'sheet', role: 'character', prompt: 'Rahul: 26, slim, short black hair, mustard-yellow hoodie.' },
+    { id: 'story', reference: 'sheet', prompt: 'Rahul on a rooftop balcony at dusk tapping his phone.' },
+    { id: 'close', reference: 'sheet', prompt: 'Close-up of Rahul holding his phone on the balcony.' }] }) as any;
+  useSparePoses(spec, segments);
+  assert.deepEqual(spec.beats[0].shots[0].scene.poses.map((pose: { image: string }) => pose.image), ['close']);
+  assert.doesNotThrow(() => resolveReel(spec, segments));
+  assert.deepEqual(clampCues({ at: '1@4', until: '0@2', text: '1@4 words' }, segments), { at: '1@3', until: '0@2', text: '1@4 words' });
+});
+
+test('captions: Devanagari reads as everyday Hinglish', () => {
+  assert.equal(toHinglish('राहुल सिर्फ 5000 रुपये, दोस्त हँसते हैं। 20 साल बाद 50 लाख। पैसा जितना पुराना'),
+    'rahul sirf 5000 rupaye, dost hanste hain. 20 saal baad 50 lakh. paisa jitna purana');
+});
+
+test('screen text: Devanagari copied from the narration is shown in Roman script', () => {
+  assert.deepEqual(romanizeScreenText({ title: { text: 'दूध vs शहद' }, image: 'story', at: '1@2' }), { title: { text: 'doodh vs shahad' }, image: 'story', at: '1@2' });
+});
+
+test('director repairs: later shots without a cut word get one inside the beat', () => {
+  const beat = fillShotCuts({ scenes: [0, 0], shots: [{ scene: {} }, { scene: {} }, { scene: {}, at: '0@5' }] }, segments);
+  assert.deepEqual(beat.shots.map((shot: { at?: string }) => shot.at), [undefined, '0@2', '0@5']);
 });

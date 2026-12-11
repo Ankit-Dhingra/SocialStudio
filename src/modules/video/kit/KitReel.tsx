@@ -32,7 +32,7 @@ const IRIS = 22;
 function Shot({ shot, images, brand }: { shot: ResolvedShot; images: Record<string, string>; brand: string }) {
   const scene = shot.scene as any;
   switch (scene.kind) {
-    case 'story': return <StoryScene scene={scene} src={images[scene.image]} duration={shot.duration} />;
+    case 'story': return <StoryScene scene={scene} images={images} duration={shot.duration} />;
     case 'phone': return <PhoneScene scene={scene} />;
     case 'cards': return <CardsScene scene={scene} />;
     case 'flow': return <FlowScene scene={scene} />;
@@ -159,7 +159,8 @@ export function KitReel({ reel, images, narration, logos, theme }: KitReelProps)
         <Sequence key={n.start} from={n.start} durationInFrames={n.duration}>
           <Audio src={staticFile(n.src)} />
           <KineticCaptions narration={n.text} wordFrames={n.wordFrames} durationInFrames={n.duration} useBackdrop
-            highlightColor={T.captions.highlight} ink={T.captions.ink} backdrop={T.captions.backdrop} fontFamily={display} fontWeight={T.sketch ? 700 : 750} />
+            highlightColor={T.captions.highlight} ink={T.captions.ink} backdrop={T.captions.backdrop} fontFamily={display} fontWeight={T.sketch ? 700 : 750}
+            fontSize={62} top={1520} chunkSize={3} />
         </Sequence>
       ))}
       <Audio src={staticFile('music/tech-ambient.wav')} volume={0.05} loop />

@@ -25,7 +25,13 @@ Build order is Part A → B → C (see [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#b
 2. [ ] **Part A:** reel quality, 4 themes (Dark, Light, Cartoon, Whiteboard), 5 genres (Tech, Finance, Science, Facts, History).
     - [x] Theme system: Dark, Light, Cartoon (Baloo 2 font), Whiteboard (Kalam font); saved per reel; used by stills, render and image prompts (`src/modules/kit/themes.ts`)
     - [ ] Theme picker in the dashboard (comes with Part B's Create reel flow; API ready: `PUT /api/pipeline/kit/:id/theme`)
-    - [ ] A1 reel quality: theme-styled story image with 2–3 consistent poses, fuller frame, pop-in cards, bigger captions; fix the record timeline overlapping the last row
+    - [x] A1 motion comic (decided 11 Dec: no AI video, too costly): character sheets + poses drawn from them (Flux 2 Klein, now the default), pose cuts on spoken words, camera moves, breathing drift, steam/rain/snow/dust/sparkle/fireflies (`story-fx.tsx`); director guide teaches it. Samples: `samples/story-images`, `samples/motion-comic`, reference study in `samples/reference-study`
+    - [x] A1 rest (11 Dec): captions 62px, 3 words, lower (top 1520) with a pop on the spoken word; story images stay visible to the bottom; record timeline and note placed below the card's real height; Hinglish captions spelled the everyday way (Rahul, sirf, lakh, purana)
+    - [x] Automatic director checked on all 5 genres, stills in all 4 themes (`samples/part-a`); it now repairs invented icon names, beat numbers, cues past the end, Devanagari screen text, missing shot cuts, a missing payoff, echoed CTA lines, and puts unused pose images into the hook; tech template headings are no longer passed to it
+    - [ ] Known: the AI still writes odd content sometimes ("amber" as title text, vague compare values); History stills not rendered (Groq free limit)
+    - [ ] Image test with the hand-drawn storybook set (12 Dec, after the Cloudflare quota resets)
+    - [ ] Cloudflare Workers Paid ($5/month): the free quota covers only ~8 images a day
+    - [ ] Optional later: AI-animated hook clip as a paid extra
     - [x] A3 genres: Tech, Finance, Science, Facts, History (`src/modules/kit/genres.ts`); director picks scenes, icons and box looks per genre; saved per reel (`PUT /api/pipeline/kit/:id/genre`)
     - [x] New scenes: chart (line/bar), compare (A vs B), stat (one big number), timeline, diagram (`src/modules/video/kit/scenes-data.tsx`)
     - [x] Any Lucide icon by name (old and new names); store box looks: cylinder, jar, beaker, piggy, wallet, bank, vault, book, globe, box
@@ -150,6 +156,7 @@ See the checklist in [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#phase-7--launch-che
 
 | Date | Commit | What |
 |---|---|---|
+| 11 Dec 2026 | (branch `phase1/automation`) | Motion comic story scenes: character sheets, poses on spoken words, camera moves, moving effects; Klein as default image model |
 | 10 Dec 2026 | (branch `phase1/automation`) | Genres: 5 genre packs for the director, 5 new scenes (chart, compare, stat, timeline, diagram), Lucide icons, jar/beaker/bank box looks; SIP reel re-rendered as Finance |
 | 10 Dec 2026 | (branch `phase1/automation`) | Themes: Dark, Light, Cartoon, Whiteboard across every scene, captions and image prompts |
 | 10 Dec 2026 | (branch `phase1/automation`) | Engine fixes: Whisper re-checks transcripts that don't match and retries without the prompt; ₹/Rs amounts with commas, lakh and crore are spoken correctly; narration join and voice use Remotion's bundled ffmpeg (Linux ARM included) |

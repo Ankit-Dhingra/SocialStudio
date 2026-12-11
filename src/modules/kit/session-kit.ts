@@ -82,14 +82,19 @@ export async function generateKitAsset(session: ScriptSession, assetId: string) 
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
   if (!accountId || !token) throw new Error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN, or upload the image manually.');
-  const model = process.env.REEL_KIT_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-dev';
+  // Klein takes a reference image, so every pose matches its character sheet (tested in samples/story-images).
+  const model = process.env.REEL_KIT_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-klein-9b';
+  const kit = session.kitVisuals!;
+  const sheet = asset.reference ? kit.assets[asset.reference] : undefined;
+  if (asset.reference && !sheet?.url) throw new Error(`Make "${asset.reference}" first; this image is drawn from it.`);
+  const variant = Boolean(asset.reference && kit.spec.assets.find(item => item.id === asset.reference)?.role !== 'character');
+  // Without a named sheet, fall back to any image already made (older plans).
+  const reference = sheet ?? Object.values(kit.assets).find(item => item.url && item !== kit.assets[assetId]);
   const form = new FormData();
-  form.set('prompt', storyImagePrompt(asset.prompt, session.theme));
+  form.set('prompt', storyImagePrompt(asset.prompt, session.theme, { role: asset.role, reference: Boolean(reference?.url && /klein/.test(model)), variant }));
   form.set('width', '1088');
   form.set('height', '1920');
-  const reference = Object.values(session.kitVisuals!.assets).find(item => item.url && item !== session.kitVisuals!.assets[assetId]);
   if (reference?.url && /klein/.test(model)) {
-    form.set('prompt', `${storyImagePrompt(asset.prompt, session.theme)}\nUse image 0 as the reference for the same people and setting.`);
     form.set('input_image_0', new Blob([new Uint8Array(fs.readFileSync(localAssetPath(reference.url)))]), 'reference.jpg');
   }
   const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
@@ -162,7 +167,7 @@ async function prepareRender(session: ScriptSession) {
 }
 
 /** Frames worth inspecting: the end state of each shot (and the middle of long shots). */
-function stillFrames(reel: ResolvedReel) {
+export function stillFrames(reel: ResolvedReel) {
   return reel.shots.flatMap((shot, index) => {
     // A story shot that opens into a tech shot ends with the iris transition: inspect it just before that.
     const next = reel.shots[index + 1];

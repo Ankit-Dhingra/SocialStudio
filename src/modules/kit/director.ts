@@ -9,6 +9,76 @@ import { genreGuide, genreOf } from './genres.js';
 import { segmentsFromSession, validateBeat, type NarrationSegment } from './resolve.js';
 import { reelBeat, type ReelBeat, type ReelSpec } from './reel-spec.js';
 import { manualImagePrompt } from './style.js';
+import { isKnownIcon } from './icons.js';
+import { toHinglish } from '../video/hinglish-text.js';
+
+// Names models often invent, mapped to real Lucide icons.
+const iconGuesses: Record<string, string> = { fire: 'flame', water: 'droplet', money: 'banknote', rupee: 'indian-rupee', cash: 'banknote',
+  bacteria: 'bug', germ: 'bug', virus: 'bug', honey: 'droplet', bee: 'bug', temperature: 'thermometer', heat: 'thermometer', pressure: 'gauge',
+  steam: 'cloud', train: 'train-front', railway: 'train-front', time: 'clock', calendar: 'calendar', history: 'scroll', people: 'users',
+  warning: 'triangle-alert', danger: 'triangle-alert', success: 'circle-check', growth: 'trending-up', chart: 'chart-line', science: 'flask-conical',
+  lab: 'flask-conical', idea: 'lightbulb', question: 'circle-help', acid: 'flask-conical', mountain: 'mountain', food: 'utensils', cook: 'cooking-pot' };
+
+/** Replaces icon names that are not Lucide icons with the closest known one, so one bad name does not sink a whole scene. */
+export function fixIcons(value: any): any {
+  if (Array.isArray(value)) return value.map(fixIcons);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => {
+    if (key !== 'icon' || typeof item !== 'string' || isKnownIcon(item)) return [key, fixIcons(item)];
+    const words = item.toLowerCase().replace(/[^a-z0-9]+/g, '-').split('-').filter(Boolean);
+    const candidates = [words.join('-'), ...words.map(word => iconGuesses[word]), ...words.filter(word => word.length > 2)];
+    return [key, candidates.find(name => name && isKnownIcon(name)) ?? 'sparkles'];
+  }));
+}
+
+/** Cues like "12@38" on a 38-word scene point one word past the end: move them to the last word. */
+export function clampCues(value: any, segments: NarrationSegment[]): any {
+  if (Array.isArray(value)) return value.map(item => clampCues(item, segments));
+  if (typeof value === 'string') {
+    const match = /^(\d+)@(\d+)([+-]\d+)?$/.exec(value.trim());
+    const words = match ? segments[Number(match[1])]?.words.length : undefined;
+    return match && words && Number(match[2]) >= words ? `${match[1]}@${words - 1}${match[3] ?? ''}` : value;
+  }
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clampCues(item, segments)]));
+}
+
+/** A beat with several shots needs a cut word for each later shot; missing ones are spread evenly over the beat's words. */
+export function fillShotCuts(beat: any, segments: NarrationSegment[]) {
+  if (!Array.isArray(beat?.shots) || beat.shots.length < 2 || !Array.isArray(beat.scenes)) return beat;
+  const words = segments.slice(beat.scenes[0], beat.scenes[1] + 1).flatMap((segment, k) => segment.words.map((_, i) => `${beat.scenes[0] + k}@${i}`));
+  beat.shots.forEach((shot: any, i: number) => {
+    if (i > 0 && !shot.at && words.length) shot.at = words[Math.min(words.length - 1, Math.floor(words.length * i / beat.shots.length))];
+  });
+  return beat;
+}
+
+/** Devanagari in on-screen text becomes everyday Hinglish ("दूध vs शहद" → "doodh vs shahad"); ids and cues have none. */
+export function romanizeScreenText<T>(value: T): T {
+  if (typeof value === 'string') return (/\p{Script=Devanagari}/u.test(value) ? toHinglish(value) : value) as T;
+  if (Array.isArray(value)) return value.map(romanizeScreenText) as T;
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, romanizeScreenText(item)])) as T;
+}
+
+/** Story images the plan made but no scene shows become extra poses of the hook, cut at even points of its narration. */
+export function useSparePoses(spec: ReelSpec, segments: NarrationSegment[]) {
+  const shown = new Set<string>();
+  const scenes = spec.beats.flatMap(beat => beat.shots.map(shot => shot.scene));
+  for (const scene of scenes) if (scene.kind === 'story') { shown.add(scene.image); scene.poses?.forEach(pose => shown.add(pose.image)); }
+  const hookBeat = spec.beats[0];
+  const hook = hookBeat?.shots[0]?.scene;
+  const sheet = hook?.kind === 'story' ? spec.assets.find(asset => asset.id === hook.image)?.reference : undefined;
+  // Only story images of the same people (same character sheet) can become poses; a stray "cta-logo" asset cannot.
+  const spare = spec.assets.filter(asset => asset.role !== 'character' && !shown.has(asset.id) && asset.reference === sheet).map(asset => asset.id);
+  if (!spare.length || hook?.kind !== 'story' || (hook.poses?.length ?? 0) >= 2) return spec;
+  const scene = hookBeat.scenes[0];
+  const count = segments[scene]?.words.length ?? 0;
+  const add = spare.slice(0, 2 - (hook.poses?.length ?? 0));
+  const moves = ['pan-left', 'push'] as const;
+  hook.poses = [...(hook.poses ?? []), ...add.map((image, i) => ({ image, at: `${scene}@${Math.max(1, Math.floor(count * (i + 1) / (add.length + 1)))}`, move: moves[i % 2] }))];
+  return spec;
+}
 
 const exampleFile = new URL('../../../examples/kit/whatsapp-offline.reel.json', import.meta.url);
 export function exampleSpec(): string {
@@ -18,11 +88,17 @@ export function exampleSpec(): string {
 }
 
 /** The job: everything about this reel the director needs, with numbered spoken words for cues. */
+// Fixed headings the custom-script parser gives every scene (custom-script-parser.ts). They say nothing about this reel,
+// and in other genres they push the model into tech words ("NAIVE vs BOTTLENECK" in a honey reel), so they are not passed on.
+const templateHeadings = new Set(['RACE CONDITION DETECTED', 'NAIVE VS BOTTLENECK', 'ENGINEERED ARCHITECTURE', 'CORE IMPLEMENTATION',
+  'PHASED STATE TIMELINE', 'DISTRIBUTED ARCHITECTURE', 'CORE ARCHITECTURAL TAKEAWAY', 'INTERVIEW CHEAT-SHEET']);
+
 export function directorJob(session: ScriptSession, segments = segmentsFromSession(session as any)) {
   const scenes = session.storyboard.scenes.map((scene, index) => {
     const segment = segments[index];
+    const idea = scene.onScreenText && !templateHeadings.has(scene.onScreenText.trim().toUpperCase()) ? ` · on-screen idea: ${scene.onScreenText}` : '';
     return [
-      `SCENE ${index} · ${scene.type} · ${(segment.duration / 30).toFixed(1)}s${scene.onScreenText ? ` · on-screen idea: ${scene.onScreenText}` : ''}`,
+      `SCENE ${index} · ${(segment.duration / 30).toFixed(1)}s${idea}`,
       `words: ${segment.words.map((word, i) => `${i}:${word}`).join(' ')}`,
     ].join('\n');
   });
@@ -55,7 +131,7 @@ export function repairPrompt(issues: string[]) {
 }
 
 export function assetPrompts(spec: Pick<ReelSpec, 'assets'>, theme?: string) {
-  return spec.assets.map((asset, index) => ({ id: asset.id, scene: asset.prompt ?? '', prompt: manualImagePrompt(asset.prompt ?? asset.id, { reference: index > 0, theme }) }));
+  return spec.assets.map((asset, index) => ({ id: asset.id, scene: asset.prompt ?? '', prompt: manualImagePrompt(asset.prompt ?? asset.id, { reference: index > 0 && asset.role !== 'character', theme, role: asset.role }) }));
 }
 
 /** Files for a ChatGPT Project's sources, so every reel gets the same rules and style. */
@@ -166,13 +242,15 @@ function fitLimits(raw: any, issues: any[]) {
 }
 
 export type DirectorProgress = { message: string; completed: number; total: number };
-type Outline = { header: ReelSpec['header']; assets: Array<{ id: string; prompt: string }>; chapters?: { labels: string[] };
+type Outline = { header: ReelSpec['header']; assets: Array<{ id: string; prompt: string; role?: 'character' | 'scene'; reference?: string }>; chapters?: { labels: string[] };
   beats: Array<{ scenes: [number, number]; kind: string; intent: string }> };
 
 const outlineSystem = (genre?: string) => [guideIntroFor(genre), guideStructure, '## Scene kinds (summary)',
   Object.entries(kindGuides).map(([kind, text]) => `- ${kind}: ${text.split('\n')[0].replace(/^### kind "[^"]+" — /, '')}`).join('\n'), guideImages,
   `## Your task now: the OUTLINE only
-Return JSON: { "header": {"series","topic","brand"}, "assets": [{"id":"story","prompt":"..."}], "chapters": {"labels":[...]} (optional),
+Return JSON: { "header": {"series","topic","brand"},
+"assets": [ {"id":"rahul-sheet","role":"character","prompt":"<character bible>"}, {"id":"hook-wide","reference":"rahul-sheet","prompt":"<bible + scene + wide shot>"}, {"id":"hook-phone","reference":"rahul-sheet","prompt":"<bible + close-up>"} ... max 8 ],
+"chapters": {"labels":[...]} (optional),
 "beats": [ { "scenes": [first,last], "kind": "story|phone|cards|flow|record|window|chart|compare|stat|timeline|diagram|cta", "intent": "1–3 sentences: what is on screen, which names/values, which words trigger the changes" } ] }
 Beats cover every narration scene once, in order, each beat 1–3 scenes (one idea per beat).
 First beat = story hook (kind story), last = cta, the one before = story payoff (kind story, same image, warm). In between, use the genre's preferred scene kinds (best first: ${genreOf(genre).scenes.join(', ')}) and vary them: no two beats in a row of the same kind unless the idea continues.
@@ -197,6 +275,10 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
       const candidate = parse(await ai.json(`${job}${outlineError ? `\n\nFix: ${outlineError}` : ''}`, outlineSystem(session.genre), 4000)) as Outline;
       let next = 0;
       for (const beat of candidate.beats ?? []) {
+        // Models sometimes write a one-scene beat as 7 or [7]; it means [7, 7].
+        const scenes = beat.scenes as unknown;
+        if (typeof scenes === 'number' || typeof scenes === 'string') beat.scenes = [Number(scenes), Number(scenes)];
+        else if (Array.isArray(scenes)) beat.scenes = [Number(scenes[0]), Number(scenes[scenes.length > 1 ? 1 : 0])];
         if (beat.scenes?.[0] !== next || beat.scenes[1] < beat.scenes[0] || !kindGuides[beat.kind]) throw new Error(`beat ${JSON.stringify(beat.scenes)} kind ${beat.kind}: beats must cover scenes 0..${segments.length - 1} in order with a known kind.`);
         next = beat.scenes[1] + 1;
       }
@@ -206,8 +288,13 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
       if (tooLong) throw new Error(`beat ${JSON.stringify(tooLong.scenes)} covers more than 3 scenes; split it (one idea per beat).`);
       if (beats[0].kind !== 'story') throw new Error('the first beat must be the story hook (kind "story").');
       if (beats.at(-1)!.kind !== 'cta') throw new Error('the last beat must be kind "cta" (it covers the CTA scene).');
-      if (beats.length > 3 && beats.at(-2)!.kind !== 'story') throw new Error('the beat before the CTA must be the story payoff (kind "story", same image, warm).');
-      if (!candidate.assets?.length) throw new Error('add at least one story image asset.');
+      // The payoff is the beat before the CTA; if the model made it a data scene, it becomes the story payoff instead of failing the outline.
+      if (beats.length > 3 && beats.at(-2)!.kind !== 'story') {
+        const payoff = beats.at(-2)!;
+        payoff.intent = `Story payoff (hook image, warm grade, takeaways from these words). ${payoff.intent ?? ''}`;
+        payoff.kind = 'story';
+      }
+      if (!candidate.assets?.some(asset => asset.role !== 'character')) throw new Error('add at least one story image asset (not only character sheets).');
       outline = candidate;
     } catch (error) { outlineError = (error as Error).message; }
   }
@@ -218,12 +305,19 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     return text.length <= max ? text : (text.slice(0, max).lastIndexOf(' ') > max * 0.5 ? text.slice(0, text.slice(0, max).lastIndexOf(' ')) : text.slice(0, max));
   };
   outline.header = { series: cut(outline.header?.series, 24, genreOf(session.genre).series), topic: cut(outline.header?.topic, 20, cut(session.topic, 20, 'Tech')), brand: 'Behind The Tech' };
-  outline.assets = outline.assets.slice(0, 2).map((asset, index) => ({
-    id: String(asset.id ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || `story-${index + 1}`,
+  const safeId = (value: unknown) => String(value ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  outline.assets = outline.assets.slice(0, 8).map((asset, index) => ({
+    id: safeId(asset.id) || `story-${index + 1}`,
     prompt: cut(asset.prompt, 1200, `A real-life Indian scene that shows: ${session.storyboard.title}`).padEnd(20, '.'),
+    ...(asset.role === 'character' ? { role: 'character' as const } : {}),
+    ...(asset.reference ? { reference: safeId(asset.reference) } : {}),
   }));
+  // A pose may only point at a sheet that exists; otherwise it is drawn without one.
+  const sheetIds = new Set(outline.assets.filter(asset => asset.role === 'character').map(asset => asset.id));
+  for (const asset of outline.assets) if (asset.reference && !sheetIds.has(asset.reference)) delete asset.reference;
 
-  const assetIds = outline.assets.map(asset => asset.id);
+  // Character sheets are references only; beats show the scene images.
+  const assetIds = outline.assets.filter(asset => asset.role !== 'character').map(asset => asset.id);
   const beats: ReelBeat[] = [];
   const issues: string[] = [];
   const plan = outline.beats.map((beat, i) => `${i}. scenes ${beat.scenes.join('–')} · ${beat.kind}: ${beat.intent}`).join('\n');
@@ -231,7 +325,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     onProgress({ message: `Directing beat ${index + 1}/${outline.beats.length} (${item.kind})…`, completed: index, total: outline.beats.length });
     const words = item.scenes[0] === item.scenes[1] ? [item.scenes[0]] : Array.from({ length: item.scenes[1] - item.scenes[0] + 1 }, (_, k) => item.scenes[0] + k);
     const context = [
-      `REEL: ${outline.header.topic} · assets: ${outline.assets.map(a => `${a.id} (${a.prompt.slice(0, 120)})`).join('; ')}`,
+      `REEL: ${outline.header.topic} · story images (use these ids in image/poses): ${outline.assets.filter(a => a.role !== 'character').map(a => `${a.id} (${a.prompt.slice(0, 120)})`).join('; ')}`,
       `FULL PLAN (for continuity):\n${plan}`,
       `THIS BEAT (#${index}): scenes [${item.scenes.join(', ')}], kind "${item.kind}". Intent: ${item.intent}`,
       ...words.map(scene => `SCENE ${scene} words: ${segments[scene].words.map((word, i) => `${i}:${word}`).join(' ')}`),
@@ -242,7 +336,8 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     for (let attempt = 0; attempt < 4 && !accepted; attempt++) {
       try {
         const raw = parse(await ai.json(context + feedback, beatSystem(item.kind, session.genre), 6000));
-        const result = validateBeat(autoFit(autoFixReferences({ ...raw, scenes: item.scenes }, assetIds)), assetIds, segments, item.scenes);
+        // Devanagari screen text is turned into Roman script before validation, so length limits apply to what is shown.
+        const result = validateBeat(autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(fixIcons({ ...raw, scenes: item.scenes })), segments), segments), assetIds)), assetIds, segments, item.scenes);
         if (result.beat && !result.issues.length) accepted = result.beat;
         else { last = result.issues; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${result.issues.slice(0, 12).join('\n- ')}`; }
       } catch (error) { last = [(error as Error).message]; feedback = `\n\nReturn valid JSON for the beat. Error: ${(error as Error).message}`; }
@@ -254,14 +349,21 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     beats.push(accepted);
   }
   onProgress({ message: 'Visual plan ready.', completed: outline.beats.length, total: outline.beats.length });
-  return { spec: { version: 'kit/1', header: outline.header, assets: outline.assets, beats }, model: ai.name, issues };
+  // The CTA line must say what the viewer gets; models often echo the kicker or the channel name instead.
+  for (const beat of beats) for (const shot of beat.shots) {
+    const scene = shot.scene;
+    if (scene.kind === 'cta' && (/behind\s*the\b/i.test(scene.line) || (scene.kicker && scene.line.toUpperCase().includes(scene.kicker.toUpperCase())))) {
+      scene.line = genreOf(session.genre).ctaLine;
+    }
+  }
+  return { spec: useSparePoses({ version: 'kit/1', header: outline.header, assets: outline.assets, beats }, segments), model: ai.name, issues };
 }
 
 /** A safe minimal beat when the model cannot produce a valid one; flagged so the user can revise it. */
 function fallbackBeat(scenes: [number, number], kind: string, image: string, segments: NarrationSegment[], genre?: string): ReelBeat {
   const first = scenes[0];
   if (kind === 'story') return { scenes, shots: [{ scene: { kind: 'story', image, focus: { x: 0.5, y: 0.45 }, grade: first === 0 ? 'night' : 'warm' } }] };
-  if (kind === 'cta') return { scenes, shots: [{ scene: { kind: 'cta', kicker: genreOf(genre).ctaKicker, line: 'Aise hi aur samajhne ke liye', followAt: `${scenes[1]}@${Math.max(0, segments[scenes[1]].words.length - 3)}` } }] };
+  if (kind === 'cta') return { scenes, shots: [{ scene: { kind: 'cta', kicker: genreOf(genre).ctaKicker, line: genreOf(genre).ctaLine, followAt: `${scenes[1]}@${Math.max(0, segments[scenes[1]].words.length - 3)}` } }] };
   return { scenes, shots: [{ scene: { kind: 'cards', title: { text: 'Samjho step by step' },
     items: [{ title: 'Step 1', icon: 'circle-dot', tone: 'cyan', at: `${first}@0` }, { title: 'Step 2', icon: 'circle-dot', tone: 'purple', at: `${first}@${Math.floor(segments[first].words.length / 2)}` }] } }] };
 }

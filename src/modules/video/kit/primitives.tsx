@@ -141,13 +141,27 @@ export function WhatsAppMark({ size = 56 }: { size?: number }) {
 }
 
 // ---------- layout pieces ----------
+/** Relative luminance of a #rrggbb colour (other formats count as mid-grey). */
+function luminance(color: string) {
+  const hex = /^#([0-9a-f]{6})/i.exec(color)?.[1];
+  if (!hex) return 0.5;
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+/** Text colour for a solid fill: the theme's onAccent when it reads, otherwise white or near-black (e.g. a "white"-tone chip is dark ink in Cartoon). */
+export function textOn(fill: string) {
+  const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  if (contrast(C.onAccent, fill) >= 3) return C.onAccent;
+  return luminance(fill) > 0.4 ? '#111111' : '#FFFFFF';
+}
+
 export function Chip({ children, color = C.cyan, style, solid = false, size = 30 }: {
   children: ReactNode; color?: string; style?: CSSProperties; solid?: boolean; size?: number;
 }) {
   return (
     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '8px 20px', borderRadius: radius(40),
       fontFamily: sans, fontWeight: 800, fontSize: size, whiteSpace: 'nowrap',
-      background: solid ? color : glass(0.88), color: solid ? C.onAccent : color, border: `${stroke(2)}px solid ${color}`, ...style }}>
+      background: solid ? color : glass(0.88), color: solid ? textOn(color) : color, border: `${stroke(2)}px solid ${color}`, ...style }}>
       {children}
     </div>
   );
@@ -172,8 +186,10 @@ export function SceneTitle({ at = 0, kicker, children, kickerColor = C.cyan, col
 }
 
 /** Scene content below the heading, moved down when the heading is taller than the layout assumed. */
+// Captions moved down to y=1520, so scene content sits 80px lower to stay centred between the title and the captions.
+const contentDrop = 80;
 export function BelowTitle({ shift, children }: { shift: number; children: ReactNode }) {
-  return <div style={{ position: 'absolute', inset: 0, transform: shift ? `translateY(${shift}px)` : undefined }}>{children}</div>;
+  return <div style={{ position: 'absolute', inset: 0, transform: `translateY(${shift + contentDrop}px)` }}>{children}</div>;
 }
 
 export function Node({ x, y, w = 300, h = 150, icon, title, sub, state = 'idle', appear = 1, badge, children }: {
