@@ -49,6 +49,14 @@ export async function listStoredReels(userId: string) {
   return records.map(record => record.summary);
 }
 
+/** Titles of a user's reels by id, deleted ones included (the credit history still names them). */
+export async function reelTitles(userId: string, ids: string[]) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return new Map<string, { title: string; deleted: boolean }>();
+  const records = await collection().find({ userId: new Types.ObjectId(userId), _id: { $in: unique } }, { projection: { 'summary.title': 1, deletedAt: 1 } }).toArray();
+  return new Map(records.map(record => [record._id, { title: record.summary?.title || 'Untitled reel', deleted: !!record.deletedAt }]));
+}
+
 export const readStoredReel = (userId: string, id: string) => collection().findOne({ ...filter(userId), _id: id });
 
 export async function removeStoredReel(userId: string, id: string) {

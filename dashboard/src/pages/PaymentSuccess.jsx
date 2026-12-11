@@ -6,7 +6,7 @@ const REDIRECT_SECONDS = 8;
 const formatCredits = value => Number(value ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
 // Shown after a credit pack is paid: what was added, the new balance and the receipt, then back to the dashboard.
-export function PaymentSuccess({ receipt, onCreateReel, onDashboard }) {
+export function PaymentSuccess({ receipt, onCreateReel, onDashboard, onPayments }) {
   const [seconds, setSeconds] = useState(REDIRECT_SECONDS);
   const leave = useRef(onDashboard);
   leave.current = onDashboard;
@@ -32,7 +32,8 @@ export function PaymentSuccess({ receipt, onCreateReel, onDashboard }) {
           <button type="button" className="cr-btn cr-btn-primary" onClick={onCreateReel}><PlusCircle size={15} /> Create a reel</button>
           <button type="button" className="cr-btn cr-btn-secondary" onClick={onDashboard}><LayoutDashboard size={15} /> Go to dashboard</button>
         </div>
-        <p className="cr-muted">Taking you to the dashboard in {seconds}s. The purchase is in your passbook under Preferences.</p>
+        <p className="cr-muted">Taking you to the dashboard in {seconds}s. Your receipt is under{' '}
+          <button type="button" className="cl-link" onClick={onPayments}>Credits → Payments</button>.</p>
       </section>
     </div>
   );

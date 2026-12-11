@@ -9,7 +9,7 @@ import { Preferences } from '../pages/Preferences.jsx';
 import { OverviewPage } from '../pages/Overview.jsx';
 import { DraftsPage } from '../pages/Drafts.jsx';
 import { LibraryPage } from '../pages/Library.jsx';
-import { BuyCredits } from '../pages/BuyCredits.jsx';
+import { Credits } from '../pages/credits/Credits.jsx';
 import { PaymentSuccess } from '../pages/PaymentSuccess.jsx';
 import { takePendingPlan } from '../lib/pending-plan.js';
 import {
@@ -274,8 +274,10 @@ export function Studio({ userId, account, accountControls }) {
   const [pendingPlan] = useState(takePendingPlan);
   const [activeNav, setActiveNav] = useState(pendingPlan ? 'credits' : 'overview');
   const [buyPlanId, setBuyPlanId] = useState(pendingPlan);
+  const [creditsTab, setCreditsTab] = useState('buy');
   const [purchase, setPurchase] = useState(null);
-  function openBuyCredits(planId = null) { setBuyPlanId(planId); setActiveNav('credits'); }
+  function openCredits(tab) { setCreditsTab(tab); setActiveNav('credits'); }
+  function openBuyCredits(planId = null) { setBuyPlanId(planId); openCredits('buy'); }
   function handlePurchased(receipt) { setCredits(receipt.balance); setPurchase(receipt); setBuyPlanId(null); setActiveNav('payment-success'); }
 
   // Create Reel Timeline Stepper: 1: Script, 2: Voiceover, 3: Visuals, 4: Render
@@ -732,11 +734,16 @@ export function Studio({ userId, account, accountControls }) {
             <span className="sidebar-brand-title">SocialStudio</span>
             <div className="sidebar-account">{accountControls}</div>
           </div>
-          <button type="button" className="sidebar-credits" onClick={() => openBuyCredits()} title="1 credit = 1 reel. A new image, plan or extra render uses 0.25.">
-            <Coins size={13} />
-            <span>{`${creditsText} credit${credits === 1 ? '' : 's'} left`}</span>
-            <span className="sidebar-credits-buy">Buy</span>
-          </button>
+          <div className="sidebar-credits-box">
+            <button type="button" className="sidebar-credits" onClick={() => openCredits('history')} title="See your credit history. 1 credit = 1 reel; a new image, plan or extra render uses 0.25.">
+              <Coins size={13} />
+              <span>{`${creditsText} credit${credits === 1 ? '' : 's'} left`}</span>
+            </button>
+            <button type="button" className="sidebar-buy" onClick={() => openBuyCredits()}>
+              <PlusCircle size={14} />
+              <span>Buy credits</span>
+            </button>
+          </div>
 
           {/* MENU SECTION */}
           <div className="sidebar-menu-label">Workspace</div>
@@ -807,11 +814,11 @@ export function Studio({ userId, account, accountControls }) {
             <button
               type="button"
               className={`sidebar-nav-item ${activeNav === 'credits' || activeNav === 'payment-success' ? 'active' : ''}`}
-              onClick={() => openBuyCredits()}
+              onClick={() => openCredits('buy')}
             >
               <div className="sidebar-nav-left">
                 <Coins size={15} />
-                <span>Buy credits</span>
+                <span>Credits</span>
               </div>
             </button>
             {isAdmin && (
@@ -856,12 +863,16 @@ export function Studio({ userId, account, accountControls }) {
         )}
 
         {activeNav === 'preferences' && (
-          <Preferences preferences={preferences} reelOptions={reelOptions} onSave={savePreferences} credits={credits} onBuyCredits={() => openBuyCredits()} />
+          <Preferences preferences={preferences} reelOptions={reelOptions} onSave={savePreferences} credits={credits} onOpenCredits={openCredits} />
         )}
 
-        {activeNav === 'credits' && <BuyCredits key={buyPlanId || 'all'} credits={credits} selectedPlanId={buyPlanId} onPurchased={handlePurchased} />}
+        {activeNav === 'credits' && (
+          <Credits credits={credits} tab={creditsTab} onTabChange={setCreditsTab} selectedPlanId={buyPlanId}
+            onPurchased={handlePurchased} onOpenReel={openSimpleReel} />
+        )}
         {activeNav === 'payment-success' && purchase && (
-          <PaymentSuccess receipt={purchase} onCreateReel={() => openSimpleReel(null)} onDashboard={() => setActiveNav('overview')} />
+          <PaymentSuccess receipt={purchase} onCreateReel={() => openSimpleReel(null)} onDashboard={() => setActiveNav('overview')}
+            onPayments={() => openCredits('payments')} />
         )}
 
         {/* =====================================================================

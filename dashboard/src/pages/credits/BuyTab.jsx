@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Coins, Loader2, ShieldCheck, X } from 'lucide-react';
-import { buyPlan } from '../lib/checkout.js';
-import '../styles/create-reel.css';
+import { Check, Loader2, ShieldCheck, X } from 'lucide-react';
+import { buyPlan } from '../../lib/checkout.js';
+import { rupees } from './format.js';
 
-const rupees = value => `₹${Number(value).toLocaleString('en-IN')}`;
-const formatCredits = value => Number(value ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
-// Studio / Buy credits: the current balance on top, the plan master's packs below, Razorpay checkout on Buy.
-export function BuyCredits({ credits, selectedPlanId, onPurchased }) {
+// Credits → Buy credits: the plan master's packs, Razorpay checkout on Pay.
+export function BuyTab({ selectedPlanId, onPurchased }) {
   const [plans, setPlans] = useState(null);
   const [paymentsOn, setPaymentsOn] = useState(true);
   const [selected, setSelected] = useState(selectedPlanId || null);
@@ -39,22 +37,7 @@ export function BuyCredits({ credits, selectedPlanId, onPurchased }) {
   }
 
   return (
-    <div className="cr bc">
-      <header className="cr-header">
-        <div>
-          <nav className="cr-crumbs" aria-label="Breadcrumb"><span>Studio</span><span aria-hidden="true">/</span><span className="current">Buy credits</span></nav>
-          <h1>Buy credits</h1>
-        </div>
-      </header>
-
-      <section className="bc-balance">
-        <div>
-          <span className="bc-balance-label"><Coins size={15} /> Your credits</span>
-          <strong>{formatCredits(credits)}</strong>
-        </div>
-        <p>1 credit makes 1 reel. Credits never expire.</p>
-      </section>
-
+    <>
       {notice && (
         <div className={notice.tone === 'error' ? 'cr-alert' : 'cr-alert bc-alert-info'} role={notice.tone === 'error' ? 'alert' : 'status'}>
           <span>{notice.text}</span>
@@ -93,6 +76,6 @@ export function BuyCredits({ credits, selectedPlanId, onPurchased }) {
         <p><ShieldCheck size={14} /> Secure payment by Razorpay: UPI, cards, netbanking and wallets. Prices include GST.</p>
         <p>Credits are added as soon as the payment goes through. Purchased credits are not refundable once used; if a payment fails, no money is taken, and anything debited by mistake is returned by Razorpay automatically.</p>
       </footer>
-    </div>
+    </>
   );
 }

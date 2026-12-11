@@ -1,7 +1,8 @@
 // /api/plans (public) and /api/account/* (signed in): profile, credits and reel preferences.
 import express from 'express';
 import { accountId, type StudioAuth } from './auth.js';
-import { creditBalance, creditCost, creditHistory, grantAdminCredits, grantTrial } from './credits.js';
+import { reelTitles } from '../storage/reel-store.js';
+import { creditBalance, creditCost, creditHistory, grantAdminCredits, grantTrial, purchaseHistory } from './credits.js';
 import { paymentsEnabled } from '../payments/razorpay.js';
 import { activePlans } from './plans.js';
 import { preferencesOf, savePreferences } from './preferences.js';
@@ -29,12 +30,20 @@ export function accountRouter(auth: StudioAuth) {
     } catch (error) { next(error); }
   });
 
-  // Credits balance and the latest ledger lines (newest first).
-  router.get('/account/credits', ...auth.api, async (_req, res, next) => {
+  // Credits balance and the ledger (newest first, 50 at a time: ?before=<last line id> for more), with reel titles.
+  router.get('/account/credits', ...auth.api, async (req, res, next) => {
     try {
-      res.json({ balance: await creditBalance(accountId(res)),
-        costs: creditCost, history: await creditHistory(accountId(res)) });
+      const userId = accountId(res);
+      const { lines, more } = await creditHistory(userId, 50, typeof req.query.before === 'string' ? req.query.before : undefined);
+      const titles = await reelTitles(userId, lines.map(line => line.reelId ?? ''));
+      res.json({ balance: await creditBalance(userId), costs: creditCost, more,
+        history: lines.map(line => ({ ...line, reel: line.reelId ? titles.get(line.reelId) ?? null : null })) });
     } catch (error) { next(error); }
+  });
+
+  // Purchases of credit packs, paid or not (newest first).
+  router.get('/account/payments', ...auth.api, async (_req, res, next) => {
+    try { res.json({ payments: await purchaseHistory(accountId(res)) }); } catch (error) { next(error); }
   });
 
   // Each user's defaults for a new reel: genre, theme and channel name.

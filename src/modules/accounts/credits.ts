@@ -73,9 +73,26 @@ export async function creditBalance(userId: string): Promise<number> {
   return round(user?.credits ?? 0);
 }
 
-export async function creditHistory(userId: string, limit = 50) {
-  return CreditLedger.find({ userId }, { _id: 0, change: 1, reason: 1, reelId: 1, subscriptionId: 1, balanceAfter: 1, note: 1, createdAt: 1 })
-    .sort({ createdAt: -1 }).limit(limit).lean();
+/** Ledger lines newest first, `limit` at a time; pass the last line's id as `before` for the next page. */
+export async function creditHistory(userId: string, limit = 50, before?: string) {
+  const filter: Record<string, unknown> = { userId };
+  if (before && mongoose.isValidObjectId(before)) filter._id = { $lt: new mongoose.Types.ObjectId(before) };
+  const lines = await CreditLedger.find(filter, { change: 1, reason: 1, reelId: 1, subscriptionId: 1, balanceAfter: 1, note: 1, createdAt: 1 })
+    .sort({ _id: -1 }).limit(limit + 1).lean();
+  return { lines: lines.slice(0, limit).map(({ _id, ...line }) => ({ id: String(_id), ...line })), more: lines.length > limit };
+}
+
+/** A user's purchases, newest first. "Checkout closed" failures show as cancelled; `created` ones never finished. */
+export async function purchaseHistory(userId: string, limit = 100) {
+  const purchases = await Subscription.find({ userId }).sort({ createdAt: -1 }).limit(limit).lean();
+  return purchases.map(purchase => ({
+    id: String(purchase._id), createdAt: purchase.createdAt, paidAt: purchase.paidAt,
+    plan: { name: purchase.plan?.name ?? 'Credit pack', credits: purchase.plan?.credits ?? 0, price: purchase.plan?.price ?? 0 },
+    status: purchase.status === 'failed' && purchase.failureReason === 'Checkout closed' ? 'cancelled'
+      : purchase.status === 'created' ? 'incomplete' : purchase.status,
+    reason: purchase.status === 'failed' && purchase.failureReason !== 'Checkout closed' ? purchase.failureReason : null,
+    orderId: purchase.razorpayOrderId, paymentId: purchase.razorpayPaymentId, creditsGiven: purchase.creditsGiven,
+  }));
 }
 
 interface Movement {
