@@ -12,6 +12,7 @@ import { LibraryPage } from '../pages/Library.jsx';
 import { Credits } from '../pages/credits/Credits.jsx';
 import { PaymentSuccess } from '../pages/PaymentSuccess.jsx';
 import { takePendingPlan } from '../lib/pending-plan.js';
+import { creditLevel } from '../lib/credit-level.js';
 import {
   Coins,
   UserRound,
@@ -716,7 +717,7 @@ export function Studio({ userId, account, accountControls }) {
 
   const libraryReels = sessionsList.filter((s) => Boolean(s.hasVideo || s.mediaUrl));
   const draftsList = sessionsList.filter((s) => !s.hasVideo && !s.mediaUrl);
-  const pageProps = { account, creditsText, draftsList, libraryReels, openSimpleReel, setActiveNav, setPreviewModalUrl, openBuyCredits,
+  const pageProps = { account, credits, creditsText, draftsList, libraryReels, openSimpleReel, setActiveNav, setPreviewModalUrl, openBuyCredits,
     handleDeleteSession, loadSessions };
 
   return (
@@ -735,9 +736,11 @@ export function Studio({ userId, account, accountControls }) {
             <div className="sidebar-account">{accountControls}</div>
           </div>
           <div className="sidebar-credits-box">
-            <button type="button" className="sidebar-credits" onClick={() => openCredits('history')} title="See your credit history. 1 credit = 1 reel; a new image, plan or extra render uses 0.25.">
+            <button type="button" className={`sidebar-credits level-${creditLevel(credits)}`} onClick={() => openCredits('history')}
+              title="See your credit history. 1 credit = 1 reel; a new image, plan or extra render uses 0.25.">
               <Coins size={13} />
-              <span>{`${creditsText} credit${credits === 1 ? '' : 's'} left`}</span>
+              <strong>{creditsText}</strong>
+              <span>{`credit${credits === 1 ? '' : 's'}`}{creditLevel(credits) === 'low' ? ' · running low' : creditLevel(credits) === 'empty' ? ' left' : ''}</span>
             </button>
             <button type="button" className="sidebar-buy" onClick={() => openBuyCredits()}>
               <PlusCircle size={14} />

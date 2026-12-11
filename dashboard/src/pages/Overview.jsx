@@ -1,8 +1,9 @@
 import React from 'react';
+import { creditLevel } from '../lib/credit-level.js';
 import { ArrowRight, Coins, Download, Edit3, FileText, Film, Play, PlusCircle } from 'lucide-react';
 
 // Home after sign-in: Library, Drafts and Credits boxes and the latest rendered reels.
-export function OverviewPage({ account, creditsText, draftsList, libraryReels, openSimpleReel, setActiveNav, setPreviewModalUrl, openBuyCredits }) {
+export function OverviewPage({ account, credits, creditsText, draftsList, libraryReels, openSimpleReel, setActiveNav, setPreviewModalUrl, openBuyCredits }) {
   return (
     <div className="ov">
       <header className="ov-header">
@@ -27,13 +28,15 @@ export function OverviewPage({ account, creditsText, draftsList, libraryReels, o
           <span className="ov-stat-value">{draftsList.length}</span>
           <span className="ov-stat-sub">Reels in progress <ArrowRight size={12} /></span>
         </button>
-        <div className="ov-stat ov-stat-static">
+        <div className={`ov-stat ov-stat-static level-${creditLevel(credits)}`}>
           <div className="ov-stat-head">
             <span className="ov-stat-label"><Coins size={14} /> Credits</span>
             <button type="button" className="cr-btn cr-btn-primary ov-stat-buy" onClick={() => openBuyCredits()}>Buy credits</button>
           </div>
           <span className="ov-stat-value">{creditsText}</span>
-          <span className="ov-stat-sub">1 credit makes 1 reel</span>
+          <span className="ov-stat-sub">{{
+            ok: '1 credit makes 1 reel', low: 'Running low: enough for a reel or two', empty: 'Buy credits to make your next reel',
+          }[creditLevel(credits)]}</span>
         </div>
       </div>
 

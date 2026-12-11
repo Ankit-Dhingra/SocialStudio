@@ -274,3 +274,18 @@
 .pf-credits-line p { margin: 0; }
 .pf-credits-line strong { color: var(--text-primary); }
 .pf-credits-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* Balance states (lib/credit-level.js): neutral, low (amber), empty (rose) */
+.sidebar-credits-box .sidebar-credits { gap: 6px; }
+.sidebar-credits strong { color: var(--text-primary); font-weight: 650; font-variant-numeric: tabular-nums; }
+.sidebar-credits span { color: var(--text-muted); }
+.sidebar-credits.level-low { border-color: var(--status-amber-border); background: var(--status-amber-bg); }
+.sidebar-credits.level-low svg, .sidebar-credits.level-low strong, .sidebar-credits.level-low span { color: var(--status-amber-text); }
+.sidebar-credits.level-empty { border-color: var(--status-rose-border); background: var(--status-rose-bg); }
+.sidebar-credits.level-empty svg, .sidebar-credits.level-empty strong, .sidebar-credits.level-empty span { color: var(--status-rose-text); }
+.ov-stat.level-low { border-color: var(--status-amber-border); }
+.ov-stat.level-low:hover { border-color: var(--status-amber-border); }
+.ov-stat.level-low .ov-stat-value, .ov-stat.level-low .ov-stat-sub { color: var(--status-amber-text); }
+.ov-stat.level-empty { border-color: var(--status-rose-border); }
+.ov-stat.level-empty:hover { border-color: var(--status-rose-border); }
+.ov-stat.level-empty .ov-stat-value, .ov-stat.level-empty .ov-stat-sub { color: var(--status-rose-text); }
