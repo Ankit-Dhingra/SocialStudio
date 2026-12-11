@@ -26,7 +26,7 @@ export interface KitVisuals {
 /** Changes when the plan, the images or the voiceover change (so stills from older audio are marked stale). */
 export function kitRevision(kit: KitVisuals, session?: ScriptSession) {
   const audio = session?.audioResult?.clips?.map((clip: any) => clip.url ?? clip.filePath) ?? [];
-  return createHash('sha256').update(JSON.stringify([kit.spec, kit.assets, audio])).digest('hex').slice(0, 16);
+  return createHash('sha256').update(JSON.stringify([kit.spec, kit.assets, audio, session?.theme ?? 'dark'])).digest('hex').slice(0, 16);
 }
 
 export function strippedJson(raw: string): unknown {
@@ -84,12 +84,12 @@ export async function generateKitAsset(session: ScriptSession, assetId: string) 
   if (!accountId || !token) throw new Error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN, or upload the image manually.');
   const model = process.env.REEL_KIT_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-dev';
   const form = new FormData();
-  form.set('prompt', storyImagePrompt(asset.prompt));
+  form.set('prompt', storyImagePrompt(asset.prompt, session.theme));
   form.set('width', '1088');
   form.set('height', '1920');
   const reference = Object.values(session.kitVisuals!.assets).find(item => item.url && item !== session.kitVisuals!.assets[assetId]);
   if (reference?.url && /klein/.test(model)) {
-    form.set('prompt', `${storyImagePrompt(asset.prompt)}\nUse image 0 as the reference for the same people and setting.`);
+    form.set('prompt', `${storyImagePrompt(asset.prompt, session.theme)}\nUse image 0 as the reference for the same people and setting.`);
     form.set('input_image_0', new Blob([new Uint8Array(fs.readFileSync(localAssetPath(reference.url)))]), 'reference.jpg');
   }
   const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
@@ -158,7 +158,7 @@ async function prepareRender(session: ScriptSession) {
     start: segment.startFrame, duration: segment.durationInFrames,
   }));
   const logos = stageLogos(kit.spec, path.join(serveUrl, 'public'));
-  return { serveUrl, inputProps: { reel, images, narration, logos }, reel };
+  return { serveUrl, inputProps: { reel, images, narration, logos, theme: session.theme }, reel };
 }
 
 /** Frames worth inspecting: the end state of each shot (and the middle of long shots). */

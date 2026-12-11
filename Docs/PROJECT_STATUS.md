@@ -1,6 +1,6 @@
 # SocialStudio — Project Status
 
-*Last updated: 10 Dec 2026 · Branch: `engine/v2` · Full plan: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
+*Last updated: 10 Dec 2026 · Branch: `phase1/automation` · Full plan: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
 
 ## Summary
 
@@ -19,10 +19,21 @@ The reel engine is finished and makes reels you're happy to post. Of the product
 
 ## Next steps (in order)
 
-1. [ ] **You:** start Razorpay sign-up and KYC (approval takes 1–2 weeks).
-2. [ ] **You:** create an OpenAI account, set a $20 spend limit, add `OPENAI_API_KEY` to `.env`.
-3. [ ] Fix the three engine problems (see "Known issues").
-4. [ ] Phase 1: OpenAI provider, one-click "Make reel", cost log, 20-topic test.
+Build order is Part A → B → C (see [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#build-order-decided-10-dec-2026)). OpenAI switch and deploy happen on the final day.
+
+1. [x] Fix the three engine problems (Whisper invented words, rupee amounts, narration join).
+2. [ ] **Part A:** reel quality, 4 themes (Dark, Light, Cartoon, Whiteboard), 5 genres (Tech, Finance, Science, Facts, History).
+    - [x] Theme system: Dark, Light, Cartoon (Baloo 2 font), Whiteboard (Kalam font); saved per reel; used by stills, render and image prompts (`src/modules/kit/themes.ts`)
+    - [ ] Theme picker in the dashboard (comes with Part B's Create reel flow; API ready: `PUT /api/pipeline/kit/:id/theme`)
+    - [ ] A1 reel quality: theme-styled story image with 2–3 consistent poses, fuller frame, pop-in cards, bigger captions; fix the record timeline overlapping the last row
+    - [x] A3 genres: Tech, Finance, Science, Facts, History (`src/modules/kit/genres.ts`); director picks scenes, icons and box looks per genre; saved per reel (`PUT /api/pipeline/kit/:id/genre`)
+    - [x] New scenes: chart (line/bar), compare (A vs B), stat (one big number), timeline, diagram (`src/modules/video/kit/scenes-data.tsx`)
+    - [x] Any Lucide icon by name (old and new names); store box looks: cylinder, jar, beaker, piggy, wallet, bank, vault, book, globe, box
+    - [ ] Genre picker in the dashboard (with the theme picker in Part B)
+    - [ ] Test the automatic director end to end on one topic per genre (only hand-written Finance plan rendered so far)
+3. [ ] **Part B:** overview page, step-by-step Create reel, MongoDB job queue, credits per reel.
+4. [ ] **Part C:** plan master, Razorpay order + webhook, credit ledger.
+5. [ ] **You, early:** Razorpay sign-up and KYC, buy the domain.
 
 ---
 
@@ -98,6 +109,7 @@ Decided so far: start on **Oracle Always Free ARM in Mumbai** (2 CPU / 12 GB, ac
 - [ ] Domain + Cloudflare
 - [ ] Oracle server created (Ubuntu, Ampere A1)
 - [ ] Docker setup with Remotion dependencies
+- [ ] Check the bundled ffmpeg/ffprobe run on the Linux server (voice, narration join, render check); only tested on Windows so far
 - [ ] Job queue (BullMQ + Redis) and separate render worker
 - [ ] HTTPS with Caddy/Nginx
 - [ ] MongoDB moved off the laptop
@@ -131,9 +143,6 @@ See the checklist in [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#phase-7--launch-che
 
 | Issue | Effect | Fix |
 |---|---|---|
-| Whisper sometimes invents words when given the script as a prompt | Caption timing for that scene falls back to even spacing | Re-align without the prompt when word counts don't match (done by hand for the finance demo: `output/finance-demo/fix-align.ts`) |
-| Amounts like "₹5,000" are read wrongly before speech | Voice says "5 रुपये, 000" | Convert currency amounts properly in speech text; until then write "5000 रुपये" |
-| Full-narration join needs a system ffmpeg | The full narration file is empty on machines without ffmpeg | Use Remotion's bundled ffmpeg |
 | Work limit is in memory | Lost on restart; can't span several servers | Replaced by the job queue in Phase 5 |
 | Free Cloudflare image quota is small | About 4 images a day | OpenAI images in Phase 1, or ChatGPT manually |
 
@@ -141,6 +150,9 @@ See the checklist in [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#phase-7--launch-che
 
 | Date | Commit | What |
 |---|---|---|
+| 10 Dec 2026 | (branch `phase1/automation`) | Genres: 5 genre packs for the director, 5 new scenes (chart, compare, stat, timeline, diagram), Lucide icons, jar/beaker/bank box looks; SIP reel re-rendered as Finance |
+| 10 Dec 2026 | (branch `phase1/automation`) | Themes: Dark, Light, Cartoon, Whiteboard across every scene, captions and image prompts |
+| 10 Dec 2026 | (branch `phase1/automation`) | Engine fixes: Whisper re-checks transcripts that don't match and retries without the prompt; ₹/Rs amounts with commas, lakh and crore are spoken correctly; narration join and voice use Remotion's bundled ffmpeg (Linux ARM included) |
 | 7 Dec 2026 | `36f945d` | Landing page, new sign-in/sign-up pages, 3 demo reels, paste-script tab fix, story chip limit fix |
 | 5 Dec 2026 | `3cf140f` | Real company logos for any brand in a plan |
 | 5 Dec 2026 | `cf7c013` | Removed the old visual pipeline; scene kit is the only path |

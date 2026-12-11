@@ -4,12 +4,28 @@ import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame
 import type { ResolvedReel, ResolvedShot } from '../../kit/resolve.js';
 import { KineticCaptions } from '../KineticCaptions.js';
 import { EditorialFonts, PremiumGridBackground } from '../PremiumVisuals.js';
-import { C, clamp, mono, sans } from './primitives.js';
+import { C, T, alpha, applyTheme, clamp, display, glow, line, mono, radius, sans, stroke } from './primitives.js';
 import { CardsScene, CtaScene, FlowScene, PhoneScene, RecordScene, StoryScene, WindowScene, registerLogos, toneColor } from './scenes.js';
 import type { KitLogo } from '../../kit/logo-key.js';
+import { ChartScene, CompareScene, DiagramScene, StatScene, TimelineScene } from './scenes-data.js';
 
 export type KitNarration = { src: string; text: string; wordFrames: number[]; start: number; duration: number };
-export type KitReelProps = { reel: ResolvedReel; images: Record<string, string>; narration: KitNarration[]; logos?: Record<string, KitLogo> };
+export type KitReelProps = { reel: ResolvedReel; images: Record<string, string>; narration: KitNarration[]; logos?: Record<string, KitLogo>; theme?: string };
+
+/** The page behind the tech scenes: a glowing grid (Dark), a dot grid (Light), comic halftone (Cartoon) or a whiteboard. */
+function ThemeBackground() {
+  if (T.background === 'grid') return <PremiumGridBackground />;
+  const base: React.CSSProperties = { pointerEvents: 'none', backgroundColor: C.canvas };
+  if (T.background === 'dots') return <AbsoluteFill aria-hidden style={{ ...base,
+    backgroundImage: `radial-gradient(${line(0.12)} 2px, transparent 2.5px), radial-gradient(ellipse at 20% 15%, ${alpha(C.cyan, 0.1)}, transparent 45%), radial-gradient(ellipse at 85% 70%, ${alpha(C.purple, 0.08)}, transparent 45%)`,
+    backgroundSize: '44px 44px, auto, auto' }} />;
+  if (T.background === 'halftone') return <AbsoluteFill aria-hidden style={{ ...base,
+    backgroundImage: `radial-gradient(${alpha(C.amber, 0.28)} 3px, transparent 3.5px), radial-gradient(circle at 15% 10%, ${alpha(C.cyan, 0.22)}, transparent 35%), radial-gradient(circle at 90% 85%, ${alpha(C.red, 0.16)}, transparent 40%)`,
+    backgroundSize: '36px 36px, auto, auto' }} />;
+  return <AbsoluteFill aria-hidden style={{ ...base,
+    backgroundImage: `linear-gradient(${line(0.05)} 2px, transparent 2px), linear-gradient(90deg, ${line(0.05)} 2px, transparent 2px), radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0,0,0,0.06))`,
+    backgroundSize: '96px 96px, 96px 96px, auto', boxShadow: 'inset 0 0 0 18px #D9DCE1, inset 0 0 0 22px #B8BDC4' }} />;
+}
 
 const IRIS = 22;
 
@@ -23,6 +39,11 @@ function Shot({ shot, images, brand }: { shot: ResolvedShot; images: Record<stri
     case 'record': return <RecordScene scene={scene} />;
     case 'window': return <WindowScene scene={scene} />;
     case 'cta': return <CtaScene scene={scene} brand={brand} />;
+    case 'chart': return <ChartScene scene={scene} />;
+    case 'compare': return <CompareScene scene={scene} />;
+    case 'stat': return <StatScene scene={scene} />;
+    case 'timeline': return <TimelineScene scene={scene} />;
+    case 'diagram': return <DiagramScene scene={scene} />;
     default: return null;
   }
 }
@@ -40,7 +61,7 @@ function Transition({ shot, next, prev, children }: { shot: ResolvedShot; next?:
       <>
         <AbsoluteFill style={{ WebkitMaskImage: mask, maskImage: mask }}>{children}</AbsoluteFill>
         {f >= start && <div style={{ position: 'absolute', left: focus.x * 1080 - r, top: focus.y * 1920 - r, width: r * 2, height: r * 2,
-          borderRadius: '50%', border: `6px solid ${C.cyan}`, boxShadow: `0 0 40px ${C.cyan}`, opacity: Math.max(0, 1 - (f - start) / 30) }} />}
+          borderRadius: '50%', border: `${stroke(6)}px solid ${C.cyan}`, boxShadow: glow(C.cyan, 40), opacity: Math.max(0, 1 - (f - start) / 30) }} />}
       </>
     );
   }
@@ -55,7 +76,7 @@ function Transition({ shot, next, prev, children }: { shot: ResolvedShot; next?:
 function Header({ header }: { header: ResolvedReel['header'] }) {
   return (
     <div style={{ position: 'absolute', top: 196, left: 60, right: 140, display: 'flex', justifyContent: 'space-between',
-      fontFamily: mono, fontSize: 24, letterSpacing: 3, color: 'rgba(248,250,252,0.72)' }}>
+      fontFamily: mono, fontSize: 24, letterSpacing: 3, color: alpha(C.ink, 0.72) }}>
       <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: 24 }}>
         {header.series.toUpperCase()} · <span style={{ color: C.cyan }}>{header.topic.toUpperCase()}</span>
       </span>
@@ -72,8 +93,8 @@ function Chapters({ chapters, hiddenRanges }: { chapters: NonNullable<ResolvedRe
   return (
     <div style={{ position: 'absolute', top: 254, left: 60, right: 140, display: 'flex', gap: 12 }}>
       {chapters.labels.map((label, i) => (
-        <div key={label} style={{ flex: 1, padding: '8px 12px', borderRadius: 14, textAlign: 'center', fontFamily: sans, fontWeight: 800, fontSize: 22,
-          whiteSpace: 'nowrap', color: mark.index === i ? C.canvas : C.secondary, background: mark.index === i ? toneColor(colors[i]) : 'rgba(255,255,255,0.06)' }}>
+        <div key={label} style={{ flex: 1, padding: '8px 12px', borderRadius: radius(14), textAlign: 'center', fontFamily: sans, fontWeight: 800, fontSize: 22,
+          whiteSpace: 'nowrap', color: mark.index === i ? C.onAccent : C.secondary, background: mark.index === i ? toneColor(colors[i]) : line(0.06) }}>
           0{i + 1} {label}
         </div>
       ))}
@@ -99,6 +120,11 @@ function soundCues(reel: ResolvedReel) {
       }
     }
     if (scene.kind === 'phone' && scene.side?.alert) cues.push(['sfx/buzzer.wav', shot.from + scene.side.alert.at, 0.1]);
+    if (['chart', 'compare', 'stat', 'timeline', 'diagram'].includes(scene.kind)) {
+      const ats = [scene.at, scene.left?.at, scene.right?.at, ...(scene.items ?? []).map((item: any) => item.at), ...(scene.parts ?? []).map((part: any) => part.at),
+        ...(scene.marks ?? []).map((mark: any) => mark.at), ...(scene.context ?? []).map((item: any) => item.at), scene.note?.at, scene.verdict?.at];
+      for (const at of ats) if (typeof at === 'number') cues.push(['sfx/pop.wav', shot.from + at, 0.16]);
+    }
     if (scene.kind === 'story') {
       for (const at of [scene.title?.at, scene.people?.at, scene.question?.at]) if (at !== undefined) cues.push(['sfx/pop.wav', shot.from + at, 0.2]);
       scene.notifications?.items.forEach((_: unknown, k: number) => cues.push(['sfx/ding.wav', shot.from + scene.notifications.at + k * (scene.notifications.every ?? 7), 0.1]));
@@ -109,14 +135,15 @@ function soundCues(reel: ResolvedReel) {
   return cues.sort((a, b) => a[1] - b[1]).filter((cue, i, all) => i === 0 || cue[1] - all[i - 1][1] >= 6);
 }
 
-export function KitReel({ reel, images, narration, logos }: KitReelProps) {
+export function KitReel({ reel, images, narration, logos, theme }: KitReelProps) {
+  applyTheme(theme);
   registerLogos(logos);
   const ctaFrom = reel.shots.find(s => s.scene.kind === 'cta')?.from ?? reel.total;
   const storyRanges = reel.shots.filter(s => s.scene.kind === 'story').map(s => [s.from, s.from + s.duration] as [number, number]);
   return (
     <AbsoluteFill style={{ background: C.canvas }}>
       <EditorialFonts />
-      <PremiumGridBackground />
+      <ThemeBackground />
       {/* story shots render last so their iris transition sits above the neighbouring tech shot */}
       {reel.shots.map((shot, i) => ({ shot, i })).sort((a, b) => Number(a.shot.scene.kind === 'story') - Number(b.shot.scene.kind === 'story'))
         .map(({ shot, i }) => (
@@ -131,7 +158,8 @@ export function KitReel({ reel, images, narration, logos }: KitReelProps) {
       {narration.map(n => (
         <Sequence key={n.start} from={n.start} durationInFrames={n.duration}>
           <Audio src={staticFile(n.src)} />
-          <KineticCaptions narration={n.text} wordFrames={n.wordFrames} durationInFrames={n.duration} useBackdrop />
+          <KineticCaptions narration={n.text} wordFrames={n.wordFrames} durationInFrames={n.duration} useBackdrop
+            highlightColor={T.captions.highlight} ink={T.captions.ink} backdrop={T.captions.backdrop} fontFamily={display} fontWeight={T.sketch ? 700 : 750} />
         </Sequence>
       ))}
       <Audio src={staticFile('music/tech-ambient.wav')} volume={0.05} loop />

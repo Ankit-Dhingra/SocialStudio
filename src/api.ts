@@ -36,6 +36,7 @@ import { isStudioUserBusy, studioWork } from './modules/pipeline/work-limit.js';
 import { kitRouter } from './modules/kit/routes.js';
 import { loadPronunciations, riskyWords, suggestPronunciation, upsertPronunciations } from './modules/tts/pronunciations.js';
 import { execFileSync } from 'node:child_process';
+import { binaryEnv, remotionBinary } from './modules/render/ffmpeg-bin.js';
 import express from 'express';
 import cors from 'cors';
 import { randomUUID } from 'node:crypto';
@@ -307,14 +308,15 @@ app.post('/api/pipeline/audio/synthesize', studioWork(async (req, res) => {
       fs.writeFileSync(concatListPath, lines.join('\n'), 'utf8');
 
       const fullNarrationPath = path.join(runDir, 'full-narration.mp3');
-      execFileSync('ffmpeg', [
+      const ffmpeg = remotionBinary('ffmpeg');
+      execFileSync(ffmpeg, [
         '-y',
         '-f', 'concat',
         '-safe', '0',
         '-i', concatListPath,
         '-c', 'copy',
         fullNarrationPath,
-      ]);
+      ], { env: binaryEnv(ffmpeg) });
 
       for (const d of distDirs) {
         fs.copyFileSync(fullNarrationPath, path.join(d, 'full-narration.mp3'));

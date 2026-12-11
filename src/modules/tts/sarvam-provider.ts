@@ -4,46 +4,23 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { TTSProvider, SynthesizedAudioClip } from './tts-provider.js';
+import { binaryEnv, remotionBinary } from '../render/ffmpeg-bin.js';
 
 const sampleRate = 24000;
 
 export function findFfmpeg(): string {
-  const candidates = [
-    path.resolve('node_modules/@remotion/compositor-win32-x64-msvc/ffmpeg.exe'),
-    path.resolve('node_modules/@remotion/compositor-linux-x64-gnu/ffmpeg'),
-    path.resolve('node_modules/@remotion/compositor-darwin-x64/ffmpeg'),
-    path.resolve('node_modules/@remotion/compositor-darwin-arm64/ffmpeg'),
-    'ffmpeg',
-  ];
-  for (const c of candidates) {
-    if (c === 'ffmpeg' || fs.existsSync(c)) {
-      return c;
-    }
-  }
-  return 'ffmpeg';
+  return remotionBinary('ffmpeg');
 }
 
 function findFfprobe(): string {
-  const candidates = [
-    path.resolve('node_modules/@remotion/compositor-win32-x64-msvc/ffprobe.exe'),
-    path.resolve('node_modules/@remotion/compositor-linux-x64-gnu/ffprobe'),
-    path.resolve('node_modules/@remotion/compositor-darwin-x64/ffprobe'),
-    path.resolve('node_modules/@remotion/compositor-darwin-arm64/ffprobe'),
-    'ffprobe',
-  ];
-  for (const c of candidates) {
-    if (c === 'ffprobe' || fs.existsSync(c)) {
-      return c;
-    }
-  }
-  return 'ffprobe';
+  return remotionBinary('ffprobe');
 }
 
 export function durationSeconds(filePath: string): number {
   const ffprobeBin = findFfprobe();
   const result = execFileSync(ffprobeBin, [
     '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', filePath,
-  ], { encoding: 'utf8' });
+  ], { encoding: 'utf8', env: binaryEnv(ffprobeBin) });
   const duration = Number(result.trim());
   if (!Number.isFinite(duration) || duration <= 0) {
     throw new Error('Audio has no valid duration');
@@ -140,7 +117,7 @@ export class SarvamTTSProvider implements TTSProvider {
         execFileSync(ffmpegBin, [
           '-loglevel', 'error', '-y', '-i', rawWav,
           '-c:a', 'libmp3lame', '-b:a', '192k', outputFilePath,
-        ]);
+        ], { env: binaryEnv(ffmpegBin) });
       } else {
         // For very long text, split ONLY at natural sentence boundaries (।, ?, !)
         const matches = speechChunks(cleanText);
@@ -160,7 +137,7 @@ export class SarvamTTSProvider implements TTSProvider {
         execFileSync(ffmpegBin, [
           '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', listPath,
           '-c:a', 'libmp3lame', '-b:a', '192k', outputFilePath,
-        ]);
+        ], { env: binaryEnv(ffmpegBin) });
       }
 
       const durationMs = Math.round(durationSeconds(outputFilePath) * 1000);

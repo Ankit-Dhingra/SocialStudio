@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { findFfmpeg, durationSeconds } from './sarvam-provider.js';
+import { binaryEnv } from '../render/ffmpeg-bin.js';
 import type { SynthesizedAudioClip } from './tts-provider.js';
 
 // Apply the same bounded rate to each scene, then measure levels and pauses at delivery speed.
@@ -9,10 +10,11 @@ export function masterVoice(clip: SynthesizedAudioClip, tempo = 1): void {
   const dir = fs.mkdtempSync(path.join(path.dirname(clip.filePath), 'voice-'));
   try {
     const output = path.join(dir, 'master.mp3');
-    const process = spawnSync(findFfmpeg(), ['-hide_banner', '-nostats', '-i', clip.filePath,
+    const ffmpeg = findFfmpeg();
+    const process = spawnSync(ffmpeg, ['-hide_banner', '-nostats', '-i', clip.filePath,
       '-af', `atempo=${tempo},silencedetect=n=-42dB:d=0.14,loudnorm=I=-16:TP=-2:LRA=7`,
       '-ar', '48000', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '160k', output,
-    ], { encoding: 'utf8', windowsHide: true });
+    ], { encoding: 'utf8', windowsHide: true, env: binaryEnv(ffmpeg) });
     if (process.error) throw process.error;
     if (process.status !== 0) throw new Error('Voice mastering failed: ' + process.stderr.slice(-500));
     let start = 0;

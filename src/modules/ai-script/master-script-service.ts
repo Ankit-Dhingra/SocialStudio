@@ -58,6 +58,10 @@ export interface ScriptSession {
   timeline?: any;
   stillPreviews?: any[];
   kitVisuals?: import('../kit/session-kit.js').KitVisuals;
+  /** Look of the reel (scenes, captions, story image style), chosen by the user; default Dark. */
+  theme?: import('../kit/themes.js').ThemeId;
+  /** What the reel is about (Tech, Finance, Science, Facts, History): decides the director's scenes and vocabulary; default Tech. */
+  genre?: import('../kit/genres.js').GenreId;
   /** Fields written by the retired visual pipeline. Kept loosely typed so older saved reels still load. */
   visualAssets?: any;
   automaticVisualDraft?: unknown;

@@ -9,6 +9,11 @@ interface KineticCaptionsProps {
   wordFrames?: number[];
   highlightColor?: string;
   useBackdrop?: boolean;
+  /** Theme overrides (scene-kit reels); default is the dark channel look. */
+  ink?: string;
+  backdrop?: string;
+  fontFamily?: string;
+  fontWeight?: number;
 }
 
 export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
@@ -17,6 +22,10 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
   durationInFrames,
   highlightColor = design.colors.cyan,
   useBackdrop = false,
+  ink = design.colors.ink,
+  backdrop = `${design.colors.canvas}eb`,
+  fontFamily = design.typography.fontFamilySans,
+  fontWeight = 750,
 }) => {
   const frame = useCurrentFrame();
 
@@ -51,7 +60,7 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
         gap: '8px 10px',
         pointerEvents: 'none',
         zIndex: 50,
-        ...(useBackdrop ? { background: `${design.colors.canvas}eb`, borderRadius: design.radius.card, padding: '8px 14px' } : {}),
+        ...(useBackdrop ? { background: backdrop, borderRadius: design.radius.card, padding: '8px 14px' } : {}),
       }}
     >
       {activeChunk.map((word, idx) => {
@@ -60,12 +69,12 @@ export const KineticCaptions: React.FC<KineticCaptionsProps> = ({
           <span
             key={idx}
             style={{
-              fontFamily: design.typography.fontFamilySans,
+              fontFamily,
               fontSize: design.typography.caption,
-              fontWeight: 750,
+              fontWeight,
               lineHeight: 1.2,
               padding: '3px 7px',
-              color: isActive ? highlightColor : design.colors.ink,
+              color: isActive ? highlightColor : ink,
               overflowWrap: 'anywhere',
               maxWidth: '100%',
             }}

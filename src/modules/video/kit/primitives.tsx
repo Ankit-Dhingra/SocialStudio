@@ -4,14 +4,66 @@ import React, { type CSSProperties, type ReactNode } from 'react';
 import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { VideoDesignTokens as design } from '../design-system.js';
 import { titleMetrics, titleTop } from '../../kit/title-metrics.js';
+import { themeOf, themes, type Theme, type ThemePalette } from '../../kit/themes.js';
 
-export const C = {
-  canvas: '#05070B', surface: '#111827', elevated: '#171D26', border: 'rgba(255,255,255,0.14)',
-  cyan: '#67E8F9', purple: '#8B5CF6', green: '#22C55E', amber: '#F59E0B', red: '#EF4444',
-  ink: '#F8FAFC', secondary: '#94A3B8', detail: '#64748B', whatsapp: '#25D366',
-};
-export const sans = design.typography.fontFamilySans;
-export const mono = design.typography.fontFamilyMono;
+// ---------- theme ----------
+// Every scene reads colours, fonts and line style from here. KitReel calls applyTheme before rendering its children;
+// all frames of one reel get the same theme prop, so this stays deterministic (same pattern as registerLogos).
+export const C: ThemePalette = { ...themes.dark.palette };
+export let T: Theme = themes.dark;
+export let sans = design.typography.fontFamilySans;
+export let mono = design.typography.fontFamilyMono;
+export let display = design.typography.fontFamilySans;
+
+export function applyTheme(id: string | undefined) {
+  T = themeOf(id);
+  Object.assign(C, T.palette);
+  sans = T.fonts.sans;
+  mono = T.fonts.mono;
+  display = T.fonts.display;
+  Object.assign(stateColor, {
+    idle: line(0.18), active: C.cyan, processing: C.purple, success: C.green, warning: C.amber, error: C.red, dim: line(0.08),
+  });
+}
+
+/** Hairlines and idle borders (white on dark themes, ink on light ones). */
+// Ink themes (Cartoon, Whiteboard) draw real lines (alpha ≥ 0.1) much darker; faint fills stay faint.
+export const line = (a: number) => `rgba(${T.lineRgb},${T.sketch || T.glow === 'hard' ? (a >= 0.1 ? Math.min(1, a * 3) : a * 0.8) : a})`;
+/** See-through panel over images and busy backgrounds. */
+export const glass = (a: number) => `rgba(${T.glassRgb},${a})`;
+/** Card or notification panel. */
+export const panel = (a: number) => `rgba(${T.panelRgb},${a})`;
+/** Drop shadow colour, weaker on light themes. */
+export const shade = (a: number) => `rgba(${T.shadowRgb},${(a * T.shadowStrength).toFixed(3)})`;
+/** A colour with alpha, for hex or rgb() colours. */
+export const alpha = (color: string, a: number) => color.startsWith('#') && color.length === 7
+  ? `${color}${Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, '0')}` : color;
+/**
+ * The "lit up" effect for an active element: a neon glow on Dark, a soft coloured shadow on Light,
+ * an offset ink shadow on Cartoon, nothing on Whiteboard. `hex` is the optional alpha suffix used on Dark.
+ */
+export function glow(color: string, size: number, hex = '') {
+  switch (T.glow) {
+    case 'neon': return `0 0 ${size}px ${color}${hex}`;
+    case 'soft': return `0 ${Math.round(size / 3)}px ${size}px ${alpha(color, 0.28)}`;
+    case 'hard': return `${Math.max(3, Math.round(size / 8))}px ${Math.max(3, Math.round(size / 8))}px 0 ${C.ink}`;
+    default: return '0 0 0 transparent';
+  }
+}
+/** Box corner radius; Whiteboard boxes get uneven hand-drawn corners. */
+export function radius(r: number): number | string {
+  if (!T.sketch || r < 14) return r;
+  return `${r * 9}px ${r * 0.8}px ${r * 8}px ${r * 0.7}px / ${r * 0.7}px ${r * 8}px ${r * 0.9}px ${r * 9}px`;
+}
+/** Glow for SVG shapes (filter: drop-shadow); only Dark and Light glow. */
+export function dropGlow(color: string, size: number, hex = '') {
+  if (T.glow === 'neon') return `drop-shadow(0 0 ${size}px ${color}${hex})`;
+  if (T.glow === 'soft') return `drop-shadow(0 ${Math.round(size / 3)}px ${size}px ${alpha(color, 0.3)})`;
+  if (T.glow === 'hard') return `drop-shadow(3px 3px 0 ${C.ink})`;
+  return 'none';
+}
+/** Border width: thicker outlines on Cartoon and Whiteboard. */
+export const stroke = (px = 2) => Math.round(px * T.stroke / 2);
 export const ease = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.22, 0.61, 0.36, 1) } as const;
 export const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
@@ -23,9 +75,9 @@ export function usePop(at: number, frames = 12) {
 }
 export type State = 'idle' | 'active' | 'processing' | 'success' | 'warning' | 'error' | 'dim';
 export const stateColor: Record<State, string> = {
-  idle: 'rgba(255,255,255,0.18)', active: C.cyan, processing: C.purple, success: C.green, warning: C.amber, error: C.red,
-  dim: 'rgba(255,255,255,0.08)',
-};
+  idle: line(0.18), active: C.cyan, processing: C.purple, success: C.green, warning: C.amber, error: C.red,
+  dim: line(0.08),
+};  // refreshed by applyTheme
 
 // ---------- icons ----------
 type IconProps = { size?: number; color?: string };
@@ -93,9 +145,9 @@ export function Chip({ children, color = C.cyan, style, solid = false, size = 30
   children: ReactNode; color?: string; style?: CSSProperties; solid?: boolean; size?: number;
 }) {
   return (
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '8px 20px', borderRadius: 40,
+    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, padding: '8px 20px', borderRadius: radius(40),
       fontFamily: sans, fontWeight: 800, fontSize: size, whiteSpace: 'nowrap',
-      background: solid ? color : 'rgba(5,7,11,0.88)', color: solid ? C.canvas : color, border: `2px solid ${color}`, ...style }}>
+      background: solid ? color : glass(0.88), color: solid ? C.onAccent : color, border: `${stroke(2)}px solid ${color}`, ...style }}>
       {children}
     </div>
   );
@@ -105,15 +157,16 @@ export function Chip({ children, color = C.cyan, style, solid = false, size = 30
 // ---------- heading layout ----------
 export { contentShift, designedTitleBottom, titleMetrics } from '../../kit/title-metrics.js';
 
-export function SceneTitle({ at = 0, kicker, children, kickerColor = C.cyan }: {
-  at?: number; kicker?: string; children: ReactNode; kickerColor?: string;
+export function SceneTitle({ at = 0, kicker, children, kickerColor = C.cyan, color, shadow }: {
+  at?: number; kicker?: string; children: ReactNode; kickerColor?: string; color?: string; shadow?: string;
 }) {
   const p = usePop(at, 14);
   const { fontSize } = typeof children === 'string' ? titleMetrics(children, kicker) : { fontSize: 56 };
   return (
     <div style={{ position: 'absolute', top: titleTop, left: 60, right: 140, opacity: p, transform: `translateY(${(1 - p) * 20}px)` }}>
       {kicker && <div style={{ fontFamily: mono, fontSize: 24, letterSpacing: 3, color: kickerColor, marginBottom: 8 }}>{kicker}</div>}
-      <div style={{ fontFamily: sans, fontWeight: 900, fontSize, lineHeight: 1.05, color: C.ink, letterSpacing: -0.5 }}>{children}</div>
+      <div style={{ fontFamily: display, fontWeight: T.displayWeight, fontSize, lineHeight: 1.05, color: color ?? C.ink, letterSpacing: T.sketch ? 0 : -0.5,
+        textShadow: shadow }}>{children}</div>
     </div>
   );
 }
@@ -128,12 +181,12 @@ export function Node({ x, y, w = 300, h = 150, icon, title, sub, state = 'idle',
   appear?: number; badge?: ReactNode; children?: ReactNode;
 }) {
   const color = stateColor[state];
-  const glow = state === 'idle' || state === 'dim' ? 'none' : `0 0 0 1px ${color}, 0 0 38px ${color}55`;
+  const lit = state === 'idle' || state === 'dim' ? 'none' : `0 0 0 1px ${color}, ${glow(color, 38, '55')}`;
   return (
     <div style={{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h, opacity: appear,
-      transform: `scale(${0.9 + appear * 0.1})`, borderRadius: 26, boxSizing: 'border-box', padding: '18px 22px',
-      background: `linear-gradient(160deg, ${C.elevated}, ${C.surface})`, border: `2px solid ${color}`,
-      boxShadow: `0 20px 44px rgba(0,0,0,0.45)${glow === 'none' ? '' : ', ' + glow}`,
+      transform: `scale(${0.9 + appear * 0.1})`, borderRadius: radius(26), boxSizing: 'border-box', padding: '18px 22px',
+      background: `linear-gradient(160deg, ${C.elevated}, ${C.surface})`, border: `${stroke(2)}px solid ${color}`,
+      boxShadow: `0 20px 44px ${shade(0.45)}${lit === 'none' ? '' : ', ' + lit}`,
       filter: state === 'dim' ? 'saturate(0.3) brightness(0.6)' : 'none', display: 'flex', alignItems: 'center', gap: 18 }}>
       {icon && <div style={{ flexShrink: 0, display: 'grid', placeItems: 'center' }}>{icon}</div>}
       <div style={{ minWidth: 0, flex: 1 }}>
@@ -167,7 +220,7 @@ export function along(points: Pt[], t: number): Pt {
 }
 
 /** Dashed route. `active` makes dashes flow; `broken` shows a red cut in the middle. */
-export function Route({ points, color = 'rgba(255,255,255,0.22)', active = false, broken = false, appear = 1, width = 4 }: {
+export function Route({ points, color = line(0.22), active = false, broken = false, appear = 1, width = 4 }: {
   points: Pt[]; color?: string; active?: boolean; broken?: boolean; appear?: number; width?: number;
 }) {
   const frame = useCurrentFrame();
@@ -177,7 +230,7 @@ export function Route({ points, color = 'rgba(255,255,255,0.22)', active = false
     <svg style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }} width={1080} height={1920}>
       <path d={d} fill="none" stroke={broken ? C.red : color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round"
         strokeDasharray="14 12" strokeDashoffset={active ? -frame * 2.4 : 0}
-        style={{ opacity: appear, filter: active ? `drop-shadow(0 0 8px ${color})` : 'none' }} />
+        style={{ opacity: appear, filter: active ? dropGlow(color, 8, '') : 'none' }} />
       {broken && <g transform={`translate(${mid[0]} ${mid[1]})`}>
         <circle r="30" fill={C.canvas} stroke={C.red} strokeWidth="4" />
         <path d="M-12 -12L12 12M12 -12L-12 12" stroke={C.red} strokeWidth="6" strokeLinecap="round" />
@@ -201,11 +254,11 @@ export function Packet({ points, from, to, label, color = C.cyan, lock = false, 
   return (
     <>
       {trail.map(([tx, ty], i) => (
-        <div key={i} style={{ position: 'absolute', left: tx - 7, top: ty - 7, width: 14, height: 14, borderRadius: 7,
+        <div key={i} style={{ position: 'absolute', left: tx - 7, top: ty - 7, width: 14, height: 14, borderRadius: radius(7),
           background: c, opacity: 0.35 - i * 0.1, filter: 'blur(2px)' }} />
       ))}
-      <div style={{ position: 'absolute', left: x - 13, top: y - 13, width: 26, height: 26, borderRadius: 13, background: c,
-        boxShadow: `0 0 18px ${c}, 0 0 42px ${c}` }} />
+      <div style={{ position: 'absolute', left: x - 13, top: y - 13, width: 26, height: 26, borderRadius: radius(13), background: c,
+        boxShadow: `${glow(c, 18)}, ${glow(c, 42)}` }} />
       {/* The label fades before arrival so it never lands on the destination box. */}
       {label && <div style={{ position: 'absolute', left: x, top: y - 62, transform: 'translateX(-50%)', whiteSpace: 'nowrap',
         opacity: failed ? 1 : interpolate(t, [0.6, 0.85], [1, 0], clamp) }}>
@@ -224,9 +277,9 @@ export function Cylinder({ x, y, w = 260, h = 230, title, count, state = 'idle',
     <div style={{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h, opacity: appear,
       transform: `scale(${0.9 + appear * 0.1})` }}>
       <svg width={w} height={h} style={{ position: 'absolute', inset: 0, overflow: 'visible',
-        filter: state === 'idle' ? 'none' : `drop-shadow(0 0 18px ${color}66)` }}>
+        filter: state === 'idle' ? 'none' : dropGlow(color, 18, '66') }}>
         <path d={`M2 ${ry} V${h - ry} A${w / 2 - 2} ${ry} 0 0 0 ${w - 2} ${h - ry} V${ry}`} fill={C.surface} stroke={color} strokeWidth="3" />
-        <ellipse cx={w / 2} cy={ry} rx={w / 2 - 2} ry={ry - 2} fill="#172D37" stroke={color} strokeWidth="3" />
+        <ellipse cx={w / 2} cy={ry} rx={w / 2 - 2} ry={ry - 2} fill={C.cap} stroke={color} strokeWidth="3" />
         {[0.45, 0.7].map(k => <path key={k} d={`M2 ${h * k} A${w / 2 - 2} ${ry} 0 0 0 ${w - 2} ${h * k}`} fill="none" stroke={color} strokeOpacity="0.45" strokeWidth="2" />)}
       </svg>
       <div style={{ position: 'absolute', left: 0, right: 0, top: ry * 2 + 6, textAlign: 'center', fontFamily: sans }}>
@@ -244,8 +297,8 @@ export function Gauge({ x, y, w = 340, label, value, color }: { x: number; y: nu
       <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 30, color: C.ink }}>
         <span>{label}</span><span style={{ fontFamily: mono, color }}>{Math.round(value)}%</span>
       </div>
-      <div style={{ marginTop: 10, height: 26, borderRadius: 13, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
-        <div style={{ width: `${value}%`, height: '100%', borderRadius: 13, background: color, boxShadow: `0 0 20px ${color}` }} />
+      <div style={{ marginTop: 10, height: 26, borderRadius: radius(13), background: line(0.08), overflow: 'hidden' }}>
+        <div style={{ width: `${value}%`, height: '100%', borderRadius: radius(13), background: color, boxShadow: glow(color, 20) }} />
       </div>
     </div>
   );

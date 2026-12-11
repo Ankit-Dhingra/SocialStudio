@@ -1,28 +1,37 @@
 // The Visual Director guide: how to turn ANY approved narration into a scene-kit reel spec.
 // Used three ways: the ChatGPT source pack, the copy-paste prompt, and the automatic director (in per-kind pieces).
+import { genreGuide, genreOf } from './genres.js';
 
-export const guideIntro = `# Behind The Tech — Visual Director (scene kit v1)
+/** The guide's opening for a genre: what the reel is, its shape, the rules and the genre's own vocabulary. */
+export function guideIntroFor(genre?: string) {
+  const g = genreOf(genre);
+  return `# Behind The Tech — Visual Director (scene kit v2)
 
-You direct the visuals of a vertical (1080×1920) Hinglish tech-explainer reel. The voiceover is already recorded and timed word by word.
+You direct the visuals of a vertical (1080×1920) Hinglish explainer reel. ${g.intro} The voiceover is already recorded and timed word by word.
 You do NOT draw pixels. You pick scene kinds from a fixed kit, fill their content, and tie every change to a spoken word (a cue).
-The kit renders: dark premium grid, matte graphite cards, glowing packets on dashed routes, real states (cyan active, purple processing, green success, amber warning, red error), kinetic captions, music and sound effects. All of that is automatic.
+The kit renders the look automatically (the reel's theme: colours, fonts, cards, glows, kinetic captions, music and sound effects). Never describe colours or style.
 
 ## The reel shape (every topic)
 1. STORY HOOK (first narration scenes): one AI illustration of a real-life moment from the script (a place, a person, a vehicle, a shop). Overlays appear on the spoken words: a big title, people, a counter, notifications, a question. The illustration is only a backdrop; everything that moves is an overlay.
-2. The camera dives into the story's key prop (phone, card reader, server, shop counter) and the reel cuts to the dark tech canvas.
-3. TECH EXPLANATION: problem (phone / cards), principles (cards), then the mechanism step by step (flow, record, window). Same names, values and objects throughout the reel.
+2. The camera dives into the story's key prop (phone, coin jar, test tube, old map, shop counter) and the reel cuts to the explanation canvas.
+3. ${g.middle} Same names, values and objects throughout the reel.
 4. PAYOFF: back to the SAME illustration (grade "warm") with 3–4 takeaway cards.
 5. CTA.
 
 ## Non-negotiable rules
 - Mute-proof: a viewer with sound off must understand the reel. Every step shows its action as on-screen text (a title, a sub-label, a note, a chip). Numbers and values are on screen.
-- One action at a time: a packet moves, THEN the receiver changes state, THEN the next step. Never animate two unrelated things on the same word.
-- Continuity: reuse the script's own names and values (₹180, "Rahul", "10:00 AM", "lane 3") in the story, the flow and the payoff. Nodes keep the same id inside a scene.
-- Accuracy: show only what the narration says. Mark illustrative internals honestly (sub: "example", "simplified"). No invented company internals, no invented numbers.
+- One action at a time: one thing moves or appears, THEN the next. Never animate two unrelated things on the same word.
+- Continuity: reuse the script's own names and values (₹180, "Rahul", "10:00 AM", "1857") in the story, the explanation and the payoff. Nodes keep the same id inside a scene.
+- Accuracy: show only what the narration says. Mark illustrations honestly (sub: "example", "simplified"). No invented internals, no invented numbers.
 - Headings: aim for under ~26 characters so they stay on one big line (longer ones are shrunk or wrapped, and the scene moves down).
-- Text: Roman Hinglish or short English tech terms on screen ("Server pe safe store", "ACK ✓"). Never Devanagari on screen. Keep labels short (limits below are enforced).
-- Real logos: whenever a node, app, card or notification is a real company or product (PhonePe, HDFC Bank, NPCI, Uber, AWS, Kafka), set "logo" to its proper name. The studio finds the official logo automatically; generic parts ("Server", "Cache") use an icon instead.
-- Cover every narration scene exactly once, in order, with beats.`;
+- Text: Roman Hinglish or short English terms on screen ("Paisa double", "ACK ✓"). Never Devanagari on screen. Keep labels short (limits below are enforced).
+- Real logos: whenever something on screen is a real company or product (PhonePe, HDFC Bank, Zerodha, NASA, Uber), set "logo" to its proper name. The studio finds the official logo automatically; generic things use an icon instead.
+- Cover every narration scene exactly once, in order, with beats.
+
+${genreGuide(genre)}`;
+}
+/** The Tech guide (the original channel format); kept for the ChatGPT source pack. */
+export const guideIntro = guideIntroFor('tech');
 
 export const guideCues = `## Cues (timing)
 Every "at" / "until" / "doneAt" / "highlightAt" / "zoomAt" / "shake" / "lockAt" / "strikeAt" / "endAt" / "lineAt" / "followAt" / "holdUntil" / "rainAt" field is a cue string.
@@ -91,7 +100,7 @@ Each card appears on the word that names it; "doneAt" adds a ✓ and shows the n
 { "kind": "flow",
   "titles": [ { "kicker": "FLOW", "text": "≤48" }, { "kicker": "01 · STORAGE", "text": "≤48", "at": cue } ],  // later titles replace earlier ones
   "frame": "none" | "phone",                // "phone" = everything happens inside the user's device (single column)
-  "nodes": [ { "id": "server", "kind": "person|service|store|device", "label": "≤20", "sub": "≤22", "logo": "<logo>", "icon": "<icon>",
+  "nodes": [ { "id": "server", "kind": "person|service|store|device", "label": "≤20", "sub": "≤22", "logo": "<logo>", "icon": "<icon>", "look": "<store look>",
                "col": 0|1, "row": 0|1|2, "at": cue } ×1–5 ],
   "links": [ { "from": "a", "to": "b", "at": cue, "twoWay": true } ×≤6 ],      // twoWay = separate lanes for request and reply/ACK
   "ticker": [ { "text": "≤16", "tone": "<tone>", "at": cue } ×≤8 ],           // clock/day/price chip at top-right (MON 10:00 AM → SUN 6:00 PM)
@@ -99,7 +108,8 @@ Each card appears on the word that names it; "doneAt" adds a ✓ and shows the n
   "events": [ ...≤40 ] }
 Grid: 2 columns × 3 rows. col 0 = x left, col 1 = x right; row 0 top, row 2 bottom. One node per cell. Put the main path vertically in col 0 (top → bottom: sender → service → receiver) and side systems (store, cache, bank) in col 1.
 When "lists" are used, only col 0 holds nodes (lists take the right column). frame "phone": only col 0, rows 0–2.
-Node kinds: person (avatar from label), service (server/app/API; use logo or icon), store (database/queue/cache cylinder with a live count), device (phone/card/terminal; icon).
+Node kinds: person (avatar from label), service (a system, app, organisation or process; use logo or icon), store (a container with a live count), device (phone/card/terminal; icon).
+Store "look": cylinder (database/queue/cache, tech only), jar (savings growing, fills with coins), piggy, wallet, bank, vault, book, beaker (liquid level), globe, box. The count fills it. Follow the genre's look rule.
 Events:
 - { "type": "packet", "from", "to", "at", "until", "label": "≤18", "tone", "lock": true, "count": 1–20, "every": frames, "fail": true, "holdUntil": cue }  — needs a link between from and to (either direction). count>1 = a stream.
 - { "type": "state", "node", "state": "idle|active|processing|success|warning|error", "sub": "≤26", "at" }  — node border/glow + new sub-label.
@@ -123,15 +133,49 @@ Use for metadata that travels with data (timestamps, IDs, idempotency keys, TTL,
   "gauge": { "label": "≤12", "from": 94, "to": 14, "at": cue }, "teaser": { "text": "≤24", "emoji": "🤔", "at": cue } }
 teaser = dims the scene and teases the next problem ("Ek aur problem…").`,
 
+  chart: `### kind "chart" — numbers over time (growth, decline, two options side by side)
+{ "kind": "chart", "title": { "kicker": "HISAAB", "text": "≤48" }, "type": "line" | "bar", "unit": "₹", "suffix": " lakh",
+  "labels": ["Saal 0","5","10","15","20"],                       // 2–12 x-axis labels (≤8 chars)
+  "series": [ { "label": "≤18", "tone": "green", "values": [0, 4, 11, 24, 50] } ×1–2 ],   // one value per label, same unit
+  "at": cue, "until": cue,                                       // the line draws (or bars grow) from at to until
+  "marks": [ { "index": 4, "series": 0, "text": "≤22", "tone": "amber", "at": cue } ×≤3 ],   // callout on one point
+  "note": { "text": "≤36", "tone": "<tone>", "at": cue } }
+Use for compounding, prices over years, population, temperature, anything with a trend. Values must come from the script (or be marked "example").`,
+
+  compare: `### kind "compare" — A vs B
+{ "kind": "compare", "title": { "text": "≤48" },
+  "left":  { "label": "≤18", "value": "≤14", "sub": "≤28", "amount": 12, "icon": "<icon>", "logo": "<logo>", "tone": "red", "at": cue },
+  "right": { "label": "≤18", "value": "≤14", "sub": "≤28", "amount": 38, "icon": "<icon>", "tone": "green", "at": cue },
+  "verdict": { "text": "≤32", "tone": "green", "at": cue } }
+value = what is shown big ("₹12 lakh", "8 min", "3×"). amount (optional, both sides) draws bars to scale. Use for FD vs SIP, old vs new, myth vs fact, then vs now.`,
+
+  stat: `### kind "stat" — one huge number
+{ "kind": "stat", "kicker": "😮 FACT", "value": 38, "decimals": 0, "prefix": "₹", "suffix": " lakh", "label": "≤40", "icon": "<icon>", "tone": "green",
+  "at": cue, "until": cue,                                       // counts up from 0 between at and until
+  "context": [ { "text": "≤40", "tone": "<tone>", "at": cue } ×≤3 ] }   // lines that make the number relatable
+Use for the single most surprising number. One stat per idea.`,
+
+  timeline: `### kind "timeline" — events in time order
+{ "kind": "timeline", "title": { "text": "≤48" },
+  "items": [ { "when": "≤10", "text": "≤28", "sub": "≤36", "icon": "<icon>", "tone": "<tone>", "at": cue } ×2–5 ] }
+when = "1857", "Saal 1", "10:00 AM", "Day 3". Each item lights up on its word and the line grows to it. Use for history, product launches, life cycles, a day in order.`,
+
+  diagram: `### kind "diagram" — one thing and its labelled parts
+{ "kind": "diagram", "title": { "text": "≤48" },
+  "center": { "label": "≤20", "sub": "≤24", "icon": "<icon>", "logo": "<logo>", "tone": "cyan", "at": cue },
+  "parts": [ { "label": "≤18", "sub": "≤26", "icon": "<icon>", "tone": "<tone>", "at": cue } ×2–6 ],   // placed around the centre, clockwise from the top
+  "note": { "text": "≤36", "tone": "<tone>", "at": cue } }
+Use for anatomy (the heart and its parts), what an SIP is made of, the parts of a system, the causes of an event.`,
+
   cta: `### kind "cta" — the last scene
 { "kind": "cta", "kicker": "SYSTEM DESIGN · REELS", "line": "≤40", "lineAt": cue, "followAt": cue }   // followAt on the word "follow"`,
 };
 
 export const guideVocabulary = `## Allowed values
 tone: cyan (data moving / active), purple (processing), green (success / online / correct), amber (waiting / warning), red (error / wrong / offline), white.
-icon: server, db, phone, lock, clock, cpu, check, cross, wifi, wifi-off, gear, user.
+icon: any Lucide icon name in kebab-case ("piggy-bank", "trending-up", "landmark", "atom", "flask-conical", "scroll", "map-pin", "users"), or the short names server, db, phone, lock, clock, cpu, check, cross, wifi, wifi-off, gear, user. Pick the icon that shows the thing itself.
 logo: the company/product name as people write it ("HDFC Bank", "Google Pay", "Apache Kafka"). Use it for every real brand; omit it for generic components (they get an icon).
-Kicker convention: "❌ PROBLEM", "❌ NAIVE APPROACH", "✓ THE FIX", "FLOW", "01 · <PRINCIPLE>", "✓ ASLI ENGINEERING".`;
+Kicker convention: follow the genre's kicker style above (e.g. "❌ PROBLEM", "✓ THE FIX", "01 · <IDEA>").`;
 
 export const guideImages = `## Images (assets)
 - 1 image is usually enough: the hook and the payoff reuse it ("grade": "warm" for the payoff). Use a 2nd image only for a genuinely different place.
@@ -143,6 +187,6 @@ export const guideImages = `## Images (assets)
 export const guideOutput = `## Output
 Return exactly ONE JSON object (the reel spec). In ChatGPT: inside a single \`\`\`json code block, no prose. Check before returning: every narration scene covered once in order; every cue uses a real scene and word index; every node/link/asset id exists; text limits respected; no Devanagari on screen.`;
 
-export function fullGuide() {
-  return [guideIntro, guideCues, guideStructure, '## Scene kinds', ...Object.values(kindGuides), guideVocabulary, guideImages, guideOutput].join('\n\n');
+export function fullGuide(genre?: string) {
+  return [guideIntroFor(genre), guideCues, guideStructure, '## Scene kinds', ...Object.values(kindGuides), guideVocabulary, guideImages, guideOutput].join('\n\n');
 }

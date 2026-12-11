@@ -7,10 +7,12 @@
 //   "6@14"             word 14 (0-based) of scene 6
 //   any cue + "+8" / "-4"  shift by frames (30 fps)
 import { z } from 'zod';
+import { isKnownIcon } from './icons.js';
 
 export const cue = z.string().regex(/^\d+(?::.+|@\d+)([+-]\d+)?$/, 'Cue must look like "6:phrase", "6@14" or "6:phrase+8".');
 const tone = z.enum(['cyan', 'purple', 'green', 'amber', 'red', 'white']);
-const icon = z.enum(['server', 'db', 'phone', 'lock', 'clock', 'cpu', 'check', 'cross', 'wifi', 'wifi-off', 'gear', 'user']);
+// Any Lucide icon name in kebab-case ("piggy-bank", "trending-up", "flask-conical"), or the kit's short names (server, db, phone, gear…).
+const icon = z.string().min(1).max(40).refine(isKnownIcon, { message: 'Unknown icon: use a Lucide icon name in kebab-case, e.g. "piggy-bank", "trending-up", "atom", "scroll".' });
 const short = (max: number) => z.string().min(1).max(max);
 
 const title = z.strictObject({ kicker: short(40).optional(), text: short(48), tone: tone.optional(), at: cue.optional() });
@@ -71,6 +73,8 @@ const cardsScene = z.strictObject({
 
 // ---------------------------------------------------------------- flow (nodes, routes, glowing packets, states, ledgers)
 const nodeKind = z.enum(['person', 'service', 'store', 'device']);
+/** How a "store" node is drawn: cylinder = database (tech); the others suit money, science, history and facts. */
+export const storeLooks = ['cylinder', 'jar', 'piggy', 'wallet', 'bank', 'vault', 'book', 'beaker', 'globe', 'box'] as const;
 const flowEvent = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('packet'), from: short(20), to: short(20), at: cue, until: cue.optional(), label: short(18).optional(),
     tone: tone.optional(), lock: z.boolean().optional(), count: z.number().int().min(1).max(20).optional(),
@@ -91,6 +95,7 @@ const flowScene = z.strictObject({
   frame: z.enum(['none', 'phone']).optional().describe('phone = the whole flow happens inside the user device'),
   nodes: z.array(z.strictObject({
     id: short(20), kind: nodeKind, label: short(20), sub: short(22).optional(), logo: z.string().optional(), icon: icon.optional(),
+    look: z.enum(storeLooks).optional().describe('store nodes only: how the container is drawn'),
     col: z.number().int().min(0).max(1), row: z.number().int().min(0).max(2), at: cue.optional(),
   })).min(1).max(5),
   links: z.array(z.strictObject({ from: short(20), to: short(20), at: cue.optional(), twoWay: z.boolean().optional() })).max(6),
@@ -127,7 +132,59 @@ const ctaScene = z.strictObject({
   kicker: short(32).optional(), line: short(40), lineAt: cue.optional(), followAt: cue,
 });
 
-export const sceneSpec = z.discriminatedUnion('kind', [storyScene, phoneScene, cardsScene, flowScene, recordScene, windowScene, ctaScene]);
+// ---------------------------------------------------------------- chart (growth or comparison over time)
+const chartScene = z.strictObject({
+  kind: z.literal('chart'),
+  title,
+  type: z.enum(['line', 'bar']),
+  unit: short(6).optional().describe('Shown before values, e.g. "₹"'),
+  suffix: short(8).optional().describe('Shown after values, e.g. " lakh", "%"'),
+  labels: z.array(short(8)).min(2).max(12).describe('x-axis labels, one per value'),
+  series: z.array(z.strictObject({ label: short(18), tone, values: z.array(z.number()).min(2).max(12) })).min(1).max(2),
+  at: cue.describe('Drawing starts'), until: cue.optional().describe('Drawing finishes'),
+  marks: z.array(z.strictObject({ index: z.number().int().min(0).max(11), series: z.number().int().min(0).max(1).optional(), text: short(22), tone: tone.optional(), at: cue })).max(3).optional(),
+  note: z.strictObject({ text: short(36), tone, at: cue }).optional(),
+});
+
+// ---------------------------------------------------------------- compare (A vs B)
+const compareSide = z.strictObject({ label: short(18), value: short(14), sub: short(28).optional(), amount: z.number().nonnegative().optional(),
+  icon: icon.optional(), logo: z.string().optional(), tone, at: cue });
+const compareScene = z.strictObject({
+  kind: z.literal('compare'),
+  title,
+  left: compareSide, right: compareSide,
+  verdict: z.strictObject({ text: short(32), tone, at: cue }).optional(),
+});
+
+// ---------------------------------------------------------------- stat (one big number)
+const statScene = z.strictObject({
+  kind: z.literal('stat'),
+  kicker: short(32).optional(),
+  value: z.number(), decimals: z.number().int().min(0).max(2).optional(),
+  prefix: short(4).optional(), suffix: short(10).optional(),
+  label: short(40), icon: icon.optional(), tone: tone.optional(),
+  at: cue, until: cue.optional().describe('Count-up finishes'),
+  context: z.array(z.strictObject({ text: short(40), tone: tone.optional(), at: cue })).max(3).optional(),
+});
+
+// ---------------------------------------------------------------- timeline (dates in order)
+const timelineScene = z.strictObject({
+  kind: z.literal('timeline'),
+  title,
+  items: z.array(z.strictObject({ when: short(10), text: short(28), sub: short(36).optional(), icon: icon.optional(), tone, at: cue })).min(2).max(5),
+});
+
+// ---------------------------------------------------------------- diagram (a thing and its labelled parts)
+const diagramScene = z.strictObject({
+  kind: z.literal('diagram'),
+  title,
+  center: z.strictObject({ label: short(20), sub: short(24).optional(), icon: icon.optional(), logo: z.string().optional(), tone: tone.optional(), at: cue.optional() }),
+  parts: z.array(z.strictObject({ label: short(18), sub: short(26).optional(), icon: icon.optional(), tone, at: cue })).min(2).max(6),
+  note: z.strictObject({ text: short(36), tone, at: cue }).optional(),
+});
+
+export const sceneSpec = z.discriminatedUnion('kind', [storyScene, phoneScene, cardsScene, flowScene, recordScene, windowScene, ctaScene,
+  chartScene, compareScene, statScene, timelineScene, diagramScene]);
 
 export const reelBeat = z.strictObject({
   scenes: z.tuple([z.number().int().min(0), z.number().int().min(0)]).describe('[first, last] narration scene covered, inclusive'),

@@ -5,6 +5,7 @@ import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import type { VideoTimeline } from '../video/timeline.js';
+import { binaryEnv, remotionBinary } from './ffmpeg-bin.js';
 
 export interface RenderResult {
   outputFilePath: string;
@@ -24,19 +25,7 @@ function getChromeExecutable(): string | undefined {
 }
 
 function findFfprobe(): string {
-  const candidates = [
-    path.resolve('node_modules/@remotion/compositor-win32-x64-msvc/ffprobe.exe'),
-    path.resolve('node_modules/@remotion/compositor-linux-x64-gnu/ffprobe'),
-    path.resolve('node_modules/@remotion/compositor-darwin-x64/ffprobe'),
-    path.resolve('node_modules/@remotion/compositor-darwin-arm64/ffprobe'),
-    'ffprobe',
-  ];
-  for (const c of candidates) {
-    if (c === 'ffprobe' || fs.existsSync(c)) {
-      return c;
-    }
-  }
-  return 'ffprobe';
+  return remotionBinary('ffprobe');
 }
 
 export function getRenderingConfig() {
@@ -77,7 +66,7 @@ export function inspectReelOutput(outputFilePath: string, scale = 1): RenderResu
 
   const ffprobeBin = findFfprobe();
   const probe = JSON.parse(execFileSync(ffprobeBin, ['-v', 'error', '-show_entries',
-    'format=duration:stream=codec_type,codec_name,width,height,duration,nb_frames', '-of', 'json', outputFilePath], {encoding: 'utf8'}));
+    'format=duration:stream=codec_type,codec_name,width,height,duration,nb_frames', '-of', 'json', outputFilePath], {encoding: 'utf8', env: binaryEnv(ffprobeBin)}));
   const video = probe.streams.find((stream: {codec_type: string}) => stream.codec_type === 'video');
   const audio = probe.streams.find((stream: {codec_type: string}) => stream.codec_type === 'audio');
   if (video?.width !== 1080 * scale || video?.height !== 1920 * scale || video.codec_name !== 'h264' || audio?.codec_name !== 'aac') {

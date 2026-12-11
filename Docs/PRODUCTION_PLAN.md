@@ -23,6 +23,59 @@ The reel engine works and makes good reels on your own PC. To sell it as a produ
 
 **Rule for the whole plan:** do one phase at a time, test it, then move on. Keep manual ChatGPT mode as a hidden "pro" option for yourself.
 
+## Build order (decided 10 Dec 2026)
+
+This order replaces the phase order below; the phases stay as the full checklist.
+
+**Final day only:** switch Groq → OpenAI by changing `.env` (no code), then deploy and set up auto-deploy. Everything else is built and tested locally first. Do early anyway: Razorpay KYC, buy the domain, a short OpenAI quality test, try creating the Oracle server.
+
+### Part A — Reel quality, themes and genres (2–3 weeks)
+
+**A1. Reel quality** (target: the Manali reference reel)
+- Story image fills the screen with a light fade; headings get their own space.
+- 2–3 poses of the same story scene (pose 1 generated, poses 2–3 edited from it so characters stay the same), switched on the spoken word.
+- Movement on the image: zoom/pan, light effects, cards that pop in on the spoken word (like "Paying ₹180").
+- The story's numbers and characters carry into the explanation.
+- Bigger captions with the key word highlighted; a strong hook in the first 2 seconds.
+
+**A2. Theme builder.** One set of theme settings (colours, font, line style, scene look, image style) used by every scene.
+
+| Theme | Scenes | Story image style |
+|---|---|---|
+| Dark | Current glowing tech look | Cinematic illustration, night |
+| Light | Clean white cards, soft shadows | Flat, bright illustration |
+| Cartoon | Bold outlines, bright colours, bouncy motion | 2D comic (Manali style) |
+| Whiteboard | White board, self-drawing marker lines, hand-written font | Pencil/marker sketch |
+
+**A3. Genres.** Each has its own script style, hooks and scene choices. Any genre works in any theme.
+
+| Genre | New scenes | Built (10 Dec) | Still to build |
+|---|---|---|---|
+| Tech | Ready | — | — |
+| Finance | Growth chart, money comparison, calculator | chart, compare, jar/bank/wallet boxes | calculator |
+| Science | Labelled diagram, step-by-step process, zoom-in | diagram, beaker box (process uses flow) | zoom-in |
+| Facts | Big number, A-vs-B comparison, top-N list | stat, compare | top-N list |
+| History | Timeline, map with a moving marker, old-photo frame | timeline | map, old-photo frame |
+
+The new scenes are shared: any genre can use chart, compare, stat, timeline and diagram. Icons are any Lucide icon by name.
+
+**Done when:** 5 genres × 4 themes each give a good reel (sample grid reviewed).
+
+### Part B — User flow (about 2 weeks)
+
+- **Overview page** after login: credits left, plan and expiry, recent reels, "Create reel" button.
+- **Create reel**, step by step, each step reviewed and saved: Theme → Genre → Topic + Script → Voice → Visuals → Render.
+- Render runs in a **job queue stored in MongoDB** (no Redis) with a separate worker; status Queued → Rendering → Done.
+- Advanced tools (JSON plan, pronunciations, logos, manual prompts) behind an "Advanced" switch.
+- **Credits:** 1 credit per reel, taken at start; extra regenerations and re-renders use part of a credit; a failure caused by us puts the credit back (not a money refund).
+
+### Part C — Plans, payments and credits (about 1 week)
+
+- **Plan master** (MongoDB `plans`): name, price, discount, credits, validity days, features, popular tag, active, sort order. Pricing and landing pages read from it; a small admin page edits it.
+- **Purchase:** pick plan → server creates an order in MongoDB (created) and a Razorpay order → Razorpay checkout → **webhook** checks the signature, marks the order paid and adds credits once (repeat webhooks ignored). Credits come only from the webhook, never from the browser.
+- **Credit ledger:** every credit added or used is one line; balance = total of the ledger; history on the account page.
+- **No refunds:** shown clearly before payment and on the required "Refund and Cancellation Policy" page.
+
 ## Roadmap
 
 | Phase | What | Time |

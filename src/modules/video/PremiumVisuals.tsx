@@ -13,6 +13,10 @@ export function EditorialFonts() {
     loadedFonts ??= Promise.all([
       new FontFace('BTS Inter', `url("${staticFile('fonts/Inter.ttf')}")`, { weight: '100 900' }).load(),
       new FontFace('BTS JetBrains Mono', `url("${staticFile('fonts/JetBrainsMono.ttf')}")`, { weight: '100 800' }).load(),
+      // Theme fonts (scene kit): rounded comic for Cartoon, handwriting for Whiteboard. Both cover Latin and Devanagari.
+      new FontFace('BTS Baloo', `url("${staticFile('fonts/Baloo2.ttf')}")`, { weight: '400 800' }).load(),
+      new FontFace('BTS Kalam', `url("${staticFile('fonts/Kalam-Regular.ttf')}")`, { weight: '400' }).load(),
+      new FontFace('BTS Kalam', `url("${staticFile('fonts/Kalam-Bold.ttf')}")`, { weight: '700' }).load(),
     ]).then(fonts => fonts.forEach(font => (document.fonts as FontFaceSet & Set<FontFace>).add(font)));
     void loadedFonts.then(() => continueRender(handle), cancelRender);
     return () => continueRender(handle);

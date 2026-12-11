@@ -82,7 +82,19 @@ function resolveTimes(value: unknown, base: number, segments: NarrationSegment[]
 
 function checkReferences(scene: SceneSpec, where: string, issues: string[], assets: Set<string>) {
   if (scene.kind === 'story' && !assets.has(scene.image)) issues.push(`${where}.image: unknown asset "${scene.image}".`);
+  if (scene.kind === 'chart') {
+    scene.series.forEach((series, i) => {
+      if (series.values.length !== scene.labels.length) issues.push(`${where}.series[${i}].values: ${series.values.length} values but ${scene.labels.length} labels; give one value per label.`);
+    });
+    scene.marks?.forEach((mark, i) => {
+      if (mark.index >= scene.labels.length) issues.push(`${where}.marks[${i}].index: ${mark.index} is past the last label (${scene.labels.length - 1}).`);
+      if ((mark.series ?? 0) >= scene.series.length) issues.push(`${where}.marks[${i}].series: there is no series ${mark.series}.`);
+    });
+  }
   if (scene.kind !== 'flow') return;
+  scene.nodes.forEach((node, i) => {
+    if (node.look && node.kind !== 'store') issues.push(`${where}.nodes[${i}].look: only "store" nodes have a look; remove it or make the node kind "store".`);
+  });
   const ids = new Set(scene.nodes.map(node => node.id));
   const cells = new Set<string>();
   for (const node of scene.nodes) {

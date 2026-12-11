@@ -50,10 +50,40 @@ export function getTTSProvider(): TTSProvider {
   return new EdgeTTSProvider(defaultVoice);
 }
 
+type HeardWord = { word: string; start: number; end: number };
+
+/** How far a transcript is from the text that was voiced: 0 is an exact word count. */
+export function alignmentDrift(words: HeardWord[], spokenText: string, durationSec?: number): number {
+  const expected = spokenText.split(/\s+/u).filter(word => /[\p{L}\p{N}]/u.test(word)).length;
+  // Whisper given a prompt sometimes "hears" words past the end of the audio, or repeats the prompt.
+  const pastEnd = durationSec ? words.filter(word => word.start > durationSec + 0.25).length : 0;
+  return Math.abs(words.length - expected) / Math.max(1, expected) + pastEnd;
+}
+
+/**
+ * Word timings for one voiced clip. The script prompt helps Whisper spell names, but it can also make it invent
+ * words; when the prompted transcript doesn't match the voiced text, it is transcribed again without the prompt
+ * and the closer of the two is kept.
+ */
+export async function alignClip(audioFilePath: string, spokenText: string, durationSec?: number): Promise<HeardWord[]> {
+  // Without voiced text there is nothing to compare against, so one plain transcript is all that can be done.
+  if (!/[\p{L}\p{N}]/u.test(spokenText)) return alignAudioWithGroq(audioFilePath);
+  const prompted = await alignAudioWithGroq(audioFilePath, spokenText);
+  const promptedDrift = alignmentDrift(prompted, spokenText, durationSec);
+  if (prompted.length && promptedDrift <= 0.15) return prompted;
+  const language = /\p{Script=Devanagari}/u.test(spokenText) ? 'hi' : undefined;
+  const plain = await alignAudioWithGroq(audioFilePath, undefined, language);
+  const plainDrift = alignmentDrift(plain, spokenText, durationSec);
+  const best = plain.length && (!prompted.length || plainDrift < promptedDrift) ? plain : prompted;
+  console.warn(`[Groq Whisper Alignment] ${path.basename(audioFilePath)}: prompted transcript off by ${Math.round(promptedDrift * 100)}%, unprompted by ${Math.round(plainDrift * 100)}%; kept ${best === plain ? 'unprompted' : 'prompted'}.`);
+  return best;
+}
+
 export async function alignAudioWithGroq(
   audioFilePath: string,
-  promptText?: string
-): Promise<Array<{ word: string; start: number; end: number }>> {
+  promptText?: string,
+  language?: string,
+): Promise<HeardWord[]> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey || !fs.existsSync(audioFilePath)) return [];
 
@@ -68,6 +98,7 @@ export async function alignAudioWithGroq(
     if (promptText) {
       fd.append('prompt', promptText);
     }
+    if (language) fd.append('language', language);
 
     const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
       method: 'POST',
@@ -130,7 +161,7 @@ export async function synthesizeStoryboardNarration(
     if (!fresh.has(clip.sceneIndex)) continue;
     masterVoice(clip);
     if (options.align !== false && !clip.alignment && process.env.GROQ_API_KEY) {
-      const words = await alignAudioWithGroq(clip.filePath, clip.spokenText);
+      const words = await alignClip(clip.filePath, clip.spokenText ?? '', clip.durationMs / 1000);
       if (words.length) clip.wordTimestamps = words;
     }
   }

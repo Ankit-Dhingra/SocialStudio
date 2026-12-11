@@ -4,7 +4,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { GeminiProvider } from '../ai-script/gemini-provider.js';
 import { GroqProvider, GroqRateLimitError } from '../ai-script/groq-provider.js';
 import type { ScriptSession } from '../ai-script/master-script-service.js';
-import { fullGuide, guideCues, guideImages, guideIntro, guideStructure, guideVocabulary, kindGuides } from './guide.js';
+import { fullGuide, guideCues, guideImages, guideIntroFor, guideStructure, guideVocabulary, kindGuides } from './guide.js';
+import { genreGuide, genreOf } from './genres.js';
 import { segmentsFromSession, validateBeat, type NarrationSegment } from './resolve.js';
 import { reelBeat, type ReelBeat, type ReelSpec } from './reel-spec.js';
 import { manualImagePrompt } from './style.js';
@@ -26,6 +27,7 @@ export function directorJob(session: ScriptSession, segments = segmentsFromSessi
     ].join('\n');
   });
   return [
+    `GENRE: ${genreOf(session.genre).label}`,
     `TITLE: ${session.storyboard.title || session.topic}`,
     `TOPIC: ${session.topic}${session.angle ? `\nANGLE: ${session.angle}` : ''}`,
     `NARRATION SCENES (${segments.length}, indexes 0–${segments.length - 1}). Cue = "scene@wordIndex".`,
@@ -37,8 +39,9 @@ const task = 'Write the complete reel spec for this narration, following the Vis
 
 export function manualDirectorPrompt(session: ScriptSession, options: { withGuide: boolean }) {
   const parts = options.withGuide
-    ? [fullGuide(), '## Complete example (a different topic; copy the quality, not the content)\n```json\n' + exampleSpec() + '\n```', '---', '# THIS REEL', directorJob(session), task]
-    : ['Use the "Behind The Tech — Visual Director" guide and the example reel from this project\'s sources.', '# THIS REEL', directorJob(session), task];
+    ? [fullGuide(session.genre), '## Complete example (a different topic; copy the quality, not the content)\n```json\n' + exampleSpec() + '\n```', '---', '# THIS REEL', directorJob(session), task]
+    : ['Use the "Behind The Tech — Visual Director" guide and the example reel from this project\'s sources. This reel\'s genre overrides the guide\'s tech defaults:',
+      genreGuide(session.genre), kindGuides.chart, kindGuides.compare, kindGuides.stat, kindGuides.timeline, kindGuides.diagram, '# THIS REEL', directorJob(session), task];
   return parts.join('\n\n');
 }
 
@@ -51,8 +54,8 @@ export function repairPrompt(issues: string[]) {
   ].join('\n');
 }
 
-export function assetPrompts(spec: Pick<ReelSpec, 'assets'>) {
-  return spec.assets.map((asset, index) => ({ id: asset.id, scene: asset.prompt ?? '', prompt: manualImagePrompt(asset.prompt ?? asset.id, { reference: index > 0 }) }));
+export function assetPrompts(spec: Pick<ReelSpec, 'assets'>, theme?: string) {
+  return spec.assets.map((asset, index) => ({ id: asset.id, scene: asset.prompt ?? '', prompt: manualImagePrompt(asset.prompt ?? asset.id, { reference: index > 0, theme }) }));
 }
 
 /** Files for a ChatGPT Project's sources, so every reel gets the same rules and style. */
@@ -166,17 +169,17 @@ export type DirectorProgress = { message: string; completed: number; total: numb
 type Outline = { header: ReelSpec['header']; assets: Array<{ id: string; prompt: string }>; chapters?: { labels: string[] };
   beats: Array<{ scenes: [number, number]; kind: string; intent: string }> };
 
-const outlineSystem = [guideIntro, guideStructure, '## Scene kinds (summary)',
+const outlineSystem = (genre?: string) => [guideIntroFor(genre), guideStructure, '## Scene kinds (summary)',
   Object.entries(kindGuides).map(([kind, text]) => `- ${kind}: ${text.split('\n')[0].replace(/^### kind "[^"]+" — /, '')}`).join('\n'), guideImages,
   `## Your task now: the OUTLINE only
 Return JSON: { "header": {"series","topic","brand"}, "assets": [{"id":"story","prompt":"..."}], "chapters": {"labels":[...]} (optional),
-"beats": [ { "scenes": [first,last], "kind": "story|phone|cards|flow|record|window|cta", "intent": "1–3 sentences: what is on screen, which names/values, which words trigger the changes" } ] }
+"beats": [ { "scenes": [first,last], "kind": "story|phone|cards|flow|record|window|chart|compare|stat|timeline|diagram|cta", "intent": "1–3 sentences: what is on screen, which names/values, which words trigger the changes" } ] }
 Beats cover every narration scene once, in order, each beat 1–3 scenes (one idea per beat).
-First beat = story hook (kind story), last = cta, the one before = story payoff (kind story, same image, warm). Use flow for every mechanism, phone for what the user sees, cards for principles, record for metadata, window for "only part of the data".
+First beat = story hook (kind story), last = cta, the one before = story payoff (kind story, same image, warm). In between, use the genre's preferred scene kinds (best first: ${genreOf(genre).scenes.join(', ')}) and vary them: no two beats in a row of the same kind unless the idea continues.
 Write each intent concretely: the on-screen names, numbers and values from the script, and which spoken words trigger which change.`].join('\n\n');
 
-function beatSystem(kind: string) {
-  return [guideIntro, guideCues, kindGuides[kind] ?? '', guideVocabulary,
+function beatSystem(kind: string, genre?: string) {
+  return [guideIntroFor(genre), guideCues, kindGuides[kind] ?? '', guideVocabulary,
     'Values written like "≤26" in the reference are LENGTH LIMITS. Never output "≤…" — write real, short Roman-Hinglish/English text from the script.',
     `## Your task now: ONE beat
 Return JSON: { "scenes": [first,last], "shots": [ { "scene": { "kind": "${kind}", ... } } ] } — usually one shot. Every cue must use the numbered words of THIS beat's scenes only.`].join('\n\n');
@@ -191,7 +194,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
   let outlineError = '';
   for (let attempt = 0; attempt < 3 && !outline; attempt++) {
     try {
-      const candidate = parse(await ai.json(`${job}${outlineError ? `\n\nFix: ${outlineError}` : ''}`, outlineSystem, 4000)) as Outline;
+      const candidate = parse(await ai.json(`${job}${outlineError ? `\n\nFix: ${outlineError}` : ''}`, outlineSystem(session.genre), 4000)) as Outline;
       let next = 0;
       for (const beat of candidate.beats ?? []) {
         if (beat.scenes?.[0] !== next || beat.scenes[1] < beat.scenes[0] || !kindGuides[beat.kind]) throw new Error(`beat ${JSON.stringify(beat.scenes)} kind ${beat.kind}: beats must cover scenes 0..${segments.length - 1} in order with a known kind.`);
@@ -214,7 +217,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     const text = String(value ?? '').trim() || fallback;
     return text.length <= max ? text : (text.slice(0, max).lastIndexOf(' ') > max * 0.5 ? text.slice(0, text.slice(0, max).lastIndexOf(' ')) : text.slice(0, max));
   };
-  outline.header = { series: cut(outline.header?.series, 24, 'System design'), topic: cut(outline.header?.topic, 20, cut(session.topic, 20, 'Tech')), brand: 'Behind The Tech' };
+  outline.header = { series: cut(outline.header?.series, 24, genreOf(session.genre).series), topic: cut(outline.header?.topic, 20, cut(session.topic, 20, 'Tech')), brand: 'Behind The Tech' };
   outline.assets = outline.assets.slice(0, 2).map((asset, index) => ({
     id: String(asset.id ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || `story-${index + 1}`,
     prompt: cut(asset.prompt, 1200, `A real-life Indian scene that shows: ${session.storyboard.title}`).padEnd(20, '.'),
@@ -238,7 +241,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     let last: string[] = [];
     for (let attempt = 0; attempt < 4 && !accepted; attempt++) {
       try {
-        const raw = parse(await ai.json(context + feedback, beatSystem(item.kind), 6000));
+        const raw = parse(await ai.json(context + feedback, beatSystem(item.kind, session.genre), 6000));
         const result = validateBeat(autoFit(autoFixReferences({ ...raw, scenes: item.scenes }, assetIds)), assetIds, segments, item.scenes);
         if (result.beat && !result.issues.length) accepted = result.beat;
         else { last = result.issues; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${result.issues.slice(0, 12).join('\n- ')}`; }
@@ -246,7 +249,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     }
     if (!accepted) {
       issues.push(`Beat ${index} (scenes ${item.scenes.join('–')}) used a fallback: ${last.slice(0, 3).join(' | ')}`);
-      accepted = fallbackBeat(item.scenes, item.kind, assetIds[0], segments);
+      accepted = fallbackBeat(item.scenes, item.kind, assetIds[0], segments, session.genre);
     }
     beats.push(accepted);
   }
@@ -255,10 +258,10 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
 }
 
 /** A safe minimal beat when the model cannot produce a valid one; flagged so the user can revise it. */
-function fallbackBeat(scenes: [number, number], kind: string, image: string, segments: NarrationSegment[]): ReelBeat {
+function fallbackBeat(scenes: [number, number], kind: string, image: string, segments: NarrationSegment[], genre?: string): ReelBeat {
   const first = scenes[0];
   if (kind === 'story') return { scenes, shots: [{ scene: { kind: 'story', image, focus: { x: 0.5, y: 0.45 }, grade: first === 0 ? 'night' : 'warm' } }] };
-  if (kind === 'cta') return { scenes, shots: [{ scene: { kind: 'cta', line: 'Har app ke peeche ki engineering', followAt: `${scenes[1]}@${Math.max(0, segments[scenes[1]].words.length - 3)}` } }] };
+  if (kind === 'cta') return { scenes, shots: [{ scene: { kind: 'cta', kicker: genreOf(genre).ctaKicker, line: 'Aise hi aur samajhne ke liye', followAt: `${scenes[1]}@${Math.max(0, segments[scenes[1]].words.length - 3)}` } }] };
   return { scenes, shots: [{ scene: { kind: 'cards', title: { text: 'Samjho step by step' },
-    items: [{ title: 'Step 1', icon: 'server', tone: 'cyan', at: `${first}@0` }, { title: 'Step 2', icon: 'gear', tone: 'purple', at: `${first}@${Math.floor(segments[first].words.length / 2)}` }] } }] };
+    items: [{ title: 'Step 1', icon: 'circle-dot', tone: 'cyan', at: `${first}@0` }, { title: 'Step 2', icon: 'circle-dot', tone: 'purple', at: `${first}@${Math.floor(segments[first].words.length / 2)}` }] } }] };
 }

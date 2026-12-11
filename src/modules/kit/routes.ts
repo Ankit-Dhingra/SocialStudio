@@ -13,6 +13,8 @@ import {
 } from './session-kit.js';
 import type { ReelSpec } from './reel-spec.js';
 import { logoNames, resolveLogo, saveCustomLogo, saveLogoAlias } from './logos.js';
+import { defaultTheme, themeIds, themes, type ThemeId } from './themes.js';
+import { defaultGenre, genreIds, genres, type GenreId } from './genres.js';
 
 type Deps = { persist: (session: ScriptSession) => Promise<void>; work: (handler: RequestHandler) => RequestHandler };
 type AutoJob = { status: 'running' | 'done' | 'failed'; progress: DirectorProgress; error?: string };
@@ -34,7 +36,11 @@ function kitState(session: ScriptSession) {
     kit: kit ?? null,
     revision: kit ? kitRevision(kit, session) : null,
     missingAssets: kit ? missingAssets(kit) : [],
-    imagePrompts: kit ? assetPrompts(kit.spec) : [],
+    imagePrompts: kit ? assetPrompts(kit.spec, session.theme) : [],
+    theme: session.theme ?? defaultTheme,
+    themes: themeIds.map(id => ({ id, label: themes[id].label, description: themes[id].description })),
+    genre: session.genre ?? defaultGenre,
+    genres: genreIds.map(id => ({ id, label: genres[id].label, description: genres[id].description })),
     stillsCurrent: Boolean(kit?.stills?.length && kit.stillsRevision === kitRevision(kit, session)),
     warnings: kit ? (() => { try { return resolveForSession(session, kit.spec, kit.assets).warnings; } catch { return []; } })() : [],
     auto: autoJobs.get(session.id) ?? null,
@@ -168,6 +174,28 @@ export function kitRouter({ persist, work }: Deps) {
     busy.add(id);
     try { await generateKitAsset(current, req.params.assetId); } catch (error) { return res.status(502).json({ error: (error as Error).message }); }
     finally { busy.delete(id); }
+    await persist(current);
+    res.json({ ok: true, ...kitState(current) });
+  }));
+
+  // The look of the reel. Stills and the render pick it up; story images already made keep their style until regenerated.
+  router.put('/:sessionId/theme', json, work(async (req, res) => {
+    const current = session(req.params.sessionId);
+    if (!current) return res.status(404).json({ error: 'Session not found.' });
+    const theme = String(req.body?.theme ?? '');
+    if (!(themeIds as readonly string[]).includes(theme)) return res.status(400).json({ error: `Theme must be one of: ${themeIds.join(', ')}.` });
+    current.theme = theme as ThemeId;
+    await persist(current);
+    res.json({ ok: true, ...kitState(current) });
+  }));
+
+  // What the reel is about. The next visual plan (automatic or the copied director prompt) uses its scenes and vocabulary.
+  router.put('/:sessionId/genre', json, work(async (req, res) => {
+    const current = session(req.params.sessionId);
+    if (!current) return res.status(404).json({ error: 'Session not found.' });
+    const genre = String(req.body?.genre ?? '');
+    if (!(genreIds as readonly string[]).includes(genre)) return res.status(400).json({ error: `Genre must be one of: ${genreIds.join(', ')}.` });
+    current.genre = genre as GenreId;
     await persist(current);
     res.json({ ok: true, ...kitState(current) });
   }));

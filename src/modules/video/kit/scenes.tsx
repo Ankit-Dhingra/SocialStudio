@@ -1,11 +1,12 @@
 // Scene kit: data-driven scene components. Each takes a resolved scene (cue strings already turned into local frames).
 import React from 'react';
 import { logoKey, type KitLogo } from '../../kit/logo-key.js';
+import { lucideIcon } from '../../kit/icons.js';
 import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
 import { IPhoneMockup } from '../PremiumVisuals.js';
 import {
-  Avatar, BelowTitle, C, Chip, Cylinder, Gauge, Icon, Node, Packet, Route, SceneTitle, WhatsAppMark, clamp, contentShift, ease, mono, sans,
-  type Pt, type State, usePop,
+  Avatar, BelowTitle, C, Chip, Cylinder, Gauge, Icon, Node, Packet, Route, SceneTitle, T, WhatsAppMark, alpha, clamp, contentShift, display, ease,
+  dropGlow, glass, glow, line, mono, panel, radius, sans, shade, stroke, type Pt, type State, usePop,
 } from './primitives.js';
 
 type Tone = 'cyan' | 'purple' | 'green' | 'amber' | 'red' | 'white';
@@ -26,7 +27,12 @@ export function IconByName({ name, size = 48, color }: { name?: string; size?: n
     case 'wifi': return <Icon.wifi size={size} color={color} />;
     case 'wifi-off': return <Icon.wifi size={size} color={color} off />;
     case 'gear': return <Icon.gear size={size} color={color} />;
-    default: return <Icon.server size={size} color={color} />;
+    default: {
+      // Any other name is a Lucide icon ("piggy-bank", "trending-up", "atom"); unknown names fall back to a server.
+      const Lucide = lucideIcon(name);
+      return Lucide ? <Lucide size={size} color={color ?? C.ink} strokeWidth={T.stroke >= 3 ? 2.6 : 2.2} absoluteStrokeWidth={false} />
+        : <Icon.server size={size} color={color} />;
+    }
   }
 }
 
@@ -44,7 +50,7 @@ export function Logo({ name, size = 56 }: { name?: string; size?: number }) {
     const [r, g, b] = [0, 2, 4].map(i => parseInt(logo.hex.slice(i, i + 2), 16));
     const ink = 0.299 * r + 0.587 * g + 0.114 * b > 186 ? '#111827' : '#ffffff';
     return (
-      <svg width={size} height={size} viewBox="0 0 100 100" style={{ flexShrink: 0, borderRadius: size * 0.22, boxShadow: '0 6px 16px rgba(0,0,0,0.35)' }}>
+      <svg width={size} height={size} viewBox="0 0 100 100" style={{ flexShrink: 0, borderRadius: size * 0.22, boxShadow: `0 6px 16px ${shade(0.35)}` }}>
         <title>{logo.title}</title>
         <rect width="100" height="100" rx="22" fill={`#${logo.hex}`} />
         <g transform="translate(22 22) scale(2.333)"><path d={logo.path} fill={ink} /></g>
@@ -54,7 +60,7 @@ export function Logo({ name, size = 56 }: { name?: string; size?: number }) {
   if (logo?.type === 'image') {
     return (
       <div style={{ width: size, height: size, flexShrink: 0, borderRadius: size * 0.22, background: '#ffffff', display: 'grid', placeItems: 'center',
-        overflow: 'hidden', boxShadow: '0 6px 16px rgba(0,0,0,0.35)' }}>
+        overflow: 'hidden', boxShadow: `0 6px 16px ${shade(0.35)}` }}>
         <Img src={staticFile(logo.src)} style={{ width: '82%', height: '82%', objectFit: 'contain' }} />
       </div>
     );
@@ -88,8 +94,15 @@ export type StoryProps = {
     items: Array<{ text: string; icon: string; tone: Tone; at: number }>; note?: { text: string; at: number } };
 };
 
+// Text on a story image must read against the photo, so its fade follows the theme's story text, not the page colour.
+const veil = (a: number) => `rgba(${T.storyText.ink === '#FFFFFF' || T.storyText.ink === '#F8FAFC' ? '5,7,11' : '255,255,255'},${a})`;
+
 export function StoryScene({ scene, src, duration }: { scene: StoryProps; src: string; duration: number }) {
   const f = useCurrentFrame();
+  // Cartoon titles get a comic outline; the others a soft shadow in the contrasting colour.
+  const storyShadow = T.glow === 'hard'
+    ? `3px 3px 0 ${T.storyText.shadow}, -2px -2px 0 ${T.storyText.shadow}, 2px -2px 0 ${T.storyText.shadow}, -2px 2px 0 ${T.storyText.shadow}`
+    : `0 6px 24px ${T.storyText.shadow}`;
   const { focus } = scene;
   const fx = focus.x * 100;
   const fy = focus.y * 100;
@@ -126,15 +139,15 @@ export function StoryScene({ scene, src, duration }: { scene: StoryProps; src: s
         <Img src={staticFile(src)} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${scale})`,
           transformOrigin: `${fx}% ${fy}%`, filter }} />
       </AbsoluteFill>
-      <AbsoluteFill style={{ background: `radial-gradient(circle at ${fx}% ${fy}%, rgba(103,232,249,${flash}) 0%, transparent 45%)` }} />
+      <AbsoluteFill style={{ background: `radial-gradient(circle at ${fx}% ${fy}%, ${alpha(C.cyan, flash)} 0%, transparent 45%)` }} />
       <AbsoluteFill style={{ background: scene.takeaways
-        ? 'linear-gradient(180deg, rgba(5,7,11,0.85) 0%, rgba(5,7,11,0.55) 40%, rgba(5,7,11,0.25) 60%, rgba(5,7,11,0.9) 80%)'
-        : 'linear-gradient(180deg, rgba(5,7,11,0.78) 0%, rgba(5,7,11,0) 22%, rgba(5,7,11,0) 62%, rgba(5,7,11,0.9) 82%)' }} />
+        ? `linear-gradient(180deg, ${veil(0.85)} 0%, ${veil(0.55)} 40%, ${veil(0.25)} 60%, ${veil(0.9)} 80%)`
+        : `linear-gradient(180deg, ${veil(0.78)} 0%, ${veil(0)} 22%, ${veil(0)} 62%, ${veil(0.9)} 82%)` }} />
       {scene.grade === 'warm' && <AbsoluteFill style={{ background: 'radial-gradient(circle at 80% 10%, rgba(255,180,90,0.28), transparent 50%)' }} />}
 
       {scene.title && <div style={{ position: 'absolute', top: 262, left: 60, right: 140, opacity: titleShown,
-        transform: `translateY(${(1 - Math.min(1, titleShown)) * 30}px)`, fontFamily: sans, fontWeight: 900, fontSize: 82, lineHeight: 1,
-        color: C.ink, textShadow: '0 6px 24px rgba(0,0,0,0.7)', letterSpacing: -1 }}>
+        transform: `translateY(${(1 - Math.min(1, titleShown)) * 30}px)`, fontFamily: display, fontWeight: T.displayWeight, fontSize: 82, lineHeight: 1,
+        color: T.storyText.ink, textShadow: storyShadow, letterSpacing: T.sketch ? 0 : -1 }}>
         {scene.title.text}{scene.title.accent && <> · <span style={{ color: C.red }}>{scene.title.accent}</span></>}
       </div>}
 
@@ -142,13 +155,13 @@ export function StoryScene({ scene, src, duration }: { scene: StoryProps; src: s
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 64px)', gap: 12 }}>
           {scene.people.names.map((name, i) => {
             const s = spring({ frame: f - scene.people!.at - i * 1.2, fps: 30, durationInFrames: 10, config: { damping: 12 } });
-            return <div key={name + i} style={{ transform: `scale(${s})`, opacity: s, borderRadius: 32, border: '3px solid rgba(5,7,11,0.85)' }}>
+            return <div key={name + i} style={{ transform: `scale(${s})`, opacity: s, borderRadius: radius(32), border: `${stroke(3)}px solid ${glass(0.85)}` }}>
               <Avatar name={name} hue={hueOf(name)} size={64} /></div>;
           })}
         </div>
-        <div style={{ marginTop: 18, fontFamily: sans, fontWeight: 800, fontSize: 40, color: C.ink, textShadow: '0 4px 16px rgba(0,0,0,0.8)' }}>
+        <div style={{ marginTop: 18, fontFamily: sans, fontWeight: 800, fontSize: 40, color: T.storyText.ink, textShadow: storyShadow }}>
           {scene.people.label}
-          {scene.counter && <span style={{ marginLeft: 22, opacity: counterShown, padding: '8px 22px', borderRadius: 40, background: C.whatsapp,
+          {scene.counter && <span style={{ marginLeft: 22, opacity: counterShown, padding: '8px 22px', borderRadius: radius(40), background: C.whatsapp,
             color: '#05210f', fontSize: 38, fontWeight: 900, display: 'inline-block', transform: `scale(${0.8 + counterShown * 0.2})` }}>
             {Math.round(interpolate(f, [scene.counter.at, scene.counter.at + 30], [0, scene.counter.to], ease)).toLocaleString('en-IN')} {scene.counter.label}
           </span>}
@@ -156,10 +169,10 @@ export function StoryScene({ scene, src, duration }: { scene: StoryProps; src: s
       </div>}
 
       {chip && <div style={{ position: 'absolute', left: focus.x * 1080, top: focus.y * 1920 - 150, transform: 'translateX(-50%)', opacity: chipShown }}>
-        {ring > 0 && <div style={{ position: 'absolute', left: '50%', top: '50%', width: 120, height: 120, borderRadius: 60,
-          transform: `translate(-50%,-50%) scale(${1 + ring * 1.6})`, border: `3px solid ${chipColor}`, opacity: 1 - ring }} />}
-        <div style={{ position: 'relative', padding: '10px 22px', borderRadius: 30, background: 'rgba(5,7,11,0.86)',
-          border: `2px solid ${chipColor}`, fontFamily: sans, fontWeight: 800, fontSize: 30, color: chipColor, whiteSpace: 'nowrap' }}>{chip.text}</div>
+        {ring > 0 && <div style={{ position: 'absolute', left: '50%', top: '50%', width: 120, height: 120, borderRadius: radius(60),
+          transform: `translate(-50%,-50%) scale(${1 + ring * 1.6})`, border: `${stroke(3)}px solid ${chipColor}`, opacity: 1 - ring }} />}
+        <div style={{ position: 'relative', padding: '10px 22px', borderRadius: radius(30), background: glass(0.86),
+          border: `${stroke(2)}px solid ${chipColor}`, fontFamily: sans, fontWeight: 800, fontSize: 30, color: chipColor, whiteSpace: 'nowrap' }}>{chip.text}</div>
       </div>}
 
       {n && <div style={{ position: 'absolute', top: 262, left: 60, width: 820, opacity: crowdShown }}>
@@ -172,17 +185,17 @@ export function StoryScene({ scene, src, duration }: { scene: StoryProps; src: s
           return (
             <div key={i} style={{ position: 'absolute', top: depth * 128, left: depth * 10, right: depth * 10, zIndex: 10 - depth,
               opacity: (1 - depth * 0.25) * s, transform: `translateY(${(1 - s) * -60}px) scale(${1 - depth * 0.03})`, transformOrigin: 'top center',
-              padding: '20px 24px', borderRadius: 26, background: 'rgba(23,29,38,0.94)',
-              border: `2px solid ${warn && depth === 0 ? C.amber : 'rgba(255,255,255,0.12)'}`, boxShadow: '0 18px 40px rgba(0,0,0,0.45)',
+              padding: '20px 24px', borderRadius: radius(26), background: panel(0.94),
+              border: `${stroke(2)}px solid ${warn && depth === 0 ? C.amber : line(0.12)}`, boxShadow: `0 18px 40px ${shade(0.45)}`,
               display: 'flex', gap: 18, alignItems: 'center' }}>
               <div style={{ width: 60, height: 60, flexShrink: 0, display: 'grid', placeItems: 'center' }}>
-                {Logo({ name: item.logo ?? n.logo, size: 60 }) ?? <div style={{ width: 60, height: 60, borderRadius: 16, background: C.cyan }} />}
+                {Logo({ name: item.logo ?? n.logo, size: 60 }) ?? <div style={{ width: 60, height: 60, borderRadius: radius(16), background: C.cyan }} />}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: sans, fontSize: 24, color: C.secondary }}>
                   <span>{n.app}</span><span style={{ fontFamily: mono }}>{item.time}</span></div>
                 <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 32, color: C.ink }}>{item.who}</div>
-                <div style={{ fontFamily: sans, fontSize: 28, color: '#CBD5E1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.text}</div>
+                <div style={{ fontFamily: sans, fontSize: 28, color: C.body, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{item.text}</div>
               </div>
             </div>
           );
@@ -193,19 +206,19 @@ export function StoryScene({ scene, src, duration }: { scene: StoryProps; src: s
       </div>}
 
       {scene.question && <div style={{ position: 'absolute', top: 1150, left: 60, right: 140, opacity: questionShown,
-        transform: `scale(${0.85 + Math.min(1, questionShown) * 0.15})`, transformOrigin: 'left center', fontFamily: sans, fontWeight: 900,
-        fontSize: 64, lineHeight: 1.05, color: C.ink, textShadow: '0 6px 24px rgba(0,0,0,0.9)' }}>
+        transform: `scale(${0.85 + Math.min(1, questionShown) * 0.15})`, transformOrigin: 'left center', fontFamily: display, fontWeight: T.displayWeight,
+        fontSize: 64, lineHeight: 1.05, color: T.storyText.ink, textShadow: storyShadow }}>
         {scene.question.text} {scene.question.accent && <span style={{ color: C.amber }}>{scene.question.accent}</span>}
       </div>}
 
       {scene.card && <div style={{ position: 'absolute', top: 300, left: 100, right: 160, opacity: cardShown, transform: `translateY(${(1 - cardShown) * 40}px)` }}>
-        <div style={{ padding: '26px 30px', borderRadius: 28, background: 'rgba(17,24,39,0.95)', border: '2px solid rgba(255,255,255,0.14)',
-          boxShadow: '0 22px 50px rgba(0,0,0,0.5)' }}>
+        <div style={{ padding: '26px 30px', borderRadius: radius(28), background: panel(0.95), border: `${stroke(2)}px solid ${line(0.14)}`,
+          boxShadow: `0 22px 50px ${shade(0.5)}` }}>
           <div style={{ fontFamily: sans, fontSize: 28, color: C.secondary }}>{scene.card.who}</div>
           <div style={{ fontFamily: sans, fontWeight: 700, fontSize: 44, color: C.ink, margin: '6px 0 16px' }}>{scene.card.text}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-            <span style={{ fontFamily: mono, fontSize: 36, fontWeight: 700, padding: '6px 16px', borderRadius: 14, color: cardRing > 0.5 ? C.cyan : '#CBD5E1',
-              boxShadow: `0 0 0 ${cardRing * 4}px rgba(103,232,249,${cardRing}), 0 0 ${cardRing * 30}px rgba(103,232,249,${cardRing * 0.6})` }}>{scene.card.time}</span>
+            <span style={{ fontFamily: mono, fontSize: 36, fontWeight: 700, padding: '6px 16px', borderRadius: radius(14), color: cardRing > 0.5 ? C.cyan : C.body,
+              boxShadow: `0 0 0 ${cardRing * 4}px ${alpha(C.cyan, cardRing)}, 0 0 ${cardRing * 30}px ${alpha(C.cyan, cardRing * 0.6)}` }}>{scene.card.time}</span>
             {scene.card.altTime && <span style={{ fontFamily: sans, fontSize: 26, color: C.detail, textDecoration: cardRing > 0.5 ? 'line-through' : 'none', opacity: cardRing }}>{scene.card.altTime}</span>}
           </div>
         </div>
@@ -220,7 +233,8 @@ function Takeaways({ title, items, note }: NonNullable<StoryProps['takeaways']>)
   const noteShown = usePop(note?.at ?? 9e9, 12);
   return (
     <>
-      <SceneTitle at={title.at ?? 0} kicker={title.kicker} kickerColor={toneColor(title.tone, C.green)}>{title.text}</SceneTitle>
+      <SceneTitle at={title.at ?? 0} kicker={title.kicker} kickerColor={toneColor(title.tone, C.green)} color={T.storyText.ink}
+        shadow={T.glow === 'hard' ? `3px 3px 0 ${T.storyText.shadow}` : `0 4px 18px ${T.storyText.shadow}`}>{title.text}</SceneTitle>
       <BelowTitle shift={contentShift([title])}>
       <div style={{ position: 'absolute', left: 60, top: 520, width: 660, display: 'flex', flexDirection: 'column', gap: 18 }}>
         {items.map(item => <TakeawayRow key={item.text} {...item} />)}
@@ -234,8 +248,8 @@ function TakeawayRow({ text, icon, tone, at }: { text: string; icon: string; ton
   const on = usePop(at, 12);
   const color = toneColor(tone);
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '18px 22px', borderRadius: 22, background: 'rgba(17,24,39,0.9)',
-      border: `2px solid ${color}`, opacity: on, transform: `translateX(${(1 - on) * -40}px)`, boxShadow: `0 0 26px ${color}33`,
+    <div style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '18px 22px', borderRadius: radius(22), background: panel(0.9),
+      border: `${stroke(2)}px solid ${color}`, opacity: on, transform: `translateX(${(1 - on) * -40}px)`, boxShadow: glow(color, 26, '33'),
       fontFamily: sans, fontWeight: 800, fontSize: 32, color: C.ink }}>
       <IconByName name={icon} size={44} color={color} />{text}
     </div>
@@ -273,7 +287,7 @@ export function PhoneScene({ scene }: { scene: PhoneProps }) {
       <div style={{ transform: `translateX(${shake}px)` }}>
         <IPhoneMockup width={width} top={500} left={left}>
           <div style={{ position: 'absolute', inset: '9% 6% 6%', display: 'flex', flexDirection: 'column', gap: screen.type === 'steps' ? 18 : 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 10, borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 10, borderBottom: `${stroke(1)}px solid ${line(0.1)}` }}>
               {Logo({ name: scene.app.logo, size: 44 })}
               <span style={{ fontFamily: sans, fontWeight: 800, fontSize: 30, color: C.ink }}>{screen.type === 'chat' ? screen.title ?? scene.app.name : scene.app.name}</span>
             </div>
@@ -286,7 +300,7 @@ export function PhoneScene({ scene }: { scene: PhoneProps }) {
         const t = interpolate(f, [start, start + 22], [0, 1], clamp);
         if (t <= 0 || t >= 1) return null;
         return <div key={i} style={{ position: 'absolute', left: left + 40 + ((i * 53) % (width - 80)), top: 420 + t * 140, width: 16, height: 16,
-          borderRadius: 8, background: C.cyan, boxShadow: `0 0 14px ${C.cyan}`, opacity: 1 - t * 0.6 }} />;
+          borderRadius: radius(8), background: C.cyan, boxShadow: glow(C.cyan, 14), opacity: 1 - t * 0.6 }} />;
       })}
       {side && <div style={{ opacity: sideShown }}>
         {side.heading && <div style={{ position: 'absolute', left: 540, top: 560, fontFamily: mono, fontSize: 24, letterSpacing: 2, color: C.secondary }}>{side.heading}</div>}
@@ -317,9 +331,9 @@ function StepsScreen({ screen }: { screen: Extract<PhoneProps['screen'], { type:
         const on = interpolate(f, [step.at, step.at + 10], [0, 1], clamp);
         const color = toneColor(step.tone);
         return (
-          <div key={step.label} style={{ padding: '16px 18px', borderRadius: 18, background: C.elevated, opacity: 0.35 + on * 0.65,
-            border: `2px solid ${on > 0.5 ? color : 'rgba(255,255,255,0.1)'}`, display: 'flex', alignItems: 'center', gap: 14,
-            fontFamily: sans, fontWeight: 800, fontSize: 28, color: C.ink, boxShadow: on > 0.5 ? `0 0 24px ${color}55` : 'none' }}>
+          <div key={step.label} style={{ padding: '16px 18px', borderRadius: radius(18), background: C.elevated, opacity: 0.35 + on * 0.65,
+            border: `${stroke(2)}px solid ${on > 0.5 ? color : line(0.1)}`, display: 'flex', alignItems: 'center', gap: 14,
+            fontFamily: sans, fontWeight: 800, fontSize: 28, color: C.ink, boxShadow: on > 0.5 ? glow(color, 24, '55') : 'none' }}>
             {step.icon && <span style={{ fontSize: 30 }}>{step.icon}</span>}{step.label}
             <span style={{ marginLeft: 'auto', fontFamily: mono, fontSize: 24, color }}>{on > 0.5 ? step.tag ?? '' : ''}</span>
           </div>
@@ -363,7 +377,7 @@ function NoteChip({ note, top, left, width }: { note: { text: string; tone: Tone
   if (width) {
     return (
       <div style={{ position: 'absolute', left, top, width, opacity: shown }}>
-        <div style={{ padding: 18, borderRadius: 20, border: `2px solid ${color}`, background: 'rgba(5,7,11,0.9)', fontFamily: sans, fontWeight: 800, fontSize: 28, color }}>
+        <div style={{ padding: 18, borderRadius: radius(20), border: `${stroke(2)}px solid ${color}`, background: glass(0.9), fontFamily: sans, fontWeight: 800, fontSize: 28, color }}>
           {note.text}
           {note.sub && <div style={{ fontSize: 26, color: C.secondary, fontWeight: 700, marginTop: 8, textDecoration: note.strike ? 'line-through' : 'none' }}>{note.sub}</div>}
         </div>
@@ -395,8 +409,8 @@ function CardRow({ item, index, top, height }: { item: CardsProps['items'][numbe
   const lit = (f >= item.at && f < item.at + 40) || done > 0.5;
   return (
     <div style={{ position: 'absolute', left: 60, width: 880, top, height, opacity: appear, transform: `translateX(${(1 - appear) * -60}px)`,
-      borderRadius: 28, boxSizing: 'border-box', padding: '0 34px', background: `linear-gradient(160deg, ${C.elevated}, ${C.surface})`,
-      border: `2px solid ${lit ? color : 'rgba(255,255,255,0.12)'}`, boxShadow: done > 0.5 ? `0 0 34px ${color}44` : '0 20px 44px rgba(0,0,0,0.4)',
+      borderRadius: radius(28), boxSizing: 'border-box', padding: '0 34px', background: `linear-gradient(160deg, ${C.elevated}, ${C.surface})`,
+      border: `${stroke(2)}px solid ${lit ? color : line(0.12)}`, boxShadow: done > 0.5 ? glow(color, 34, '44') : `0 20px 44px ${shade(0.4)}`,
       display: 'flex', alignItems: 'center', gap: 28 }}>
       <div style={{ fontFamily: mono, fontWeight: 800, fontSize: 40, color }}>0{index + 1}</div>
       <IconByName name={item.icon} size={56} color={color} />
@@ -410,7 +424,12 @@ function CardRow({ item, index, top, height }: { item: CardsProps['items'][numbe
 }
 
 // ================================================================= FLOW
-type FlowNode = { id: string; kind: 'person' | 'service' | 'store' | 'device'; label: string; sub?: string; logo?: string; icon?: string; col: number; row: number; at?: number };
+type FlowNode = { id: string; kind: 'person' | 'service' | 'store' | 'device'; label: string; sub?: string; logo?: string; icon?: string; look?: string; col: number; row: number; at?: number };
+/** How full a store is: its live count against the highest count it reaches in this scene. */
+function fillOf(id: string, count: number | undefined, events: FlowEvent[]) {
+  const top = Math.max(0, ...events.filter(e => e.type === 'count' && e.node === id).map(e => (e as { to: number }).to));
+  return top > 0 && count !== undefined ? count / top : 0;
+}
 type FlowEvent =
   | { type: 'packet'; from: string; to: string; at: number; until?: number; label?: string; tone?: Tone; lock?: boolean; count?: number; every?: number; fail?: boolean; holdUntil?: number }
   | { type: 'state'; node: string; state: State; sub?: string; at: number }
@@ -435,7 +454,8 @@ function layout(scene: FlowProps): Map<string, Box> {
   return new Map(scene.nodes.map(node => {
     const x = inPhone ? 540 : cols[node.col];
     const y = rows[node.row];
-    const size = node.kind === 'store' ? { w: inPhone ? 300 : 260, h: inPhone ? 210 : 230 }
+    const drawn = node.kind === 'store' && node.look && node.look !== 'cylinder';
+    const size = node.kind === 'store' ? (drawn ? { w: inPhone ? 320 : 300, h: inPhone ? 240 : 270 } : { w: inPhone ? 300 : 260, h: inPhone ? 210 : 230 })
       : inPhone ? { w: 380, h: node.kind === 'service' ? 130 : 110 } : { w: 340, h: node.kind === 'service' ? 160 : 140 };
     return [node.id, { x, y, ...size }];
   }));
@@ -515,7 +535,7 @@ function TitleSwap({ title }: { title: Title & { at: number } }) {
 }
 function LinkLine({ points, at, broken, active, color }: { points: Pt[]; at: number; broken: boolean; active: boolean; color: string }) {
   const appear = usePop(at);
-  return <Route points={points} appear={appear} broken={broken} active={active} color={active ? color : 'rgba(255,255,255,0.22)'} />;
+  return <Route points={points} appear={appear} broken={broken} active={active} color={active ? color : line(0.22)} />;
 }
 function FlowNodeView({ node, box, state, count, events, inPhone }: {
   node: FlowNode; box: Box; state?: { state: State; sub?: string }; count?: number; events: FlowEvent[]; inPhone: boolean;
@@ -537,7 +557,8 @@ function FlowNodeView({ node, box, state, count, events, inPhone }: {
   return (
     <>
       {node.kind === 'store'
-        ? <Cylinder x={box.x} y={box.y} w={box.w} h={box.h} title={node.label} count={count?.toLocaleString('en-IN')} appear={appear} state={s} badge={badgeView} />
+        ? <StoreView look={node.look} x={box.x} y={box.y} w={box.w} h={box.h} title={node.label} count={count?.toLocaleString('en-IN')} appear={appear} state={s}
+            badge={badgeView} fill={fillOf(node.id, count, events)} />
         : <Node x={box.x} y={box.y} w={box.w} h={box.h} appear={appear} state={s} icon={visual} title={node.label} sub={state?.sub ?? node.sub} badge={badgeView} />}
       {node.kind === 'store' && node.logo && Logo({ name: node.logo, size: 1 }) && (
         <div style={{ position: 'absolute', left: box.x - 24, top: box.y - box.h / 2 - 30, opacity: appear }}>{Logo({ name: node.logo, size: 48 })}</div>
@@ -560,14 +581,89 @@ function Ledger({ list, top }: { list: NonNullable<FlowProps['lists']>[number]; 
           const color = toneColor(state.tone);
           const visible = f >= (row.at ?? list.at ?? 0);
           return (
-            <div key={row.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderRadius: 14,
-              background: 'rgba(255,255,255,0.05)', border: `2px solid ${color}55`, fontFamily: mono, fontSize: 26, fontWeight: 800, opacity: visible ? 1 : 0 }}>
+            <div key={row.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 18px', borderRadius: radius(14),
+              background: line(0.05), border: `${stroke(2)}px solid ${color}55`, fontFamily: mono, fontSize: 26, fontWeight: 800, opacity: visible ? 1 : 0 }}>
               <span style={{ color: C.ink }}>{row.id}</span><span style={{ color }}>{state.text}</span>
             </div>
           );
         })}
       </div>
     </div>
+  );
+}
+
+
+// ================================================================= STORE LOOKS
+// A flow "store" node: the database cylinder (tech) or a container that suits the genre, filled by the node's live count.
+const lookIcon: Record<string, string> = { piggy: 'piggy-bank', wallet: 'wallet', bank: 'landmark', vault: 'vault', book: 'book-open', globe: 'earth', box: 'package' };
+export function StoreView({ look, x, y, w, h, title, count, state, appear, badge, fill }: {
+  look?: string; x: number; y: number; w: number; h: number; title: string; count?: string; state: State; appear: number; badge?: React.ReactNode; fill: number;
+}) {
+  if (!look || look === 'cylinder') return <Cylinder x={x} y={y} w={w} h={h} title={title} count={count} appear={appear} state={state} badge={badge} />;
+  const lit = state !== 'idle' && state !== 'dim';
+  const color = lit ? toneColor(({ active: 'cyan', processing: 'purple', success: 'green', warning: 'amber', error: 'red' } as const)[state as 'active'] ?? 'cyan') : C.secondary;
+  const level = Math.max(0, Math.min(1, fill));
+  const label = count !== undefined ? 76 : 36;
+  const art = Math.max(90, h - label - 6);
+  const ink = T.glow === 'hard' || T.sketch ? C.ink : color;
+  return (
+    <div style={{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h, opacity: appear, transform: `scale(${0.9 + appear * 0.1})` }}>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: art, display: 'grid', placeItems: 'center',
+        filter: lit ? dropGlow(color, 16, '66') : 'none' }}>
+        {look === 'jar' ? <Jar size={art} level={level} ink={ink} />
+          : look === 'beaker' ? <Beaker size={art} level={level} ink={ink} liquid={lit ? color : C.cyan} />
+          : <div style={{ position: 'relative', width: art, height: art, borderRadius: radius(28), background: `linear-gradient(160deg, ${C.elevated}, ${C.surface})`,
+              border: `${stroke(2)}px solid ${lit ? color : line(0.18)}`, boxShadow: lit ? glow(color, 28, '44') : `0 14px 30px ${shade(0.35)}`, overflow: 'hidden',
+              display: 'grid', placeItems: 'center' }}>
+              <IconByName name={lookIcon[look] ?? 'package'} size={art * 0.58} color={lit ? color : C.ink} />
+              <div style={{ position: 'absolute', left: 0, bottom: 0, height: 10, width: `${level * 100}%`, background: lit ? color : C.cyan }} />
+            </div>}
+      </div>
+      <div style={{ position: 'absolute', left: -20, right: -20, bottom: 0, height: label, textAlign: 'center', fontFamily: sans }}>
+        <div style={{ fontWeight: 800, fontSize: 28, color: C.ink, lineHeight: 1.1 }}>{title}</div>
+        {count !== undefined && <div style={{ fontFamily: mono, fontWeight: 800, fontSize: 36, lineHeight: 1.1, color: lit ? color : C.cyan, marginTop: 2 }}>{count}</div>}
+      </div>
+      {badge && <div style={{ position: 'absolute', top: -26, right: -30 }}>{badge}</div>}
+    </div>
+  );
+}
+/** Glass jar that fills with coins from the bottom. */
+function Jar({ size, level, ink }: { size: number; level: number; ink: string }) {
+  const rows = 6;
+  const filled = level * rows;
+  return (
+    <svg width={size * 0.82} height={size} viewBox="0 0 82 100" style={{ overflow: 'visible' }}>
+      <defs><clipPath id="jar-body"><path d="M14 26 Q8 30 8 40 V88 Q8 96 18 96 H64 Q74 96 74 88 V40 Q74 30 68 26 Z" /></clipPath></defs>
+      <g clipPath="url(#jar-body)">
+        <rect x="0" y="0" width="82" height="100" fill={alpha(C.cyan, 0.08)} />
+        {Array.from({ length: rows }, (_, r) => {
+          const part = Math.max(0, Math.min(1, filled - r));
+          if (!part) return null;
+          return Array.from({ length: 5 }, (_, c) => (
+            <ellipse key={`${r}-${c}`} cx={14 + c * 13.5 + (r % 2) * 6} cy={92 - r * 10.5 + (1 - part) * 8} rx="8" ry="4.6"
+              fill={C.amber} stroke={T.glow === 'hard' || T.sketch ? C.ink : '#B45309'} strokeWidth="1.4" opacity={part} />
+          ));
+        })}
+      </g>
+      <path d="M14 26 Q8 30 8 40 V88 Q8 96 18 96 H64 Q74 96 74 88 V40 Q74 30 68 26 Z" fill="none" stroke={ink} strokeWidth="3" strokeLinejoin="round" />
+      <rect x="16" y="12" width="50" height="14" rx="4" fill={C.elevated} stroke={ink} strokeWidth="3" />
+      <path d="M22 38 V80" stroke={T.glow === 'neon' ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.7)'} strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  );
+}
+/** Lab flask that fills with liquid. */
+function Beaker({ size, level, ink, liquid }: { size: number; level: number; ink: string; liquid: string }) {
+  const top = 92 - level * 58;
+  return (
+    <svg width={size * 0.82} height={size} viewBox="0 0 82 100" style={{ overflow: 'visible' }}>
+      <defs><clipPath id="beaker-body"><path d="M30 8 V36 L8 86 Q6 96 16 96 H66 Q76 96 74 86 L52 36 V8 Z" /></clipPath></defs>
+      <g clipPath="url(#beaker-body)">
+        <rect x="0" y={top} width="82" height={100 - top} fill={alpha(liquid, 0.75)} />
+        {level > 0.05 && [20, 40, 58].map((cx, i) => <circle key={i} cx={cx} cy={top + 8 + i * 6} r={2.5 + i} fill="rgba(255,255,255,0.55)" />)}
+      </g>
+      <path d="M30 8 V36 L8 86 Q6 96 16 96 H66 Q76 96 74 86 L52 36 V8 Z" fill="none" stroke={ink} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M24 8 H58" stroke={ink} strokeWidth="3" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -589,9 +685,9 @@ export function RecordScene({ scene }: { scene: RecordProps }) {
     <AbsoluteFill>
       <KitTitle title={scene.title} />
       <BelowTitle shift={contentShift([scene.title])}>
-      <div style={{ position: 'absolute', left: 60, width: 880, top: 580, padding: 30, borderRadius: 30, boxSizing: 'border-box',
-        background: `linear-gradient(160deg, ${C.elevated}, ${C.surface})`, border: `2px solid ${anyLock ? C.green : 'rgba(255,255,255,0.14)'}`,
-        boxShadow: '0 24px 54px rgba(0,0,0,0.5)', opacity: usePop(0) }}>
+      <div style={{ position: 'absolute', left: 60, width: 880, top: 580, padding: 30, borderRadius: radius(30), boxSizing: 'border-box',
+        background: `linear-gradient(160deg, ${C.elevated}, ${C.surface})`, border: `${stroke(2)}px solid ${anyLock ? C.green : line(0.14)}`,
+        boxShadow: `0 24px 54px ${shade(0.5)}`, opacity: usePop(0) }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: 22 }}>
           <Avatar name={scene.header.who} hue={hueOf(scene.header.who)} size={72} />
           <div>
@@ -605,10 +701,10 @@ export function RecordScene({ scene }: { scene: RecordProps }) {
         </div>
       </div>
       {tl && <div style={{ position: 'absolute', left: 100, right: 180, top: 1120, height: 80, opacity: tlShown }}>
-        <div style={{ position: 'absolute', left: 0, right: 0, top: 18, height: 4, background: 'rgba(255,255,255,0.15)' }} />
-        <div style={{ position: 'absolute', left: 0, width: `${dot * 100}%`, top: 18, height: 4, background: C.amber, boxShadow: `0 0 12px ${C.amber}` }} />
-        <div style={{ position: 'absolute', left: -12, top: 8, width: 24, height: 24, borderRadius: 12, background: C.green }} />
-        <div style={{ position: 'absolute', right: -12, top: 8, width: 24, height: 24, borderRadius: 12, background: tlEnd > 0.5 ? C.amber : 'rgba(255,255,255,0.2)' }} />
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 18, height: 4, background: line(0.15) }} />
+        <div style={{ position: 'absolute', left: 0, width: `${dot * 100}%`, top: 18, height: 4, background: C.amber, boxShadow: glow(C.amber, 12) }} />
+        <div style={{ position: 'absolute', left: -12, top: 8, width: 24, height: 24, borderRadius: radius(12), background: C.green }} />
+        <div style={{ position: 'absolute', right: -12, top: 8, width: 24, height: 24, borderRadius: radius(12), background: tlEnd > 0.5 ? C.amber : line(0.2) }} />
         <div style={{ position: 'absolute', left: -20, top: 44, fontFamily: mono, fontSize: 24, color: C.green }}>{tl.from}</div>
         <div style={{ position: 'absolute', right: -20, top: 44, fontFamily: mono, fontSize: 24, color: C.amber, opacity: tlEnd }}>{tl.to}</div>
         {tl.note && <div style={{ position: 'absolute', left: '50%', top: 44, transform: 'translateX(-50%)', fontFamily: sans, fontWeight: 700, fontSize: 24, color: C.secondary, opacity: tlEnd }}>{tl.note}</div>}
@@ -626,8 +722,8 @@ function RecordField({ field }: { field: RecordProps['fields'][number] }) {
   const struck = field.strikeAt !== undefined && f >= field.strikeAt;
   const color = toneColor(field.tone);
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 22px', borderRadius: 18,
-      background: 'rgba(255,255,255,0.04)', border: `2px solid ${on > 0.5 ? color : 'rgba(255,255,255,0.08)'}`, boxShadow: on > 0.5 ? `0 0 26px ${color}44` : 'none' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 22px', borderRadius: radius(18),
+      background: line(0.04), border: `${stroke(2)}px solid ${on > 0.5 ? color : line(0.08)}`, boxShadow: on > 0.5 ? glow(color, 26, '44') : 'none' }}>
       <span style={{ fontFamily: mono, fontSize: 30, color: C.secondary }}>{field.key}</span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 12, fontFamily: mono, fontWeight: 800, fontSize: 32, color: on > 0.5 ? color : C.detail,
         textDecoration: struck ? 'line-through' : 'none' }}>
@@ -655,10 +751,10 @@ export function WindowScene({ scene }: { scene: WindowProps }) {
         <IPhoneMockup width={400} top={520} left={70}>
           <div style={{ position: 'absolute', inset: '9% 6% 6%', display: 'flex', flexDirection: 'column', gap: 12 }}>
             {Array.from({ length: scene.visible }, (_, i) => (
-              <div key={i} style={{ height: 70, borderRadius: 14, background: C.elevated, display: 'flex', alignItems: 'center', gap: 12, padding: '0 12px',
-                border: `2px solid ${win > 0.5 ? C.cyan + '88' : 'transparent'}` }}>
+              <div key={i} style={{ height: 70, borderRadius: radius(14), background: C.elevated, display: 'flex', alignItems: 'center', gap: 12, padding: '0 12px',
+                border: `${stroke(2)}px solid ${win > 0.5 ? C.cyan + '88' : 'transparent'}` }}>
                 <Avatar name={'RMBPANDKSV'[i]} hue={i * 40} size={44} />
-                <div style={{ flex: 1, height: 12, borderRadius: 6, background: 'rgba(255,255,255,0.18)' }} />
+                <div style={{ flex: 1, height: 12, borderRadius: radius(6), background: line(0.18) }} />
               </div>
             ))}
           </div>
@@ -669,11 +765,11 @@ export function WindowScene({ scene }: { scene: WindowProps }) {
           </div>
           {Array.from({ length: 34 }, (_, i) => {
             const inView = i >= first && i < first + scene.visible;
-            return <div key={i} style={{ height: 12, marginBottom: 7, borderRadius: 4, background: inView && win > 0.5 ? C.cyan : 'rgba(255,255,255,0.12)',
-              boxShadow: inView && win > 0.5 ? `0 0 10px ${C.cyan}` : 'none' }} />;
+            return <div key={i} style={{ height: 12, marginBottom: 7, borderRadius: radius(4), background: inView && win > 0.5 ? C.cyan : line(0.12),
+              boxShadow: inView && win > 0.5 ? glow(C.cyan, 10) : 'none' }} />;
           })}
-          <div style={{ position: 'absolute', left: -14, right: -14, top: 52 + first * 19 - 6, height: scene.visible * 19 + 4, borderRadius: 10,
-            border: `3px solid ${C.cyan}`, opacity: win }} />
+          <div style={{ position: 'absolute', left: -14, right: -14, top: 52 + first * 19 - 6, height: scene.visible * 19 + 4, borderRadius: radius(10),
+            border: `${stroke(3)}px solid ${C.cyan}`, opacity: win }} />
         </div>
         <div style={{ position: 'absolute', left: 560, top: 1060, opacity: win }}><Chip color={C.cyan} solid size={30}>{scene.label}</Chip></div>
         {scene.gauge && <Gauge x={560} y={1140} w={380} label={scene.gauge.label} value={f >= scene.gauge.at ? load : scene.gauge.from}
@@ -683,7 +779,7 @@ export function WindowScene({ scene }: { scene: WindowProps }) {
       {scene.teaser && f >= scene.teaser.at - 15 && <div style={{ position: 'absolute', left: 60, right: 140, top: 820, textAlign: 'center', opacity: teaser,
         transform: `scale(${0.85 + teaser * 0.15})` }}>
         {scene.teaser.emoji && <div style={{ fontSize: 120 }}>{scene.teaser.emoji}</div>}
-        <div style={{ fontFamily: sans, fontWeight: 900, fontSize: 60, color: C.ink }}>{scene.teaser.text}</div>
+        <div style={{ fontFamily: display, fontWeight: T.displayWeight, fontSize: 60, color: C.ink }}>{scene.teaser.text}</div>
       </div>}
     </AbsoluteFill>
   );
@@ -700,12 +796,12 @@ export function CtaScene({ scene, brand }: { scene: { kicker?: string; line: str
     <AbsoluteFill>
       <div style={{ position: 'absolute', top: 560, left: 60, right: 140, textAlign: 'center', opacity: logo, transform: `scale(${0.9 + logo * 0.1})` }}>
         {scene.kicker && <div style={{ fontFamily: mono, fontSize: 30, letterSpacing: 8, color: C.cyan }}>{scene.kicker}</div>}
-        <div style={{ fontFamily: sans, fontWeight: 900, fontSize: 96, color: C.ink, letterSpacing: -2, marginTop: 14 }}>{brand}</div>
+        <div style={{ fontFamily: display, fontWeight: T.displayWeight, fontSize: 96, color: C.ink, letterSpacing: T.sketch ? 0 : -2, marginTop: 14 }}>{brand}</div>
         <div style={{ fontFamily: sans, fontWeight: 700, fontSize: 38, color: C.secondary, marginTop: 20, opacity: line }}>{scene.line}</div>
       </div>
       <div style={{ position: 'absolute', top: 1000, left: 60, right: 140, display: 'flex', justifyContent: 'center', opacity: follow }}>
-        <div style={{ padding: '22px 60px', borderRadius: 50, background: C.cyan, color: C.canvas, fontFamily: sans, fontWeight: 900, fontSize: 48,
-          transform: `scale(${pulse})`, boxShadow: `0 0 50px ${C.cyan}88` }}>+ Follow</div>
+        <div style={{ padding: '22px 60px', borderRadius: radius(50), background: C.cyan, color: C.onAccent, fontFamily: display, fontWeight: T.displayWeight, fontSize: 48,
+          transform: `scale(${pulse})`, boxShadow: glow(C.cyan, 50, '88') }}>+ Follow</div>
       </div>
     </AbsoluteFill>
   );

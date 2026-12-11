@@ -135,3 +135,20 @@ test('logos: library matches, aliases and uploads (temporary library)', async ()
   assert.equal(staged.npci.type, 'image');
   assert.equal(staged.uber.type, 'glyph');
 });
+
+test('genre scenes: chart values must match labels, looks only on stores, Lucide names old and new', async () => {
+  const { isKnownIcon } = await import('../src/modules/kit/icons.js');
+  assert.ok(['piggy-bank', 'trending-up', 'alert-triangle', 'triangle-alert', 'db', 'gear'].every(isKnownIcon));
+  assert.equal(isKnownIcon('building-two-floors'), false);
+
+  const chart = (values: number[], marks: unknown[] = []) => ({ scenes: [0, 0], shots: [{ scene: { kind: 'chart', title: { text: 'Paisa ka safar' }, type: 'line',
+    labels: ['Saal 0', '10', '20'], series: [{ label: 'Paisa', tone: 'green', values }], at: '0@0', until: '0@4', marks } }] });
+  const ok = resolveReel(reel([chart([0, 11, 50], [{ index: 2, text: '₹50 lakh', at: '0@5' }]), ctaBeat]), segments);
+  assert.equal((ok.shots[0].scene as any).marks[0].at, 125);
+  assert.throws(() => resolveReel(reel([chart([0, 11], [{ index: 3, text: 'Kahan?', at: '0@5' }]), ctaBeat]), segments),
+    (error: KitCueError) => /2 values but 3 labels/.test(error.issues.join('\n')) && /past the last label/.test(error.issues.join('\n')));
+
+  const jar = flowBeat([{ type: 'count', node: 'server', from: 0, to: 5000, at: '0@2', until: '0@3' }],
+    [{ id: 'rahul', kind: 'person', label: 'Rahul', col: 0, row: 0, look: 'jar' }, { id: 'server', kind: 'store', label: 'Aapka paisa', col: 0, row: 1, look: 'jar' }]);
+  assert.throws(() => resolveReel(reel([jar, ctaBeat]), segments), (error: KitCueError) => /only "store" nodes have a look/.test(error.issues.join('\n')));
+});

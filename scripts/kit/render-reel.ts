@@ -3,6 +3,7 @@
 //   npx tsx scripts/kit/render-reel.ts --spec examples/kit/whatsapp-offline.reel.json --session <session.json> [--out output/kit/whatsapp]
 //     [--check]            validate the spec only (prints every problem, for the director to repair)
 //     [--stills=600,1200]  render inspection frames instead of the video
+//     [--theme=cartoon]     dark (default), light, cartoon or whiteboard
 import 'dotenv/config';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -50,7 +51,7 @@ const narration = session.timeline.segments.map((segment: any, index: number) =>
   start: segment.startFrame, duration: segment.durationInFrames,
 }));
 const logos = stageLogos(spec, path.join(serveUrl, 'public'));
-const inputProps = { reel, images, narration, logos };
+const inputProps = { reel, images, narration, logos, theme: arg('theme') };
 
 await fs.mkdir(out, { recursive: true });
 const browser = await openBrowser('chrome');
