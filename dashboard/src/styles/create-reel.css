@@ -238,7 +238,6 @@
 .ps-receipt dt { color: var(--text-muted); }
 .ps-receipt dd { margin: 0; color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; word-break: break-all; }
 .ps-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.ov-stat-action { margin-top: 2px; }
 .sidebar-credits { cursor: pointer; font: inherit; font-size: 12px; text-align: left; width: calc(100% - 24px); }
 .sidebar-credits:hover { border-color: var(--border-active); color: var(--text-primary); }
 .sidebar-credits-buy { margin-left: auto; font-weight: 600; color: var(--text-primary); }
@@ -246,3 +245,5 @@
 .ov-stat-static:hover { transform: none; background: var(--bg-card); border-color: var(--border); }
 .pf-credits-buy { margin-left: auto; align-self: center; }
 .cr-alert-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.ov-stat-head { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 18px; }
+.ov-stat-buy { height: 28px; padding: 0 12px; font-size: 12.5px; margin: -5px 0; }

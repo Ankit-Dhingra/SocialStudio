@@ -18,12 +18,15 @@ type SubscriptionDoc = { _id: unknown; userId: string; status: string; razorpayO
 
 const paise = (rupees: number) => Math.round(rupees * 100);
 
+/** The payment is not for this order or amount: final, retrying cannot fix it. */
+class PaymentMismatch extends Error {}
+
 /** Checks a payment belongs to this order and amount, captures it if it was only authorised, and adds the credits. */
 async function settle(subscription: SubscriptionDoc, paymentId: string): Promise<'paid' | RazorpayPayment['status']> {
   const amount = paise(subscription.plan.price);
   let payment = await fetchPayment(paymentId);
   if (payment.order_id !== subscription.razorpayOrderId || payment.amount !== amount || payment.currency !== 'INR') {
-    throw new Error(`Payment ${paymentId} does not match order ${subscription.razorpayOrderId}.`);
+    throw new PaymentMismatch(`Payment ${paymentId} does not match order ${subscription.razorpayOrderId}.`);
   }
   if (payment.status === 'authorized') {
     // A webhook may capture it at the same moment; read it again if our capture is refused.
@@ -64,6 +67,9 @@ export function paymentsRouter(auth: StudioAuth) {
       res.json({ ok: true });
     } catch (error) {
       console.error('[Payments] Webhook:', error instanceof Error ? error.message : error);
+      // A mismatch is final, so answer 2xx (Razorpay switches off webhooks that keep failing); anything else
+      // (Razorpay or MongoDB unreachable) gets a 500 so Razorpay retries later.
+      if (error instanceof PaymentMismatch) return res.json({ ok: false, ignored: 'payment does not match its order' });
       res.status(500).json({ error: 'Could not process the event.' });
     }
   });

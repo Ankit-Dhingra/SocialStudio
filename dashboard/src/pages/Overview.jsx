@@ -28,12 +28,12 @@ export function OverviewPage({ account, creditsText, draftsList, libraryReels, o
           <span className="ov-stat-sub">Reels in progress <ArrowRight size={12} /></span>
         </button>
         <div className="ov-stat ov-stat-static">
-          <span className="ov-stat-label"><Coins size={14} /> Credits</span>
+          <div className="ov-stat-head">
+            <span className="ov-stat-label"><Coins size={14} /> Credits</span>
+            <button type="button" className="cr-btn cr-btn-primary ov-stat-buy" onClick={() => openBuyCredits()}>Buy credits</button>
+          </div>
           <span className="ov-stat-value">{creditsText}</span>
           <span className="ov-stat-sub">1 credit makes 1 reel</span>
-          <button type="button" className="cr-btn cr-btn-primary ov-stat-action" onClick={() => openBuyCredits()}>
-            <Coins size={14} /> Buy credits
-          </button>
         </div>
       </div>
 
