@@ -1,0 +1,25 @@
+// API entry point: `npm run api` (development) or `npm start` (production).
+import './bootstrap/runtime-env.js';
+import { createApp } from './app.js';
+import { masterScriptService } from './modules/ai-script/master-script-service.js';
+import { studioAuthConfig } from './modules/accounts/auth.js';
+import { seedPlans } from './modules/accounts/plans.js';
+import { connectAccounts } from './modules/accounts/users.js';
+import { isStudioUserBusy } from './modules/pipeline/work-limit.js';
+import { startRenderWorker } from './modules/render/render-queue.js';
+import { initReelStorage, reelMedia } from './modules/storage/reel-store.js';
+
+const authConfig = studioAuthConfig(process.env);
+if (process.env.NODE_ENV === 'production' && !reelMedia) throw new Error('Hosted Studio requires private Cloudinary reel storage.');
+
+await connectAccounts(authConfig.mongodbUri);
+if (reelMedia) {
+  await initReelStorage();
+  setInterval(() => masterScriptService.pruneCachedSessions(isStudioUserBusy), 60_000).unref();
+}
+await seedPlans();
+// Render jobs run in this process unless RENDER_WORKER=off (then separate `npm run worker` processes render them).
+if (process.env.RENDER_WORKER !== 'off') startRenderWorker();
+
+const port = Number(process.env.PORT || process.env.API_PORT || 4000);
+createApp(authConfig).listen(port, () => console.log(`SocialStudio API running at http://localhost:${port}`));

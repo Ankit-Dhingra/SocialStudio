@@ -6,6 +6,7 @@ import { GroqProvider, GroqRateLimitError } from '../ai-script/groq-provider.js'
 import type { ScriptSession } from '../ai-script/master-script-service.js';
 import { fullGuide, guideCues, guideImages, guideIntroFor, guideStructure, guideVocabulary, kindGuides } from './guide.js';
 import { genreGuide, genreOf } from './genres.js';
+import { brandName } from '../ai-script/script-prompts.js';
 import { segmentsFromSession, validateBeat, type NarrationSegment } from './resolve.js';
 import { reelBeat, type ReelBeat, type ReelSpec } from './reel-spec.js';
 import { manualImagePrompt } from './style.js';
@@ -80,7 +81,7 @@ export function useSparePoses(spec: ReelSpec, segments: NarrationSegment[]) {
   return spec;
 }
 
-const exampleFile = new URL('../../../examples/kit/whatsapp-offline.reel.json', import.meta.url);
+const exampleFile = new URL('./examples/whatsapp-offline.reel.json', import.meta.url);
 export function exampleSpec(): string {
   const example = JSON.parse(fs.readFileSync(exampleFile, 'utf8'));
   for (const asset of example.assets) delete asset.file;
@@ -304,7 +305,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     const text = String(value ?? '').trim() || fallback;
     return text.length <= max ? text : (text.slice(0, max).lastIndexOf(' ') > max * 0.5 ? text.slice(0, text.slice(0, max).lastIndexOf(' ')) : text.slice(0, max));
   };
-  outline.header = { series: cut(outline.header?.series, 24, genreOf(session.genre).series), topic: cut(outline.header?.topic, 20, cut(session.topic, 20, 'Tech')), brand: 'Behind The Tech' };
+  outline.header = { series: cut(outline.header?.series, 24, genreOf(session.genre).series), topic: cut(outline.header?.topic, 20, cut(session.topic, 20, 'Tech')), brand: brandName(session.brand) };
   const safeId = (value: unknown) => String(value ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
   outline.assets = outline.assets.slice(0, 8).map((asset, index) => ({
     id: safeId(asset.id) || `story-${index + 1}`,

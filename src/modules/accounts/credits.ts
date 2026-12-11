@@ -1,0 +1,172 @@
+import mongoose, { Schema, type ClientSession } from 'mongoose';
+import { StudioUser } from './users.js';
+
+// Credits, in one sentence: users.credits is the balance, credit_ledger is the passbook, subscriptions are the purchases.
+// Every change to a balance runs in one MongoDB transaction with its ledger line, so the two always match.
+// Each ledger line has a unique key ("reel:<id>", "purchase:<subscription>", "trial:<user>"), so nothing happens twice.
+// Plans differ only in how many credits they give; credits never expire.
+
+export const creditCost = {
+  reel: 1,
+  /** A new story image after the first set. */
+  image: 0.25,
+  /** A new automatic visual plan after the first. */
+  plan: 0.25,
+  /** Every render after the first. */
+  render: 0.25,
+} as const;
+
+export const TRIAL_CREDITS = Number(process.env.TRIAL_CREDITS ?? 2);
+/** The admin (owner) account is charged like everyone else, from a one-time grant, so its use shows in the passbook. */
+export const ADMIN_CREDITS = Number(process.env.ADMIN_CREDITS ?? 50_000);
+
+export const creditReasons = ['trial', 'purchase', 'reel', 'image', 'plan', 'render', 'refund', 'admin'] as const;
+export type CreditReason = typeof creditReasons[number];
+
+const ledgerSchema = new Schema({
+  userId: { type: String, required: true, index: true, immutable: true },
+  /** +2 trial, +15 purchase, −1 reel, −0.25 extra, +1 refund. */
+  change: { type: Number, required: true, immutable: true },
+  reason: { type: String, required: true, immutable: true, enum: creditReasons },
+  key: { type: String, required: true, unique: true, immutable: true },
+  reelId: { type: String, default: null, immutable: true },
+  subscriptionId: { type: String, default: null, immutable: true },
+  /** The user's balance right after this line, like a bank passbook. */
+  balanceAfter: { type: Number, required: true, immutable: true },
+  note: { type: String, default: null, immutable: true },
+}, { timestamps: { createdAt: true, updatedAt: false }, versionKey: false, collection: 'credit_ledger' });
+ledgerSchema.index({ userId: 1, createdAt: -1 });
+
+export const CreditLedger = mongoose.model('CreditLedger', ledgerSchema);
+
+const subscriptionSchema = new Schema({
+  userId: { type: String, required: true, index: true, immutable: true },
+  /** The plan as it was when bought, so old receipts stay correct after a price change. */
+  plan: {
+    planId: { type: String, required: true },
+    name: { type: String, required: true },
+    price: { type: Number, required: true },
+    credits: { type: Number, required: true },
+  },
+  status: { type: String, required: true, enum: ['created', 'paid', 'failed'], default: 'created' },
+  razorpayOrderId: { type: String, default: null, index: { unique: true, sparse: true } },
+  razorpayPaymentId: { type: String, default: null },
+  creditsGiven: { type: Number, default: 0 },
+  paidAt: { type: Date, default: null },
+}, { timestamps: true, versionKey: false, collection: 'subscriptions' });
+
+export const Subscription = mongoose.model('Subscription', subscriptionSchema);
+
+export class NotEnoughCredits extends Error {
+  constructor(public needed: number, public balance: number) {
+    super(`This needs ${needed} credit${needed === 1 ? '' : 's'}; you have ${balance}. Buy more credits to continue.`);
+  }
+}
+
+const round = (value: number) => Math.round(value * 100) / 100;
+const isDuplicate = (error: unknown) => !!error && typeof error === 'object' && 'code' in error && (error as any).code === 11000;
+
+export async function creditBalance(userId: string): Promise<number> {
+  const user = await StudioUser.findById(userId, { credits: 1 }).lean();
+  return round(user?.credits ?? 0);
+}
+
+export async function creditHistory(userId: string, limit = 50) {
+  return CreditLedger.find({ userId }, { _id: 0, change: 1, reason: 1, reelId: 1, subscriptionId: 1, balanceAfter: 1, note: 1, createdAt: 1 })
+    .sort({ createdAt: -1 }).limit(limit).lean();
+}
+
+interface Movement {
+  userId: string;
+  change: number;
+  reason: CreditReason;
+  key: string;
+  reelId?: string;
+  subscriptionId?: string;
+  note?: string;
+}
+
+/**
+ * Changes a balance and writes its ledger line together. A use (negative change) only goes through when the balance covers it.
+ * Returns false when the key was already used (a retry, a double click, a repeated webhook): nothing changes then.
+ * `inside` runs extra writes in the same transaction (marking a purchase paid).
+ */
+export async function moveCredits(movement: Movement, inside?: (session: ClientSession) => Promise<void>): Promise<boolean> {
+  const change = round(movement.change);
+  const session = await mongoose.startSession();
+  try {
+    let applied = false;
+    await session.withTransaction(async () => {
+      applied = false;
+      if (await CreditLedger.exists({ key: movement.key }).session(session)) return;
+      const filter = change < 0 ? { _id: movement.userId, isActive: true, credits: { $gte: -change } } : { _id: movement.userId, isActive: true };
+      const user = await StudioUser.findOneAndUpdate(filter, { $inc: { credits: change } }, { session, returnDocument: 'after' });
+      if (!user) {
+        const current = await StudioUser.findById(movement.userId, { credits: 1 }).session(session).lean();
+        throw current ? new NotEnoughCredits(-change, round(current.credits ?? 0)) : new Error('Account not found.');
+      }
+      await CreditLedger.create([{
+        userId: movement.userId, change, reason: movement.reason, key: movement.key,
+        reelId: movement.reelId ?? null, subscriptionId: movement.subscriptionId ?? null,
+        balanceAfter: round(user.credits ?? 0), note: movement.note ?? null,
+      }], { session });
+      if (inside) await inside(session);
+      applied = true;
+    });
+    return applied;
+  } catch (error) {
+    if (isDuplicate(error)) return false;
+    throw error;
+  } finally {
+    await session.endSession();
+  }
+}
+
+/** Gives a new account its free trial credits, once. */
+export async function grantTrial(userId: string) {
+  if (TRIAL_CREDITS > 0) await moveCredits({ userId, change: TRIAL_CREDITS, reason: 'trial', key: `trial:${userId}`, note: 'Free trial' });
+}
+/** Once per admin account (unique key): the owner's working credits. */
+export async function grantAdminCredits(userId: string) {
+  if (ADMIN_CREDITS > 0) await moveCredits({ userId, change: ADMIN_CREDITS, reason: 'admin', key: `admin-grant:${userId}`, note: 'Owner account credits' });
+}
+
+/** Marks a purchase paid and adds its credits, once (call it only from the verified payment webhook). */
+export async function completePurchase(subscriptionId: string, razorpayPaymentId: string) {
+  const subscription = await Subscription.findById(subscriptionId).lean();
+  const plan = subscription?.plan;
+  if (!subscription || !plan) throw new Error('Purchase not found.');
+  return moveCredits({
+    userId: subscription.userId, change: plan.credits, reason: 'purchase', key: `purchase:${subscriptionId}`,
+    subscriptionId, note: `${plan.name} · ₹${plan.price}`,
+  }, async session => {
+    await Subscription.updateOne({ _id: subscriptionId }, {
+      $set: { status: 'paid', razorpayPaymentId, creditsGiven: plan.credits, paidAt: new Date() },
+    }, { session });
+  });
+}
+
+/** Puts back a charge after a failure on our side, once. */
+export async function refundCredits(userId: string, chargeKey: string, note: string) {
+  const charge = await CreditLedger.findOne({ key: chargeKey, userId }).lean();
+  if (!charge || charge.change >= 0) return false;
+  return moveCredits({ userId, change: -charge.change, reason: 'refund', key: `refund:${chargeKey}`, reelId: charge.reelId ?? undefined, note });
+}
+
+type Locals = { locals: Record<string, any> };
+
+/**
+ * Charges the signed-in account for one action and returns the charge key (for a refund on failure),
+ * or null when nothing was charged: admin accounts are free, and a key already charged is not charged again.
+ */
+export async function chargeAccount(res: Locals, cost: number, reason: CreditReason, key: string, reelId?: string) {
+  if (cost <= 0) return null;
+  const applied = await moveCredits({ userId: String(res.locals.studioUserId), change: -cost, reason, key, reelId });
+  return applied ? key : null;
+}
+
+export async function refundAccount(res: Locals, chargeKey: string | null, note: string) {
+  if (!chargeKey) return;
+  try { await refundCredits(String(res.locals.studioUserId), chargeKey, note); }
+  catch (error) { console.error(`[Credits] Refund failed for ${chargeKey}:`, error); }
+}

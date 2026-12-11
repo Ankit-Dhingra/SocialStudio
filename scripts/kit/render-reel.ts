@@ -1,6 +1,6 @@
 // Render a scene-kit reel spec on a saved session's narration.
 // Usage:
-//   npx tsx scripts/kit/render-reel.ts --spec examples/kit/whatsapp-offline.reel.json --session <session.json> [--out output/kit/whatsapp]
+//   npx tsx scripts/kit/render-reel.ts --spec src/modules/kit/examples/whatsapp-offline.reel.json --session <session.json> [--out output/kit/whatsapp]
 //     [--check]            validate the spec only (prints every problem, for the director to repair)
 //     [--stills=600,1200]  render inspection frames instead of the video
 //     [--theme=cartoon]     dark (default), light, cartoon or whiteboard

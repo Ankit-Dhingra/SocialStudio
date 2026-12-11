@@ -3,6 +3,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import dotenv from 'dotenv';
 import { Storyboard, StoryboardSchema, SceneTypeEnum } from '../contracts/storyboard.js';
+import { scriptPrompt, scriptRequest } from './script-prompts.js';
 import { convertCreatorScriptToStoryboard, decodePastedScript, isCreatorScript, parseCustomScriptToStoryboard } from './custom-script-parser.js';
 
 dotenv.config();
@@ -24,7 +25,7 @@ export interface ParsedScriptSections {
 }
 
 export interface RenderState {
-  status: 'idle' | 'rendering' | 'completed' | 'failed';
+  status: 'idle' | 'queued' | 'rendering' | 'completed' | 'failed';
   progress: number;
   error?: string;
   mediaUrl?: string;
@@ -62,6 +63,14 @@ export interface ScriptSession {
   theme?: import('../kit/themes.js').ThemeId;
   /** What the reel is about (Tech, Finance, Science, Facts, History): decides the director's scenes and vocabulary; default Tech. */
   genre?: import('../kit/genres.js').GenreId;
+  /** Channel name spoken in the CTA and shown in the reel header; default Behind The Tech. */
+  brand?: string;
+  /** Finished automatic plans and renders: the first of each is included in the reel's credit, later ones cost extra. */
+  usage?: { plans?: number; renders?: number };
+  /** The render job in the MongoDB queue while this reel waits or renders. */
+  renderJobId?: string;
+  /** Scenes whose text changed after the voice was made: they need a new voice. */
+  pendingVoice?: number[];
   /** Fields written by the retired visual pipeline. Kept loosely typed so older saved reels still load. */
   visualAssets?: any;
   automaticVisualDraft?: unknown;
@@ -81,8 +90,15 @@ if (!fs.existsSync(SESSIONS_DIR)) {
 // In-memory sessions store
 const sessions = new Map<string, ScriptSession>();
 
-function getMasterPromptTemplate(): string {
-  return fs.readFileSync(new URL('./master-script-prompt.txt', import.meta.url), 'utf8');
+/** Choices made before the script is written: they pick the script prompt and stay with the reel. */
+export interface ReelSetup {
+  genre?: import('../kit/genres.js').GenreId;
+  theme?: import('../kit/themes.js').ThemeId;
+  brand?: string;
+}
+
+function promptFor(session: Pick<ScriptSession, 'genre' | 'brand'>): string {
+  return scriptPrompt(session.genre, session.brand);
 }
 
 function saveSessionToDisk(session: ScriptSession, required = false): void {
@@ -106,7 +122,8 @@ function loadSessionFromDisk(id: string): ScriptSession | undefined {
     if (fs.existsSync(file)) {
       const data: ScriptSession = JSON.parse(fs.readFileSync(file, 'utf8'));
       const restoredNarration = restoreLegacyNarration(data);
-      const interruptedExport = data.renderState?.status === 'rendering' && data.job?.status !== 'running';
+      // A reel with a queued render job is resumed by a render worker; only an old in-process export is lost on restart.
+      const interruptedExport = data.renderState?.status === 'rendering' && data.job?.status !== 'running' && !data.renderJobId;
       if (interruptedExport) {
         data.renderState = { status: 'failed', progress: 0, error: 'The server restarted during export. Render again to use the saved script, audio and visual plan.' };
       }
@@ -632,6 +649,11 @@ export function buildStoryboardFromParsed(
   });
 }
 
+/** Only the setup fields that were given, so a reel's saved choices are not wiped by an empty value. */
+function withSetup(setup: ReelSetup): ReelSetup {
+  return Object.fromEntries(Object.entries(setup).filter(([, value]) => value)) as ReelSetup;
+}
+
 export class MasterScriptService {
   private geminiKey: string;
   private model: string;
@@ -717,9 +739,10 @@ export class MasterScriptService {
     throw new Error('All LLM providers (Gemini & Groq) failed or rate limits exceeded.');
   }
 
-  async startScriptSession(topic: string, angle?: string, existingSessionId?: string, userId?: string): Promise<ScriptSession> {
-    const systemPrompt = getMasterPromptTemplate();
-    const userPrompt = `TOPIC: ${topic.trim()}\nANGLE: ${angle ? angle.trim() : 'Focus on real-world production failure, edge cases and distributed architecture'}`;
+  async startScriptSession(topic: string, angle?: string, existingSessionId?: string, userId?: string, setup: ReelSetup = {}): Promise<ScriptSession> {
+    const systemPrompt = promptFor(setup);
+    const userPrompt = scriptRequest(topic, angle);
+    angle = angle?.trim() || undefined;
 
     console.log(`[MasterScript] Generating initial master script for Topic: "${topic}"...`);
     const responseText = await this.callLLM(userPrompt, systemPrompt);
@@ -728,7 +751,7 @@ export class MasterScriptService {
     const sevenKeyObj = tryParseSevenKeyJson(responseText);
     if (sevenKeyObj) {
       console.log(`[MasterScript] Successfully parsed 7-key JSON script: "${sevenKeyObj.title || topic}"`);
-      return this.createCustomSession(sevenKeyObj, topic, existingSessionId, angle, userId);
+      return this.createCustomSession(sevenKeyObj, topic, existingSessionId, angle, userId, setup);
     }
 
     const sections = parseSectionsFromMarkdown(responseText);
@@ -739,6 +762,7 @@ export class MasterScriptService {
     const session: ScriptSession = {
       ...(existingSession || {}),
       ...(userId && { userId }),
+      ...withSetup(setup),
       id,
       topic,
       angle,
@@ -764,69 +788,6 @@ export class MasterScriptService {
     };
     this.clearMedia(session);
     sessions.set(id, session);
-    saveSessionToDisk(session);
-    return session;
-  }
-
-  async chatRefine(sessionId: string, userInstruction: string): Promise<ScriptSession> {
-    const session = this.getSession(sessionId);
-    if (!session) {
-      throw new Error(`Session ${sessionId} not found. Please start a new script session.`);
-    }
-
-    if (session.sevenKeyScript) {
-      const systemPrompt =
-        getMasterPromptTemplate() +
-        `\n\nCRITICAL EDITING INSTRUCTION:
-The user is requesting a refinement, edit, or tweak to the current 7-key JSON script.
-Apply the user's specific feedback directly into the script.
-Maintain the exact seven fields in valid JSON format:
-{
-  "title": "...",
-  "hook": "...",
-  "problem": "...",
-  "solution": "...",
-  "tech_explained": "...",
-  "conclusion": "...",
-  "cta": "..."
-}
-Output ONLY the raw valid JSON object.`;
-
-      const prompt = `Current 7-Key Script JSON:\n${JSON.stringify(session.sevenKeyScript, null, 2)}\n\nUser Revision Request:\n${userInstruction}\n\nDeliver the updated complete 7-key JSON script:`;
-
-      console.log(`[MasterScript] Refining 7-key script for session ${sessionId}...`);
-      const responseText = await this.callLLM(prompt, systemPrompt);
-      const updatedObj = tryParseSevenKeyJson(responseText);
-      if (updatedObj) {
-        return this.createCustomSession(updatedObj, session.topic, sessionId, session.angle);
-      }
-    }
-
-    const systemPrompt =
-      getMasterPromptTemplate() +
-      `\n\nCRITICAL EDITING INSTRUCTION:
-The user is requesting a refinement, edit, or tweak to the current script.
-Maintain the exact 7-part format and technical rigor from the Master Prompt.
-Apply the user's specific feedback directly into the script.
-Always return the full updated 7 sections so the script remains complete and self-contained.`;
-
-    const chatContext = `Current Script:\n${session.currentMarkdown}\n\nUser Revision Request:\n${userInstruction}\n\nProvide the complete updated script reflecting these changes:`;
-
-    console.log(`[MasterScript] Refining session ${sessionId} with user instruction: "${userInstruction.slice(0, 50)}..."`);
-    const updatedResponse = await this.callLLM(chatContext, systemPrompt);
-
-    const sections = parseSectionsFromMarkdown(updatedResponse);
-    const storyboard = buildStoryboardFromParsed(session.topic, sections, updatedResponse, session.angle);
-    session.messages.push({ role: 'user', content: userInstruction, timestamp: Date.now() });
-    session.messages.push({ role: 'assistant', content: updatedResponse, timestamp: Date.now() });
-    session.currentMarkdown = updatedResponse;
-    session.sections = sections;
-    session.storyboard = storyboard;
-    this.clearMedia(session);
-    session.finalized = false;
-    session.updatedAt = Date.now();
-
-    sessions.set(sessionId, session);
     saveSessionToDisk(session);
     return session;
   }
@@ -870,6 +831,7 @@ Always return the full updated 7 sections so the script remains complete and sel
     existingSessionId?: string,
     angleOverride?: string,
     userId?: string,
+    setup: ReelSetup = {},
   ): Promise<ScriptSession> {
     const decoded = typeof customScript === 'string' ? decodePastedScript(customScript) : customScript;
     const structuredScript = decoded && typeof decoded === 'object' && !Array.isArray(decoded)
@@ -884,9 +846,10 @@ Always return the full updated 7 sections so the script remains complete and sel
     const session: ScriptSession = {
       ...(existing || {}),
       ...(userId && { userId }),
+      ...withSetup(setup),
       id,
       topic: scriptObj.title || storyboard.title || topicFallback,
-      angle: angleOverride || existing?.angle || 'Behind The Tech Tech Reel',
+      angle: angleOverride || existing?.angle,
       messages: existing?.messages || [
         { role: 'assistant', content: 'Script parsed and validated successfully.' }
       ],
@@ -913,6 +876,7 @@ Always return the full updated 7 sections so the script remains complete and sel
 
   private clearMedia(session: ScriptSession) {
     delete session.audioResult;
+    delete session.pendingVoice;
     delete session.voiceoverNeedsRefresh;
     delete session.timeline;
     delete session.stillPreviews;
@@ -947,6 +911,12 @@ Always return the full updated 7 sections so the script remains complete and sel
     }
     sessions.set(data.id, data);
     return data;
+  }
+
+  /** Drops the cached copy and reads the session again (a render worker in another process changed it). */
+  reloadSession(sessionId: string): ScriptSession | undefined {
+    sessions.delete(sessionId);
+    return this.getSession(sessionId);
   }
 
   getCachedSession(sessionId: string): ScriptSession | undefined {

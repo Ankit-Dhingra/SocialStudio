@@ -1,7 +1,7 @@
 // Tests for the scene-kit reel flow: cues, validation, auto-fixes, heading layout, pronunciations and paste cleaning.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cleanPastedText } from '../dashboard/src/paste-clean.js';
+import { cleanPastedText } from '../dashboard/src/lib/paste-clean.js';
 import { KitCueError, cueFrame, normalizeSpec, resolveReel, type NarrationSegment } from '../src/modules/kit/resolve.js';
 import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
 import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';

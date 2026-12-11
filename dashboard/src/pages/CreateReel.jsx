@@ -1,0 +1,593 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight, Check, Download, Pencil, Play, Pause, Plus, RefreshCw, Settings2, SlidersHorizontal, Sparkles, Wand2, X,
+} from 'lucide-react';
+import { pipelineFetch } from '../lib/pipeline-api.js';
+import { KitVisualStage } from '../components/KitVisualStage.jsx';
+import '../styles/create-reel.css';
+
+// Create reel, the simple flow: Script → Voice → Visuals → Render.
+// The user reads and edits Hinglish; the server keeps the Hindi-script text the voice reads.
+// Admin sees extra tools (manual ChatGPT visuals, the advanced studio); everyone else gets one button per step.
+
+const STEPS = [
+  { id: 'script', label: 'Script' },
+  { id: 'voice', label: 'Voice' },
+  { id: 'visuals', label: 'Visuals' },
+  { id: 'render', label: 'Render' },
+];
+const stepIndex = id => STEPS.findIndex(step => step.id === id);
+
+async function api(url, options = {}) {
+  const init = { ...options };
+  if (options.body && typeof options.body !== 'string') {
+    init.body = JSON.stringify(options.body);
+    init.headers = { 'Content-Type': 'application/json', ...options.headers };
+  }
+  const response = await pipelineFetch(url, init);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || `Request failed (HTTP ${response.status}).`);
+    error.code = data.code;
+    throw error;
+  }
+  return data;
+}
+
+function Stepper({ current, reached, onSelect }) {
+  return (
+    <ol className="cr-stepper">
+      {STEPS.map((step, index) => {
+        const state = index < stepIndex(current) ? 'done' : step.id === current ? 'active' : '';
+        const open = index <= stepIndex(reached);
+        return (
+          <li key={step.id} className={`cr-step ${state}`}>
+            <button type="button" disabled={!open} onClick={() => onSelect(step.id)}>
+              <span className="cr-step-dot">{state === 'done' ? <Check size={12} strokeWidth={3} /> : index + 1}</span>
+              <span>{step.label}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** The reel's genre, look and channel, with Change (this reel) and Save as my default. */
+function PreferenceBar({ setup, options, locked, onChange, onSaveDefault }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(setup);
+  const [saveDefault, setSaveDefault] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { if (!open) setDraft(setup); }, [setup, open]);
+  const genre = options?.genres.find(item => item.id === setup.genre);
+  const theme = options?.themes.find(item => item.id === setup.theme);
+
+  async function apply() {
+    if ((draft.brand || '').trim().length < 2) { setError('Add your channel name.'); return; }
+    setError('');
+    onChange({ ...draft, brand: draft.brand.trim() });
+    if (saveDefault) {
+      try { await onSaveDefault({ genre: draft.genre, theme: draft.theme, channelName: draft.brand.trim() }); }
+      catch (failure) { setError(failure.message); return; }
+    }
+    setOpen(false);
+  }
+
+  return (
+    <div className="cr-prefs">
+      <div className="cr-prefs-row">
+        <div className="cr-prefs-items">
+          <span><em>Genre</em>{genre?.label || setup.genre}</span>
+          <span><em>Look</em>{theme?.label || setup.theme}</span>
+          <span><em>Channel</em>{setup.brand || 'Not set'}</span>
+        </div>
+        {locked
+          ? <span className="cr-muted">Fixed for this reel</span>
+          : <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setOpen(value => !value)}>{open ? 'Close' : 'Change'}</button>}
+      </div>
+      {open && !locked && (
+        <div className="cr-prefs-edit">
+          <label className="cr-field">
+            <span>Genre</span>
+            <div className="cr-chips">
+              {options?.genres.map(item => (
+                <button key={item.id} type="button" className={`cr-chip ${draft.genre === item.id ? 'on' : ''}`}
+                  onClick={() => setDraft(value => ({ ...value, genre: item.id }))}>{item.label}</button>
+              ))}
+            </div>
+          </label>
+          <label className="cr-field">
+            <span>Look</span>
+            <div className="cr-chips">
+              {options?.themes.map(item => (
+                <button key={item.id} type="button" className={`cr-chip ${draft.theme === item.id ? 'on' : ''}`}
+                  onClick={() => setDraft(value => ({ ...value, theme: item.id }))}>
+                  <i style={{ background: `linear-gradient(135deg, ${item.preview.canvas} 55%, ${item.preview.accent} 55%)` }} />{item.label}
+                </button>
+              ))}
+            </div>
+          </label>
+          <label className="cr-field">
+            <span>Channel name</span>
+            <input className="cr-input" maxLength={24} value={draft.brand || ''} placeholder="e.g. Paisa Wise"
+              onChange={event => setDraft(value => ({ ...value, brand: event.target.value }))} />
+          </label>
+          <div className="cr-prefs-actions">
+            <label className="cr-check">
+              <input type="checkbox" checked={saveDefault} onChange={event => setSaveDefault(event.target.checked)} />
+              Save as my default
+            </label>
+            {error && <span className="cr-error-text">{error}</span>}
+            <button type="button" className="cr-btn cr-btn-primary" onClick={apply}>Apply</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EditableText({ label, text, multiline = true, busy, onSave, footer }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(text);
+  const [error, setError] = useState('');
+  useEffect(() => { if (!editing) setValue(text); }, [text, editing]);
+  async function save() {
+    setError('');
+    try { await onSave(value.trim()); setEditing(false); }
+    catch (failure) { setError(failure.message); }
+  }
+  return (
+    <div className={`cr-block ${editing ? 'editing' : ''}`}>
+      <div className="cr-block-head">
+        <span className="cr-block-label">{label}</span>
+        {!editing && <button type="button" className="cr-icon-btn" onClick={() => setEditing(true)} title="Edit" aria-label={`Edit ${label}`}><Pencil size={14} /></button>}
+      </div>
+      {editing ? (
+        <>
+          {multiline
+            ? <textarea className="cr-textarea" value={value} rows={Math.min(10, Math.max(3, Math.ceil(value.length / 90)))} onChange={event => setValue(event.target.value)} autoFocus />
+            : <input className="cr-input" value={value} onChange={event => setValue(event.target.value)} autoFocus />}
+          <div className="cr-block-actions">
+            {error && <span className="cr-error-text">{error}</span>}
+            <button type="button" className="cr-btn cr-btn-quiet" onClick={() => { setEditing(false); setError(''); }} disabled={busy}>Cancel</button>
+            <button type="button" className="cr-btn cr-btn-primary" onClick={save} disabled={busy || !value.trim()}>{busy ? 'Saving…' : 'Save'}</button>
+          </div>
+        </>
+      ) : <p className="cr-block-text">{text}</p>}
+      {footer}
+    </div>
+  );
+}
+
+function PlayButton({ src }) {
+  const audio = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => () => audio.current?.pause(), []);
+  if (!src) return <span className="cr-icon-btn disabled" aria-hidden="true"><Play size={14} /></span>;
+  function toggle() {
+    if (!audio.current) {
+      audio.current = new Audio(src);
+      audio.current.onended = () => setPlaying(false);
+    }
+    if (playing) { audio.current.pause(); setPlaying(false); }
+    else { audio.current.currentTime = 0; audio.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); }
+  }
+  return (
+    <button type="button" className="cr-icon-btn" onClick={toggle} title={playing ? 'Pause' : 'Play this scene'} aria-label={playing ? 'Pause' : 'Play this scene'}>
+      {playing ? <Pause size={14} /> : <Play size={14} />}
+    </button>
+  );
+}
+
+function Busy({ text }) {
+  return <div className="cr-busy"><RefreshCw size={15} className="cr-spin" /><span>{text}</span></div>;
+}
+
+export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSavePreferences, reelOptions, onCreditsChange, onOpenAdvanced, onDone }) {
+  const [view, setView] = useState(null);
+  const [step, setStep] = useState('script');
+  const [setup, setSetup] = useState({ genre: preferences.genre, theme: preferences.theme, brand: preferences.channelName || '' });
+  const [topic, setTopic] = useState('');
+  const [angle, setAngle] = useState('');
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [kit, setKit] = useState(null);
+  const [render, setRender] = useState(null);
+  const [manualVisuals, setManualVisuals] = useState(false);
+
+  const base = reelId ? `/api/pipeline/reel/${encodeURIComponent(reelId)}` : null;
+  const kitBase = reelId ? `/api/pipeline/kit/${encodeURIComponent(reelId)}` : null;
+
+  const loadView = useCallback(async () => {
+    if (!base) return null;
+    const data = await api(`${base}/view`);
+    setView(data);
+    return data;
+  }, [base]);
+
+  // Open a reel: show it at the step it reached.
+  useEffect(() => {
+    setError('');
+    setKit(null);
+    setRender(null);
+    if (!reelId) { setView(null); setStep('script'); return; }
+    loadView().then(data => { if (data) setStep(data.step); }).catch(failure => {
+      if (/not found/i.test(failure.message)) onReelChange(null); else setError(failure.message);
+    });
+  }, [reelId, loadView]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!reelId) setSetup({ genre: preferences.genre, theme: preferences.theme, brand: preferences.channelName || '' });
+  }, [preferences, reelId]);
+
+  const reached = view ? view.step : 'script';
+  const genre = reelOptions?.genres.find(item => item.id === (view?.genre || setup.genre));
+  const shownSetup = view ? { genre: view.genre, theme: view.theme, brand: view.brand || '' } : setup;
+
+  async function run(label, task) {
+    setBusy(label);
+    setError('');
+    try { return await task(); }
+    catch (failure) { setError(failure.message); return undefined; }
+    finally { setBusy(''); onCreditsChange?.(); }
+  }
+
+  // ---------- Script
+  async function generateScript() {
+    if (topic.trim().length < 3) { setError('Write a topic first.'); return; }
+    if ((setup.brand || '').trim().length < 2) { setError('Add your channel name: click Change above.'); return; }
+    const session = await run('script', () => api('/api/pipeline/script/start', {
+      method: 'POST', body: { topic: topic.trim(), angle: angle.trim(), genre: setup.genre, theme: setup.theme, brand: setup.brand.trim() },
+    }));
+    if (session?.id) onReelChange(session.id);
+  }
+  const saveBlock = key => text => run(`block:${key}`, async () => setView(await api(`${base}/script/${key}`, { method: 'PUT', body: { text } })));
+
+  // ---------- Voice
+  async function makeVoice(sceneIndices) {
+    await run(sceneIndices ? `voice:${sceneIndices.join(',')}` : 'voice', async () => {
+      if (!view?.finalized) await api('/api/pipeline/script/finalize', { method: 'POST', body: { sessionId: reelId } });
+      await api('/api/pipeline/audio/synthesize', { method: 'POST', body: { sessionId: reelId, ...(sceneIndices && { sceneIndices }) } });
+      await loadView();
+    });
+  }
+  async function goToVoice() {
+    setStep('voice');
+    if (!view?.voiced) await makeVoice();
+  }
+  const saveScene = index => text => run(`scene:${index}`, async () => setView(await api(`${base}/scenes/${index}`, { method: 'PUT', body: { text } })));
+  const pendingScenes = view?.voiced ? view.scenes.filter(scene => scene.needsVoice).map(scene => scene.index) : [];
+
+  // ---------- Visuals
+  const loadKit = useCallback(async () => {
+    if (!kitBase) return null;
+    const data = await api(kitBase);
+    setKit(data);
+    return data;
+  }, [kitBase]);
+  useEffect(() => { if (step === 'visuals' && reelId) loadKit().catch(failure => setError(failure.message)); }, [step, reelId, loadKit]);
+  useEffect(() => {
+    if (kit?.auto?.status !== 'running') return undefined;
+    const timer = setInterval(() => { loadKit().catch(() => {}); }, 2000);
+    return () => clearInterval(timer);
+  }, [kit?.auto?.status, loadKit]);
+  useEffect(() => { if (kit?.auto?.status === 'done' || kit?.auto?.status === 'failed') { loadView().catch(() => {}); onCreditsChange?.(); } }, [kit?.auto?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A re-voiced scene changes the timing: redraw the preview stills (free) instead of leaving the old ones.
+  const redrawn = useRef('');
+  useEffect(() => {
+    if (!kit?.kit || kit.stillsCurrent || kit.missingAssets?.length || kit.auto?.status === 'running' || kit.busy || busy) return;
+    if (redrawn.current === kit.revision) return;
+    redrawn.current = kit.revision;
+    run('stills', async () => { await api(`${kitBase}/stills`, { method: 'POST' }); await loadKit(); });
+  }, [kit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function generateScenes() {
+    await run('scenes', async () => {
+      await api(`${kitBase}/auto`, { method: 'POST' });
+      await loadKit();
+    });
+  }
+  async function retryImages() {
+    await run('images', async () => {
+      for (const assetId of kit?.missingAssets ?? []) await api(`${kitBase}/assets/${encodeURIComponent(assetId)}/generate`, { method: 'POST' });
+      await api(`${kitBase}/stills`, { method: 'POST' });
+      await loadKit();
+    });
+  }
+  async function changeLook(theme) {
+    await run('look', async () => {
+      await api(`${kitBase}/theme`, { method: 'PUT', body: { theme } });
+      if (kit?.kit && !kit.missingAssets?.length) await api(`${kitBase}/stills`, { method: 'POST' });
+      await Promise.all([loadKit(), loadView()]);
+    });
+  }
+
+  // ---------- Render
+  const loadRender = useCallback(async () => {
+    if (!reelId) return null;
+    const data = await api(`/api/pipeline/status/${encodeURIComponent(reelId)}`);
+    setRender({ state: data.renderState, queue: data.renderJob, mediaUrl: data.mediaUrl });
+    return data;
+  }, [reelId]);
+  useEffect(() => { if (step === 'render' && reelId) loadRender().catch(failure => setError(failure.message)); }, [step, reelId, loadRender]);
+  useEffect(() => {
+    const status = render?.state?.status;
+    if (status !== 'queued' && status !== 'rendering') return undefined;
+    const timer = setInterval(() => {
+      loadRender().then(data => {
+        const next = data?.renderState?.status;
+        if (next === 'completed' || next === 'failed') { loadView().catch(() => {}); onCreditsChange?.(); onDone?.(); }
+      }).catch(() => {});
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [render?.state?.status, loadRender]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function generateReel() {
+    const started = await run('render', () => api(`${kitBase}/render`, { method: 'POST' }));
+    if (started) { setStep('render'); await loadRender(); await loadView(); }
+  }
+
+  // ---------- Layout
+  const stills = kit?.stillsCurrent ? kit.kit?.stills ?? [] : [];
+  const autoRunning = kit?.auto?.status === 'running';
+  const renderStatus = render?.state?.status;
+
+  return (
+    <div className="cr">
+      <header className="cr-header">
+        <div>
+          <nav className="cr-crumbs" aria-label="Breadcrumb"><span>Studio</span><span aria-hidden="true">/</span><span className="current">Create reel</span></nav>
+          <h1>{view?.title || 'New reel'}</h1>
+        </div>
+        <div className="cr-header-actions">
+          {isAdmin && (
+            <button type="button" className="cr-btn cr-btn-quiet" onClick={() => onOpenAdvanced(reelId)} title="Paste scripts, manual prompts, pronunciation list and logos">
+              <Settings2 size={14} /><span>Advanced studio</span>
+            </button>
+          )}
+          <button type="button" className="cr-btn cr-btn-secondary" onClick={() => onReelChange(null)}>
+            <Plus size={14} /><span>New reel</span>
+          </button>
+        </div>
+      </header>
+
+      <PreferenceBar setup={shownSetup} options={reelOptions} locked={!!view} onChange={setSetup} onSaveDefault={onSavePreferences} />
+
+      <Stepper current={step} reached={reached} onSelect={setStep} />
+
+      {error && (
+        <div className="cr-alert" role="alert">
+          <span>{error}</span>
+          <button type="button" className="cr-icon-btn" onClick={() => setError('')} aria-label="Dismiss"><X size={14} /></button>
+        </div>
+      )}
+
+      {/* SCRIPT */}
+      {step === 'script' && !view && (
+        <section className="cr-card">
+          <h2>What is the reel about?</h2>
+          <p className="cr-sub">Write a topic. The angle is optional: leave it empty and the story is picked for you.</p>
+          <div className="cr-form">
+            <label className="cr-field">
+              <span>Topic</span>
+              <input className="cr-input" value={topic} onChange={event => setTopic(event.target.value)} maxLength={200}
+                placeholder={genre?.examples?.[0] ? `e.g. ${genre.examples[0]}` : 'e.g. How UPI works when the bank server is down'}
+                onKeyDown={event => event.key === 'Enter' && !busy && generateScript()} />
+            </label>
+            <label className="cr-field">
+              <span>Angle <em>optional</em></span>
+              <input className="cr-input" value={angle} onChange={event => setAngle(event.target.value)} maxLength={300}
+                placeholder="A situation or focus, e.g. late-night rain in Mumbai" />
+            </label>
+          </div>
+          {!!genre?.examples?.length && (
+            <div className="cr-examples">
+              <span>Try</span>
+              {genre.examples.map(example => <button key={example} type="button" className="cr-chip" onClick={() => setTopic(example)}>{example}</button>)}
+            </div>
+          )}
+          <div className="cr-actions">
+            <span className="cr-muted">Uses 1 credit</span>
+            {busy === 'script'
+              ? <Busy text="Writing your script…" />
+              : <button type="button" className="cr-btn cr-btn-primary" onClick={generateScript} disabled={!!busy || topic.trim().length < 3}><Wand2 size={14} /><span>Generate script</span></button>}
+          </div>
+        </section>
+      )}
+
+      {step === 'script' && view && (
+        <section className="cr-card">
+          <div className="cr-card-head">
+            <div>
+              <h2>Script</h2>
+              <p className="cr-sub">Read it through and edit any part. Changing the script after the voice is made means making the voice again.</p>
+            </div>
+          </div>
+          <EditableText label="Title" text={view.title} multiline={false} busy={busy === 'block:title'} onSave={saveBlock('title')} />
+          {view.script.map(block => (
+            <EditableText key={block.key} label={block.label} text={block.hinglish} busy={busy === `block:${block.key}`} onSave={saveBlock(block.key)} />
+          ))}
+          <div className="cr-actions">
+            <button type="button" className="cr-btn cr-btn-primary" onClick={goToVoice} disabled={!!busy}>
+              <span>{view.voiced ? 'Continue to voice' : 'Make the voice'}</span><ArrowRight size={14} />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* VOICE */}
+      {step === 'voice' && view && (
+        <section className="cr-card">
+          <div className="cr-card-head">
+            <div>
+              <h2>Voice</h2>
+              <p className="cr-sub">Play any scene. If a line or a word sounds wrong, edit the scene (spell the word the way it should sound) and make that scene again.</p>
+            </div>
+            {view.fullAudioUrl && view.voiced && <audio className="cr-audio" controls preload="none" src={view.fullAudioUrl} />}
+          </div>
+          {busy === 'voice' && <Busy text="Making the voice for every scene… this takes about a minute." />}
+          {!view.voiced && busy !== 'voice' && (
+            <div className="cr-empty">
+              <p>The voice is not made yet.</p>
+              <button type="button" className="cr-btn cr-btn-primary" onClick={() => makeVoice()} disabled={!!busy}><Sparkles size={14} /><span>Make the voice</span></button>
+            </div>
+          )}
+          {pendingScenes.length > 1 && (
+            <div className="cr-note">
+              <span>{pendingScenes.length} edited scenes need a new voice.</span>
+              <button type="button" className="cr-btn cr-btn-secondary" onClick={() => makeVoice(pendingScenes)} disabled={!!busy}><RefreshCw size={14} /><span>Make them again</span></button>
+            </div>
+          )}
+          <div className="cr-scenes">
+            {view.scenes.map(scene => (
+              <div key={scene.index} className="cr-scene">
+                <div className="cr-scene-side">
+                  <PlayButton src={scene.needsVoice ? null : scene.audioUrl} />
+                </div>
+                <EditableText label={`Scene ${scene.index + 1}${scene.durationSec && !scene.needsVoice ? ` · ${Math.round(scene.durationSec)}s` : ''}`}
+                  text={scene.hinglish} busy={busy === `scene:${scene.index}`} onSave={saveScene(scene.index)}
+                  footer={view.voiced && scene.needsVoice ? (
+                    <div className="cr-scene-redo">
+                      {busy === `voice:${scene.index}`
+                        ? <Busy text="Making this scene again…" />
+                        : <button type="button" className="cr-btn cr-btn-secondary" onClick={() => makeVoice([scene.index])} disabled={!!busy}><RefreshCw size={14} /><span>Make this scene again</span></button>}
+                    </div>
+                  ) : null} />
+              </div>
+            ))}
+          </div>
+          <div className="cr-actions">
+            <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setStep('script')}>Back to script</button>
+            <button type="button" className="cr-btn cr-btn-primary" onClick={() => setStep('visuals')} disabled={!!busy || !view.voiced || pendingScenes.length > 0}>
+              <span>Continue to visuals</span><ArrowRight size={14} />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* VISUALS */}
+      {step === 'visuals' && view && (
+        <section className="cr-card">
+          <div className="cr-card-head">
+            <div>
+              <h2>Visuals</h2>
+              <p className="cr-sub">The scenes are planned and drawn for your voice. Check the preview, then generate the reel.</p>
+            </div>
+            <div className="cr-head-tools">
+              {reelOptions && kit?.kit && (
+                <label className="cr-inline">
+                  <span>Look</span>
+                  <select className="cr-select" value={view.theme} disabled={!!busy || autoRunning} onChange={event => changeLook(event.target.value)}>
+                    {reelOptions.themes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+                  </select>
+                </label>
+              )}
+              {isAdmin && (
+                <button type="button" className={`cr-btn cr-btn-quiet ${manualVisuals ? 'on' : ''}`} onClick={() => setManualVisuals(value => !value)}>
+                  <SlidersHorizontal size={14} /><span>{manualVisuals ? 'Simple view' : 'Copy prompt / paste plan'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {isAdmin && manualVisuals ? (
+            <KitVisualStage sessionId={reelId} toApiUrl={path => path} onReadyChange={() => {}} onRender={generateReel}
+              onCreditsChange={() => { onCreditsChange?.(); loadKit().catch(() => {}); }} />
+          ) : (
+            <>
+              {!kit && <Busy text="Loading…" />}
+              {kit && !kit.kit && !autoRunning && busy !== 'scenes' && (
+                <div className="cr-empty">
+                  <p>Turn your script and voice into animated scenes.</p>
+                  <button type="button" className="cr-btn cr-btn-primary" onClick={generateScenes} disabled={!!busy}><Sparkles size={14} /><span>Generate scenes</span></button>
+                </div>
+              )}
+              {(autoRunning || busy === 'scenes') && <Busy text={kit?.auto?.progress?.message ? kit.auto.progress.message.replace(/\s*\((Groq|Gemini|Cloudflare)[^)]*\)/gi, '') : 'Planning your scenes…'} />}
+              {kit?.auto?.status === 'failed' && !autoRunning && (
+                <div className="cr-note error">
+                  <span>The scenes could not be made this time. Your credit was not used. Try again.</span>
+                  <button type="button" className="cr-btn cr-btn-secondary" onClick={generateScenes} disabled={!!busy}><RefreshCw size={14} /><span>Try again</span></button>
+                </div>
+              )}
+              {kit?.kit && !autoRunning && kit.missingAssets?.length > 0 && (
+                <div className="cr-note">
+                  <span>{kit.missingAssets.length} story picture{kit.missingAssets.length === 1 ? ' is' : 's are'} still missing.</span>
+                  {busy === 'images'
+                    ? <Busy text="Drawing the pictures…" />
+                    : <button type="button" className="cr-btn cr-btn-secondary" onClick={retryImages} disabled={!!busy}><RefreshCw size={14} /><span>Draw them</span></button>}
+                </div>
+              )}
+              {busy === 'look' && <Busy text="Updating the look…" />}
+              {busy === 'stills' && <Busy text="Drawing the preview…" />}
+              {stills.length > 0 && !autoRunning && (
+                <div className="cr-stills">
+                  {stills.map((still, index) => (
+                    <figure key={`${still.shot}-${still.url}`}>
+                      <img src={still.url} alt={`Shot ${index + 1}`} loading="lazy" />
+                      <figcaption>Shot {index + 1}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              )}
+              {kit?.kit && !autoRunning && (
+                <div className="cr-actions">
+                  <button type="button" className="cr-btn cr-btn-quiet" onClick={generateScenes} disabled={!!busy}>Plan the scenes again</button>
+                  <button type="button" className="cr-btn cr-btn-primary" onClick={generateReel} disabled={!!busy || !stills.length || kit.missingAssets?.length > 0}>
+                    <Sparkles size={14} /><span>Generate reel</span>
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {/* RENDER */}
+      {step === 'render' && view && (
+        <section className="cr-card">
+          <h2>Your reel</h2>
+          {(renderStatus === 'queued' || renderStatus === 'rendering') && (
+            <div className="cr-progress">
+              <div className="cr-progress-top">
+                <span>{renderStatus === 'queued'
+                  ? (render?.queue?.position > 1 ? `Waiting in line · ${render.queue.position - 1} reel${render.queue.position === 2 ? '' : 's'} ahead` : 'Starting…')
+                  : 'Rendering your reel'}</span>
+                <strong>{render?.state?.progress ?? 0}%</strong>
+              </div>
+              <div className="cr-progress-bar"><div style={{ width: `${render?.state?.progress ?? 0}%` }} /></div>
+              <p className="cr-muted">You can leave this page; the reel keeps rendering and appears in your Library.</p>
+            </div>
+          )}
+          {renderStatus === 'failed' && (
+            <div className="cr-note error">
+              <span>{render.state.error || 'The render failed.'} Your credit was put back.</span>
+              <button type="button" className="cr-btn cr-btn-secondary" onClick={generateReel} disabled={!!busy}><RefreshCw size={14} /><span>Try again</span></button>
+            </div>
+          )}
+          {renderStatus === 'completed' && render?.mediaUrl && (
+            <div className="cr-result">
+              <video src={render.mediaUrl} controls playsInline preload="metadata" />
+              <div className="cr-result-side">
+                <p className="cr-done"><Check size={16} /> Ready to post</p>
+                <a className="cr-btn cr-btn-primary" href={render.mediaUrl} download={`${(view.title || 'reel').replace(/[^\w-]+/g, '_')}.mp4`}>
+                  <Download size={14} /><span>Download MP4</span>
+                </a>
+                <button type="button" className="cr-btn cr-btn-secondary" onClick={() => onReelChange(null)}><Plus size={14} /><span>Create another reel</span></button>
+                <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setStep('visuals')}>Back to visuals</button>
+              </div>
+            </div>
+          )}
+          {!render && <Busy text="Loading…" />}
+          {render && (!renderStatus || renderStatus === 'idle') && (
+            <div className="cr-empty">
+              <p>This reel has not been rendered yet.</p>
+              <button type="button" className="cr-btn cr-btn-primary" onClick={() => setStep('visuals')}><span>Go to visuals</span><ArrowRight size={14} /></button>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

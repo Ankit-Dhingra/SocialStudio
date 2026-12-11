@@ -11,11 +11,7 @@ pnpm-debug.log*
 .env.*
 !.env.example
 
-# Local Database & Storage
-local_pgdata/
-dump.rdb
-*.rdb
-pg.log
+# Logs
 *.log
 
 # Dashboard Build
@@ -35,8 +31,6 @@ media/kit-public/
 media/pronunciations.json
 media/logos/
 !media/.gitkeep
-videos/**/build/
-videos/**/out/
 
 # Remotion Audio & Cache
 remotion/public/audio/*.mp3
@@ -49,10 +43,6 @@ remotion/public/previews/
 remotion/.cache/
 dist-remotion/
 
-# Reference Media Downloads (Keep transcripts & metadata)
-reference_reels/*.mp4
-reference_reels/*.mp3
-reference_reels/frames/
 
 # Binary Debug Symbols & System Artifacts
 *.pdb
@@ -64,9 +54,9 @@ Thumbs.db
 __pycache__/
 *.pyc
 output/
-reference_reels/extracted_visuals/
 
-# Local Backups & Staged Demo Media
+# Local samples, backups and staged demo media
+/samples/
 /backups/
 /media/demo/
 /redis_server/

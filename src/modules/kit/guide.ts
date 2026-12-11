@@ -30,9 +30,6 @@ The kit renders the look automatically (the reel's theme: colours, fonts, cards,
 
 ${genreGuide(genre)}`;
 }
-/** The Tech guide (the original channel format); kept for the ChatGPT source pack. */
-export const guideIntro = guideIntroFor('tech');
-
 export const guideCues = `## Cues (timing)
 Every "at" / "until" / "doneAt" / "highlightAt" / "zoomAt" / "shake" / "lockAt" / "strikeAt" / "endAt" / "lineAt" / "followAt" / "holdUntil" / "rainAt" field is a cue string.
 - "S@N": word N (0-based) of narration scene S. PREFER THIS FORM. Copy S and N from the numbered word list.

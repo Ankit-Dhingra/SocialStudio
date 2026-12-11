@@ -82,7 +82,7 @@ export async function generateKitAsset(session: ScriptSession, assetId: string) 
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
   if (!accountId || !token) throw new Error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN, or upload the image manually.');
-  // Klein takes a reference image, so every pose matches its character sheet (tested in samples/story-images).
+  // Klein takes a reference image, so every pose matches its character sheet (checked when the motion comic was built).
   const model = process.env.REEL_KIT_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-klein-9b';
   const kit = session.kitVisuals!;
   const sheet = asset.reference ? kit.assets[asset.reference] : undefined;

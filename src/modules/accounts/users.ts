@@ -6,6 +6,9 @@ const schema = new Schema({
   mobile: { type: String, default: null },
   firstName: { type: String, default: null },
   lastName: { type: String, default: null },
+  /** Credits left; changed only together with a credit_ledger line (see credits.ts). */
+  credits: { type: Number, default: 0, min: 0 },
+  role: { type: String, enum: ['user', 'admin'], default: 'user' },
   isActive: { type: Boolean, required: true },
 }, { timestamps: true, versionKey: false });
 

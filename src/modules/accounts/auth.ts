@@ -118,3 +118,6 @@ export function studioAuthentication(config: ReturnType<typeof studioAuthConfig>
     media: [verify, authenticate(false)],
   };
 }
+
+/** The middleware sets: `account` (sign-in + provision), `api` (signed-in API) and `media` (signed-in media files). */
+export type StudioAuth = ReturnType<typeof studioAuthentication>;

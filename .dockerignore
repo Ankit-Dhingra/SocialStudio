@@ -11,7 +11,8 @@ dashboard/node_modules
 dashboard/dist
 backups
 output
-generated_scripts
+samples
+references
 dist-remotion
 media/local-dashboard
 media/demo

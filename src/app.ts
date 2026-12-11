@@ -1,0 +1,71 @@
+// The Express app: middleware, routes and the built dashboard. Started by server.ts; no side effects on import.
+import fs from 'node:fs';
+import path from 'node:path';
+import cors from 'cors';
+import express from 'express';
+import mongoose from 'mongoose';
+import { accountRouter } from './modules/accounts/account.routes.js';
+import { studioAuthConfig, studioAuthentication } from './modules/accounts/auth.js';
+import { kitRouter } from './modules/kit/kit.routes.js';
+import { mountMediaRoutes } from './modules/pipeline/media.routes.js';
+import { reelRouter } from './modules/pipeline/reel.routes.js';
+import { scriptRouter } from './modules/pipeline/script.routes.js';
+import { persistPipelineSession, requireOwnSession } from './modules/pipeline/session-access.js';
+import { voiceRouter } from './modules/pipeline/voice.routes.js';
+import { studioWork } from './modules/pipeline/work-limit.js';
+import { reelMedia } from './modules/storage/reel-store.js';
+
+export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
+  const app = express();
+  const auth = studioAuthentication(authConfig);
+  const persist = (session: Parameters<typeof persistPipelineSession>[0]) => persistPipelineSession(session);
+
+  // JSON bodies, except kit routes that take uploads or raw text.
+  const jsonBody = express.json({ limit: '50kb' });
+  app.use((req, res, next) => /^\/api\/pipeline\/(manual-visual|kit)\//i.test(req.path) ? next() : jsonBody(req, res, next));
+  app.use(cors({ origin: authConfig.frontendOrigin }));
+
+  // Public
+  app.get('/api/auth-config', (_req, res) => res.json({ publishableKey: authConfig.publishableKey }));
+  app.get(['/health', '/ping'], (_req, res) => {
+    res.json({ status: 'ok', service: 'SocialStudio API', uptime: Math.floor(process.uptime()), timestamp: new Date().toISOString() });
+  });
+  app.get('/ready', async (_req, res) => {
+    try {
+      const db = mongoose.connection.db;
+      if (!db) return res.status(503).json({ ready: false });
+      await db.command({ ping: 1 });
+      return res.json({ ready: true, reelStorage: reelMedia ? 'cloudinary' : 'local' });
+    } catch {
+      return res.status(503).json({ ready: false });
+    }
+  });
+
+  // Account (plans are public; the rest needs sign-in)
+  app.use('/api', accountRouter(auth));
+
+  // Reel pipeline: signed in, and any reel named in the request must be the user's own.
+  app.use('/api/pipeline', ...auth.api, requireOwnSession);
+  app.use('/api/pipeline/kit', kitRouter({ persist, work: studioWork }));
+  app.use('/api/pipeline/reel', reelRouter({ persist, work: studioWork }));
+  app.use('/api/pipeline', scriptRouter(), voiceRouter());
+  mountMediaRoutes(app, auth);
+
+  // Built dashboard (single-page app)
+  const dashboardDist = path.resolve('dashboard/dist');
+  if (fs.existsSync(dashboardDist)) {
+    app.use(express.static(dashboardDist));
+    app.get('*', (req, res, next) => {
+      if (/^\/(api|media|audio|previews|output)(\/|$)/i.test(req.path)) return next();
+      res.sendFile(path.join(dashboardDist, 'index.html'));
+    });
+  }
+
+  app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (err.status >= 400 && err.status < 500) return res.sendStatus(err.status);
+    console.error('[API Error]:', err);
+    res.status(500).json({ error: 'Internal server error', message: err.message });
+  });
+
+  return app;
+}
