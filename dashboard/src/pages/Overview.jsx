@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowRight, Coins, Download, Edit3, FileText, Film, Play, PlusCircle } from 'lucide-react';
 
 // Home after sign-in: Library, Drafts and Credits boxes and the latest rendered reels.
-export function OverviewPage({ account, creditsText, draftsList, libraryReels, openSimpleReel, setActiveNav, setPreviewModalUrl }) {
+export function OverviewPage({ account, creditsText, draftsList, libraryReels, openSimpleReel, setActiveNav, setPreviewModalUrl, openBuyCredits }) {
   return (
     <div className="ov">
       <header className="ov-header">
@@ -27,11 +27,14 @@ export function OverviewPage({ account, creditsText, draftsList, libraryReels, o
           <span className="ov-stat-value">{draftsList.length}</span>
           <span className="ov-stat-sub">Reels in progress <ArrowRight size={12} /></span>
         </button>
-        <button type="button" className="ov-stat" onClick={() => setActiveNav('preferences')}>
+        <div className="ov-stat ov-stat-static">
           <span className="ov-stat-label"><Coins size={14} /> Credits</span>
           <span className="ov-stat-value">{creditsText}</span>
-          <span className="ov-stat-sub">1 credit makes 1 reel <ArrowRight size={12} /></span>
-        </button>
+          <span className="ov-stat-sub">1 credit makes 1 reel</span>
+          <button type="button" className="cr-btn cr-btn-primary ov-stat-action" onClick={() => openBuyCredits()}>
+            <Coins size={14} /> Buy credits
+          </button>
+        </div>
       </div>
 
       <section className="ov-section">

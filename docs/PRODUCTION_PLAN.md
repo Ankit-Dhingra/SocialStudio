@@ -73,7 +73,7 @@ The new scenes are shared: any genre can use chart, compare, stat, timeline and 
 ### Part C — Plans, payments and credits (about 1 week)
 
 - **Plan master** (MongoDB `plans`, done 12 Dec): name, price, MRP, credits, features, popular tag, active, sort order. One-time credit packs that never expire; plans differ only in credits. Landing pricing reads it; a small admin page to edit it is still to do.
-- **Purchase:** pick plan → server creates a `subscriptions` row (status created) and a Razorpay order → Razorpay checkout → **webhook** checks the signature, marks the order paid and adds credits once (repeat webhooks ignored). Credits come only from the webhook, never from the browser.
+- **Purchase:** pick plan → server creates a `subscriptions` row (status created) and a Razorpay order → Razorpay checkout → our server checks the checkout signature and confirms the payment with Razorpay (and the **webhook** does the same if the tab was closed), marks the order paid and adds credits once (repeats ignored). The browser never sets the price or the credits.
 - **Credits (done 12 Dec):** balance in `users.credits`; every change is one `credit_ledger` line (unique key, balance after) written in the same MongoDB transaction; `completePurchase` adds a pack's credits and marks the subscription paid in one transaction. History on the Preferences page.
 - **No refunds:** shown clearly before payment and on the required "Refund and Cancellation Policy" page.
 

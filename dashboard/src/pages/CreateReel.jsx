@@ -184,7 +184,7 @@ function Busy({ text }) {
   return <div className="cr-busy"><RefreshCw size={15} className="cr-spin" /><span>{text}</span></div>;
 }
 
-export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSavePreferences, reelOptions, onCreditsChange, onOpenAdvanced, onDone }) {
+export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSavePreferences, reelOptions, onCreditsChange, onBuyCredits, onOpenAdvanced, onDone }) {
   const [view, setView] = useState(null);
   const [step, setStep] = useState('script');
   const [setup, setSetup] = useState({ genre: preferences.genre, theme: preferences.theme, brand: preferences.channelName || '' });
@@ -359,8 +359,13 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
 
       {error && (
         <div className="cr-alert" role="alert">
-          <span>{error}</span>
-          <button type="button" className="cr-icon-btn" onClick={() => setError('')} aria-label="Dismiss"><X size={14} /></button>
+          <span>{/Buy more credits/.test(error) ? "You're out of credits. " + error.replace(' Buy more credits to continue.', '') : error}</span>
+          <span className="cr-alert-actions">
+            {/Buy more credits/.test(error) && onBuyCredits && (
+              <button type="button" className="cr-btn cr-btn-primary" onClick={onBuyCredits}>Buy credits</button>
+            )}
+            <button type="button" className="cr-icon-btn" onClick={() => setError('')} aria-label="Dismiss"><X size={14} /></button>
+          </span>
         </div>
       )}
 

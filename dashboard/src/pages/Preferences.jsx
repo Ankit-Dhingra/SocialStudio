@@ -11,7 +11,7 @@ const REASONS = {
 };
 
 // The user's defaults for every new reel: genre, look and channel name (saved in MongoDB user_preferences).
-export function Preferences({ preferences, reelOptions, onSave, credits }) {
+export function Preferences({ preferences, reelOptions, onSave, credits, onBuyCredits }) {
   const [history, setHistory] = useState(null);
   useEffect(() => {
     pipelineFetch('/api/account/credits').then(res => res.ok ? res.json() : null).then(data => setHistory(data?.history ?? [])).catch(() => setHistory([]));
@@ -81,7 +81,8 @@ export function Preferences({ preferences, reelOptions, onSave, credits }) {
         <div className="pf-section">
           <h3>Credits</h3>
           <p>1 credit makes a reel. Drawing a picture again, planning the scenes again or rendering again uses 0.25. Credits never expire.</p>
-          <div className="pf-credits"><strong>{formatCredits(credits)}</strong><span className="cr-muted">credits left</span></div>
+          <div className="pf-credits"><strong>{formatCredits(credits)}</strong><span className="cr-muted">credits left</span>
+            <button type="button" className="cr-btn cr-btn-primary pf-credits-buy" onClick={onBuyCredits}>Buy credits</button></div>
         </div>
         {history?.length > 0 && (
           <table className="pf-ledger">

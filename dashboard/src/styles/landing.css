@@ -290,6 +290,7 @@
 .auth-back:hover { color: #fafafa; background: rgba(255,255,255,.06); }
 .auth-mobile-logo { display: none; }
 .auth-card-wrap { width: 100%; max-width: 420px; animation: lp-chip-in .6s .1s both; }
+.auth-plan-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; color: #e4e4e7; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); text-align: center; }
 
 /* Clerk element hooks (appearance.elements → these class names) */
 .ss-clerk-root { width: 100%; }

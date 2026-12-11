@@ -53,6 +53,8 @@ const subscriptionSchema = new Schema({
   razorpayPaymentId: { type: String, default: null },
   creditsGiven: { type: Number, default: 0 },
   paidAt: { type: Date, default: null },
+  /** Why a purchase failed (checkout closed, card declined), for support. */
+  failureReason: { type: String, default: null },
 }, { timestamps: true, versionKey: false, collection: 'subscriptions' });
 
 export const Subscription = mongoose.model('Subscription', subscriptionSchema);

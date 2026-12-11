@@ -197,3 +197,52 @@
   .ov-header { flex-direction: column; align-items: flex-start; }
   .ov-stats { grid-template-columns: 1fr; }
 }
+
+/* Buy credits */
+.bc-balance { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--bg-card); }
+.bc-balance > div { display: flex; flex-direction: column; gap: 6px; }
+.bc-balance-label { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 550; color: var(--text-muted); }
+.bc-balance strong { font-size: 34px; font-weight: 650; letter-spacing: -0.03em; color: var(--text-primary); font-variant-numeric: tabular-nums; line-height: 1; }
+.bc-balance p { margin: 0; font-size: 13px; color: var(--text-muted); }
+.bc-alert-info { border-color: var(--border); background: var(--bg-muted); color: var(--text-secondary); }
+.bc-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.bc-plan { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 24px 22px 22px; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--bg-card); transition: border-color .15s, box-shadow .15s; }
+.bc-plan.is-popular { border-color: var(--border-active); }
+.bc-plan.is-selected { border-color: var(--accent-white); box-shadow: 0 0 0 1px var(--accent-white); }
+.bc-plan-badge { position: absolute; top: -10px; left: 22px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  background: var(--accent-white); color: var(--accent-black); }
+.bc-plan h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.bc-plan-price { display: flex; align-items: baseline; gap: 8px; }
+.bc-plan-price strong { font-size: 30px; font-weight: 650; letter-spacing: -0.03em; color: var(--text-primary); }
+.bc-plan-price s { font-size: 14px; color: var(--text-muted); }
+.bc-plan-price span { font-size: 12.5px; color: var(--text-muted); }
+.bc-plan-credits { margin: 0; font-size: 13px; color: var(--text-secondary); }
+.bc-plan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+.bc-plan li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+.bc-plan li svg { color: var(--text-muted); flex-shrink: 0; }
+.bc-plan-buy { width: 100%; height: 40px; margin-top: 4px; }
+.bc-footer { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.bc-footer p { margin: 0; font-size: 12.5px; color: var(--text-muted); display: flex; align-items: center; gap: 7px; }
+
+/* Payment success */
+.ps { max-width: 520px; margin: 48px auto; padding: 36px 32px; border-radius: 16px; border: 1px solid var(--border); background: var(--bg-card);
+  display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.ps-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--status-emerald-bg, rgba(16,185,129,.12)); color: var(--status-emerald-text, #34d399); border: 1px solid var(--status-emerald-border, rgba(16,185,129,.35)); }
+.ps h1 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; color: var(--text-primary); }
+.ps-added { margin: 0; font-size: 15px; color: var(--text-secondary); }
+.ps-added strong { color: var(--text-primary); }
+.ps-receipt { width: 100%; margin: 6px 0 2px; border-top: 1px solid var(--border-subtle); padding-top: 14px; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; text-align: left; font-size: 13px; }
+.ps-receipt dt { color: var(--text-muted); }
+.ps-receipt dd { margin: 0; color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; word-break: break-all; }
+.ps-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.ov-stat-action { margin-top: 2px; }
+.sidebar-credits { cursor: pointer; font: inherit; font-size: 12px; text-align: left; width: calc(100% - 24px); }
+.sidebar-credits:hover { border-color: var(--border-active); color: var(--text-primary); }
+.sidebar-credits-buy { margin-left: auto; font-weight: 600; color: var(--text-primary); }
+.ov-stat-static { cursor: default; }
+.ov-stat-static:hover { transform: none; background: var(--bg-card); border-color: var(--border); }
+.pf-credits-buy { margin-left: auto; align-self: center; }
+.cr-alert-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }

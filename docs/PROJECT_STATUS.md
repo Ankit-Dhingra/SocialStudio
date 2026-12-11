@@ -11,7 +11,7 @@ The reel engine is finished and makes reels you're happy to post. Of the product
 | 0. Reel engine | ✅ Done |
 | 1. Full automation with OpenAI | ⬜ Not started |
 | 2. Accounts, credits and limits | 🟡 Partly ready |
-| 3. Payments with Razorpay | ⬜ Not started |
+| 3. Payments with Razorpay | 🟡 Built and tested in test mode; live keys after KYC |
 | 4. Website and UI | 🟡 About 40% |
 | 5. Server, storage and deploy | ⬜ Not started |
 | 6. Safety, legal and monitoring | ⬜ Not started |
@@ -53,7 +53,7 @@ Build order is Part A → B → C (see [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#b
     - [ ] Check the new flow in the browser with a normal (non-admin) account and with the admin account
     - [ ] Pronunciation for normal users: today they fix a word by spelling it as it sounds in the scene; the saved pronunciation list is admin only
     - [ ] Trial watermark on reels made with free credits
-4. [ ] **Part C:** plan master, Razorpay order + webhook, credit ledger.
+4. [x] **Part C (test mode, 12 Dec):** plan master, Razorpay order, signature check, webhook, credit ledger, Buy credits and success pages.
 5. [ ] **You, early:** Razorpay sign-up and KYC, buy the domain.
 
 ---
@@ -98,15 +98,22 @@ ChatGPT projects used for manual mode: **Behind The Tech — Script (Kit)** and 
 - [ ] Free trial: 2 credits (done), watermark (to do)
 - [ ] Admin page
 
-## Phase 3 — Payments with Razorpay ⬜
+## Phase 3 — Payments with Razorpay 🟡
 
-- [ ] Paperwork: seller, PAN, bank account, GST if needed, KYC
-- [ ] Plans and extra-credit product in Razorpay
-- [ ] Checkout button
-- [ ] Webhook with signature check
-- [ ] Renewal, invoices
-- [ ] Billing page
-- [ ] Test mode: success, failure, cancel, renewal, refund
+Packs are one-time credit packs from the plan master (no renewals). Code: `src/modules/payments/`, `dashboard/src/pages/BuyCredits.jsx`, `PaymentSuccess.jsx`, `lib/checkout.js`.
+
+- [ ] Paperwork: seller, PAN, bank account, GST if needed, KYC; then swap in live keys
+- [x] Buy credits page (Studio / Buy credits): balance on top, packs from the plan master, Pay opens Razorpay checkout
+- [x] Server prices the order itself (`POST /api/payments/order`); `POST /verify` checks the checkout signature, fetches the payment from Razorpay, checks order and amount, captures if only authorised, then adds credits and marks the purchase paid in one transaction
+- [x] Webhook `POST /api/payments/webhook` with signature check (`RAZORPAY_WEBHOOK_SECRET`) for tabs closed mid-payment; credits are added once whichever path arrives first
+- [x] Checkout closed or failed → purchase marked failed with the reason; "No money was taken" message
+- [x] Success page: credits added, new balance, order and payment ids; Create a reel / Go to dashboard; back to the dashboard after 8 s
+- [x] Entry points: Overview credits card, sidebar credits chip and Buy credits item, Preferences, out-of-credits message on Create reel
+- [x] Landing: Buy <pack> → sign up / sign in → Buy credits opens with that pack selected (kept for an hour in localStorage)
+- [x] Test mode (12 Dec): success (Starter, Netbanking), cancel, repeat confirmation adds nothing, pack picked before sign-in
+- [ ] Webhook set up in the Razorpay dashboard (needs a public URL), and its secret in `.env`
+- [ ] GST invoices (Razorpay receipts for now); Terms, Privacy and Refund pages
+- [ ] Normal-user check of the whole flow; failure with a test card
 
 ## Phase 4 — Website and UI 🟡
 

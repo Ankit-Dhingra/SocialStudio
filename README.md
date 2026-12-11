@@ -21,12 +21,13 @@ src/                      API and render worker (Node, TypeScript, Express)
     tts/                  Voice providers (Sarvam, Edge, ElevenLabs), pronunciations
     video/                Remotion compositions and scenes
     storage/              Reel storage (local disk or private Cloudinary)
+    payments/             Razorpay: orders, payment check, webhook
     contracts/ qa/        Storyboard schema, media checks
 remotion/                 Remotion entry for the scene kit
 dashboard/                React + Vite web app
   src/main.jsx            Entry
   src/app/                Auth shell and the signed-in studio (sidebar, navigation, admin studio)
-  src/pages/              Landing, Overview, Create reel, Drafts, Library, Preferences
+  src/pages/              Landing, Overview, Create reel, Drafts, Library, Preferences, Buy credits, Payment success
   src/components/         Shared components (visual stage, logos, pronunciation)
   src/lib/                API client and helpers
   src/styles/             CSS
@@ -62,6 +63,6 @@ npm run dev:dashboard       # dashboard on http://127.0.0.1:5179
 
 ## Credits
 
-Every account starts with 2 free credits; the admin account gets a one-time 50,000 and is charged like everyone else. A reel costs 1 credit, taken when its script is written. Planning the scenes again, redrawing a picture or rendering again costs 0.25. Balances live on the user, every change is a line in `credit_ledger`, and purchases go in `subscriptions`, all written in MongoDB transactions.
+Every account starts with 2 free credits; the admin account gets a one-time 50,000 and is charged like everyone else. A reel costs 1 credit, taken when its script is written. Planning the scenes again, redrawing a picture or rendering again costs 0.25. Balances live on the user, every change is a line in `credit_ledger`, and purchases go in `subscriptions`, all written in MongoDB transactions. Credit packs are bought on the Buy credits page through Razorpay checkout.
 
 More detail: [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) and [docs/PRODUCTION_PLAN.md](docs/PRODUCTION_PLAN.md).

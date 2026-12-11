@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Captions, Clapperboard, Languages, Play, Sparkles, Volume2, VolumeX, Wand2, X, Zap, Building2, Image as ImageIcon, Download } from 'lucide-react';
 import '../styles/landing.css';
+import { rememberPendingPlan } from '../lib/pending-plan.js';
 
 const DEMOS = [
   { id: 'whatsapp', title: 'How WhatsApp delivers 1,000 messages after a week offline', topic: 'System design', tag: 'Tech' },
@@ -347,7 +348,10 @@ function Pricing() {
               <div className="lp-plan-price">{plan.mrp && <s>{plan.mrp}</s>}<strong>{plan.price}</strong><span>{plan.note}</span></div>
               <p className="lp-plan-reels">{plan.reels}</p>
               <ul>{plan.points.map(point => <li key={point}><Check size={14} />{point}</li>)}</ul>
-              <a href="/sign-up" className={`lp-btn ${plan.popular ? 'lp-btn-primary' : 'lp-btn-outline'} lp-btn-block`}>Start free trial</a>
+              {plan.id === 'trial'
+                ? <a href="/sign-up" className="lp-btn lp-btn-outline lp-btn-block">Start free trial</a>
+                // Paid pack: sign up (or in) first; the studio then opens Buy credits with this pack selected.
+                : <a href="/sign-up" onClick={() => rememberPendingPlan(plan.id)} className={`lp-btn ${plan.popular ? 'lp-btn-primary' : 'lp-btn-outline'} lp-btn-block`}>Buy {plan.name}</a>}
             </article>
           ))}
         </div>

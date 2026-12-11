@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import { accountRouter } from './modules/accounts/account.routes.js';
 import { studioAuthConfig, studioAuthentication } from './modules/accounts/auth.js';
 import { kitRouter } from './modules/kit/kit.routes.js';
+import { paymentsRouter } from './modules/payments/payments.routes.js';
 import { mountMediaRoutes } from './modules/pipeline/media.routes.js';
 import { reelRouter } from './modules/pipeline/reel.routes.js';
 import { scriptRouter } from './modules/pipeline/script.routes.js';
@@ -20,9 +21,9 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
   const auth = studioAuthentication(authConfig);
   const persist = (session: Parameters<typeof persistPipelineSession>[0]) => persistPipelineSession(session);
 
-  // JSON bodies, except kit routes that take uploads or raw text.
+  // JSON bodies, except kit routes that take uploads or raw text, and payments (the webhook needs the raw body).
   const jsonBody = express.json({ limit: '50kb' });
-  app.use((req, res, next) => /^\/api\/pipeline\/(manual-visual|kit)\//i.test(req.path) ? next() : jsonBody(req, res, next));
+  app.use((req, res, next) => /^\/api\/(pipeline\/(manual-visual|kit)|payments)\//i.test(req.path) ? next() : jsonBody(req, res, next));
   app.use(cors({ origin: authConfig.frontendOrigin }));
 
   // Public
@@ -43,6 +44,7 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
 
   // Account (plans are public; the rest needs sign-in)
   app.use('/api', accountRouter(auth));
+  app.use('/api/payments', paymentsRouter(auth));
 
   // Reel pipeline: signed in, and any reel named in the request must be the user's own.
   app.use('/api/pipeline', ...auth.api, requireOwnSession);

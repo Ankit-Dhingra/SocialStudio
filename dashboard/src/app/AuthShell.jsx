@@ -3,6 +3,7 @@ import { ClerkProvider, SignIn, SignUp, useAuth, useClerk, UserButton } from '@c
 import { ArrowLeft, Check, Zap } from 'lucide-react';
 import { pipelineFetch, registerPipelineTokenGetter } from '../lib/pipeline-api.js';
 import { Landing, Logo, PhoneVideo } from '../pages/Landing.jsx';
+import { peekPendingPlan } from '../lib/pending-plan.js';
 
 const appearance = {
   variables: {
@@ -63,6 +64,7 @@ function AuthPage({ mode }) {
         <a href="/" className="auth-back"><ArrowLeft size={15} /> Back to home</a>
         <div className="auth-card-wrap">
           <div className="auth-mobile-logo"><Logo /></div>
+          {peekPendingPlan() && <p className="auth-plan-note">{mode === 'sign-up' ? 'Create your account' : 'Sign in'} to finish buying your credit pack. Payment comes next.</p>}
           {mode === 'sign-up'
             ? <SignUp routing="hash" signInUrl="/sign-in" forceRedirectUrl="/" signInForceRedirectUrl="/" />
             : <SignIn routing="hash" signUpUrl="/sign-up" forceRedirectUrl="/" signUpForceRedirectUrl="/" />}
