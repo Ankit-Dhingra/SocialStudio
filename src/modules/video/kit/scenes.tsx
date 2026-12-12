@@ -4,9 +4,13 @@ import { logoKey, type KitLogo } from '../../kit/logo-key.js';
 import { lucideIcon } from '../../kit/icons.js';
 import { StoryFx, type StoryEffect } from './story-fx.js';
 import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
-import { IPhoneMockup } from '../PremiumVisuals.js';
+import { IPhoneMockup, type PhoneLook } from '../PremiumVisuals.js';
+
+/** In the light looks the phone is a silver handset with a screen in the look's own paper colour, so app names stay readable. */
+const phoneLook = (): PhoneLook | undefined => T.id === 'dark' ? undefined
+  : { screen: C.canvas, ink: C.ink, body: 'linear-gradient(118deg,#c9cdd3 0%,#f4f5f7 6%,#e3e6ea 40%,#d2d6dc 80%,#eef0f2 100%)', edge: C.border };
 import {
-  Avatar, BelowTitle, C, Chip, Cylinder, Gauge, Icon, Node, Packet, Route, SceneTitle, T, WhatsAppMark, alpha, clamp, contentShift, display, ease,
+  Avatar, BelowTitle, C, Chip, fitOffset, Cylinder, Gauge, Icon, Node, Packet, Route, SceneTitle, T, WhatsAppMark, alpha, clamp, contentShift, display, ease,
   dropGlow, glass, glow, line, mono, panel, radius, sans, shade, stroke, type Pt, type State, usePop,
 } from './primitives.js';
 
@@ -322,7 +326,7 @@ export function PhoneScene({ scene }: { scene: PhoneProps }) {
       <KitTitle title={scene.title} />
       <BelowTitle shift={contentShift([scene.title])}>
       <div style={{ transform: `translateX(${shake}px)` }}>
-        <IPhoneMockup width={width} top={500} left={left}>
+        <IPhoneMockup look={phoneLook()} width={width} top={500} left={left}>
           <div style={{ position: 'absolute', inset: '9% 6% 6%', display: 'flex', flexDirection: 'column', gap: screen.type === 'steps' ? 18 : 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 10, borderBottom: `${stroke(1)}px solid ${line(0.1)}` }}>
               {Logo({ name: scene.app.logo, size: 44 })}
@@ -371,7 +375,10 @@ function StepsScreen({ screen }: { screen: Extract<PhoneProps['screen'], { type:
           <div key={step.label} style={{ padding: '16px 18px', borderRadius: radius(18), background: C.elevated, opacity: 0.35 + on * 0.65,
             border: `${stroke(2)}px solid ${on > 0.5 ? color : line(0.1)}`, display: 'flex', alignItems: 'center', gap: 14,
             fontFamily: sans, fontWeight: 800, fontSize: 28, color: C.ink, boxShadow: on > 0.5 ? glow(color, 24, '55') : 'none' }}>
-            {step.icon && <span style={{ fontSize: 30 }}>{step.icon}</span>}{step.label}
+            {/* An emoji is drawn as text; anything else is an icon name ("user", "bank"). */}
+            {step.icon && (/^[\x20-\x7e]+$/.test(step.icon)
+              ? <IconByName name={step.icon} size={30} color={color} />
+              : <span style={{ fontSize: 30 }}>{step.icon}</span>)}{step.label}
             <span style={{ marginLeft: 'auto', fontFamily: mono, fontSize: 24, color }}>{on > 0.5 ? step.tag ?? '' : ''}</span>
           </div>
         );
@@ -429,10 +436,11 @@ export type CardsProps = { title: Title; items: Array<{ title: string; icon: str
 export function CardsScene({ scene }: { scene: CardsProps }) {
   const gap = scene.items.length > 3 ? 190 : 230;
   const height = scene.items.length > 3 ? 160 : 190;
+  const shift = contentShift([scene.title]);
   return (
     <AbsoluteFill>
       <KitTitle title={scene.title} />
-      <BelowTitle shift={contentShift([scene.title])}>
+      <BelowTitle shift={shift + fitOffset((scene.items.length - 1) * gap + height, 520, shift)}>
         {scene.items.map((item, i) => <CardRow key={item.title} item={item} index={i} top={520 + i * gap} height={height} />)}
       </BelowTitle>
     </AbsoluteFill>
@@ -488,8 +496,10 @@ function layout(scene: FlowProps): Map<string, Box> {
   const inPhone = scene.frame === 'phone';
   const cols = scene.lists?.length ? [300, 300] : [300, 760];
   const rows = inPhone ? [640, 860, 1130] : [545, 845, 1160];
+  // Nodes that all sit in one column are centred rather than left on one side of an empty screen.
+  const oneColumn = !scene.lists?.length && new Set(scene.nodes.map(node => node.col)).size === 1;
   return new Map(scene.nodes.map(node => {
-    const x = inPhone ? 540 : cols[node.col];
+    const x = inPhone || oneColumn ? 540 : cols[node.col];
     const y = rows[node.row];
     const drawn = node.kind === 'store' && node.look && node.look !== 'cylinder';
     const size = node.kind === 'store' ? (drawn ? { w: inPhone ? 320 : 300, h: inPhone ? 240 : 270 } : { w: inPhone ? 300 : 260, h: inPhone ? 210 : 230 })
@@ -515,6 +525,12 @@ export function FlowScene({ scene }: { scene: FlowProps }) {
   const f = useCurrentFrame();
   const boxes = layout(scene);
   const inPhone = scene.frame === 'phone';
+  // A flow using only the top rows moves down into the free space; inside a phone or with side ledgers the layout is fixed.
+  const titleShift = contentShift(scene.titles);
+  const used = [...boxes.values()];
+  const flowTop = Math.min(...used.map(box => box.y - box.h / 2));
+  const flowShift = titleShift + (inPhone || scene.lists?.length || scene.ticker?.length ? 0
+    : fitOffset(Math.max(...used.map(box => box.y + box.h / 2)) - flowTop, flowTop, titleShift));
   const linkOf = (from: string, to: string) => scene.links.find(l => (l.from === from && l.to === to) || (l.from === to && l.to === from));
   const pathFor = (from: string, to: string) => {
     const link = linkOf(from, to);
@@ -542,8 +558,8 @@ export function FlowScene({ scene }: { scene: FlowProps }) {
   return (
     <AbsoluteFill>
       <TitleSwap key={title.text} title={title} />
-      <BelowTitle shift={contentShift(scene.titles)}>
-      {inPhone && <IPhoneMockup width={430} top={470} left={325}><div /></IPhoneMockup>}
+      <BelowTitle shift={flowShift}>
+      {inPhone && <IPhoneMockup look={phoneLook()} width={430} top={470} left={325}><div /></IPhoneMockup>}
       {tick && <div style={{ position: 'absolute', left: 620, top: 440 }}>
         <Chip color={toneColor(tick.tone)} size={32}><Icon.clock size={30} color={toneColor(tick.tone)} />{tick.text}</Chip>
       </div>}
@@ -720,13 +736,16 @@ export function RecordScene({ scene }: { scene: RecordProps }) {
   const dot = tl ? interpolate(f, [tl.endAt, tl.endAt + 40], [0, 1], ease) : 0;
   // The card grows with its fields, so the timeline and the note are placed below its real height (they used to overlap the last rows).
   const cardBottom = 580 + 60 + 94 + scene.fields.length * 78 + (scene.fields.length - 1) * 14;
-  const tlTop = Math.max(1120, cardBottom + 44);
-  const noteTop = Math.max(1240, tl ? tlTop + 120 : cardBottom + 44);
+  // Estimated height of the whole block, used only to centre it in the free space.
+  const blockBottom = cardBottom + (tl ? 124 : 0) + (scene.note ? 108 : 0);
+  const shift = contentShift([scene.title]);
   return (
     <AbsoluteFill>
       <KitTitle title={scene.title} />
-      <BelowTitle shift={contentShift([scene.title])}>
-      <div style={{ position: 'absolute', left: 60, width: 880, top: 580, padding: 30, borderRadius: radius(30), boxSizing: 'border-box',
+      <BelowTitle shift={shift + fitOffset(blockBottom - 580, 580, shift)}>
+      {/* Card, timeline and note stack in one column, so the timeline follows the card's real height in every look's fonts. */}
+      <div style={{ position: 'absolute', left: 60, width: 880, top: 580, display: 'flex', flexDirection: 'column', gap: 44 }}>
+      <div style={{ position: 'relative', padding: 30, borderRadius: radius(30), boxSizing: 'border-box',
         background: `linear-gradient(160deg, ${C.elevated}, ${C.surface})`, border: `${stroke(2)}px solid ${anyLock ? C.green : line(0.14)}`,
         boxShadow: `0 24px 54px ${shade(0.5)}`, opacity: usePop(0) }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: 22 }}>
@@ -741,7 +760,7 @@ export function RecordScene({ scene }: { scene: RecordProps }) {
           {scene.fields.map(field => <RecordField key={field.key} field={field} />)}
         </div>
       </div>
-      {tl && <div style={{ position: 'absolute', left: 100, right: 180, top: tlTop, height: 80, opacity: tlShown }}>
+      {tl && <div style={{ position: 'relative', marginLeft: 40, width: 800, height: 80, flexShrink: 0, opacity: tlShown }}>
         <div style={{ position: 'absolute', left: 0, right: 0, top: 18, height: 4, background: line(0.15) }} />
         <div style={{ position: 'absolute', left: 0, width: `${dot * 100}%`, top: 18, height: 4, background: C.amber, boxShadow: glow(C.amber, 12) }} />
         <div style={{ position: 'absolute', left: -12, top: 8, width: 24, height: 24, borderRadius: radius(12), background: C.green }} />
@@ -750,7 +769,8 @@ export function RecordScene({ scene }: { scene: RecordProps }) {
         <div style={{ position: 'absolute', right: -20, top: 44, fontFamily: mono, fontSize: 24, color: C.amber, opacity: tlEnd }}>{tl.to}</div>
         {tl.note && <div style={{ position: 'absolute', left: '50%', top: 44, transform: 'translateX(-50%)', fontFamily: sans, fontWeight: 700, fontSize: 24, color: C.secondary, opacity: tlEnd }}>{tl.note}</div>}
       </div>}
-      {scene.note && <Notes notes={[scene.note]} top={noteTop} />}
+      {scene.note && <div style={{ position: 'relative', height: 64, flexShrink: 0 }}><Notes notes={[scene.note]} top={0} left={0} /></div>}
+      </div>
       </BelowTitle>
     </AbsoluteFill>
   );
@@ -789,7 +809,7 @@ export function WindowScene({ scene }: { scene: WindowProps }) {
       <div style={{ opacity: dim }}>
         <KitTitle title={scene.title} />
         <BelowTitle shift={contentShift([scene.title])}>
-        <IPhoneMockup width={400} top={520} left={70}>
+        <IPhoneMockup look={phoneLook()} width={400} top={520} left={70}>
           <div style={{ position: 'absolute', inset: '9% 6% 6%', display: 'flex', flexDirection: 'column', gap: 12 }}>
             {Array.from({ length: scene.visible }, (_, i) => (
               <div key={i} style={{ height: 70, borderRadius: radius(14), background: C.elevated, display: 'flex', alignItems: 'center', gap: 12, padding: '0 12px',

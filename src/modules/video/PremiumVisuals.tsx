@@ -33,24 +33,28 @@ export function PremiumGridBackground() {
   }} />;
 }
 
-export function IPhoneMockup({ children, width = 542, top = 212, left, screen = 'dark', reveal = true, style }: {
+/** Colours for a phone drawn in a look other than the default dark one. */
+export type PhoneLook = { screen: string; ink: string; body: string; edge: string };
+
+export function IPhoneMockup({ children, width = 542, top = 212, left, screen = 'dark', reveal = true, style, look }: {
   children: ReactNode; width?: number; top?: number; left?: number;
-  screen?: 'light' | 'dark'; reveal?: boolean; style?: CSSProperties;
+  screen?: 'light' | 'dark'; reveal?: boolean; style?: CSSProperties; look?: PhoneLook;
 }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const progress = reveal ? interpolate(frame, [0, fps * design.motion.enter], [0, 1], motionEase) : 1;
-  const chrome = screen === 'light' ? '#222830' : colors.ink;
+  const chrome = look?.ink ?? (screen === 'light' ? '#222830' : colors.ink);
+  const screenColor = look?.screen ?? (screen === 'light' ? '#f4f6f8' : colors.background);
   return <div style={{ position: 'absolute', width, height: Math.round(width * 2.045),
     left: left ?? (1020 - width) / 2, top, borderRadius: width * 0.105, padding: Math.round(width * 0.016), boxSizing: 'border-box',
-    background: 'linear-gradient(118deg,#444950 0%,#747980 3%,#24272d 12%,#171a20 77%,#454a52 93%,#292d35 100%)',
-    border: '1px solid #555960', boxShadow: '0 35px 65px #0009, inset 0 0 0 1px #b7c5d040',
+    background: look?.body ?? 'linear-gradient(118deg,#444950 0%,#747980 3%,#24272d 12%,#171a20 77%,#454a52 93%,#292d35 100%)',
+    border: `${look ? 3 : 1}px solid ${look?.edge ?? '#555960'}`, boxShadow: '0 35px 65px #0009, inset 0 0 0 1px #b7c5d040',
     opacity: 0.78 + 0.22 * progress, translate: `0 ${(1 - progress) * 18}px`, scale: 0.985 + progress * 0.015, ...style }}>
     <div aria-hidden style={{ position: 'absolute', left: -3, top: '23%', width: 3, height: '7%', borderRadius: '3px 0 0 3px', background: '#41454c' }} />
     <div aria-hidden style={{ position: 'absolute', right: -3, top: '26%', width: 3, height: '9%', borderRadius: '0 3px 3px 0', background: '#41454c' }} />
     <div style={{ position: 'absolute', inset: Math.round(width * 0.016), borderRadius: width * 0.09,
-      overflow: 'hidden', isolation: 'isolate', background: screen === 'light' ? '#f4f6f8' : colors.background,
-      border: `${Math.max(4, Math.round(width * 0.011))}px solid ${colors.canvas}` }}>
+      overflow: 'hidden', isolation: 'isolate', background: screenColor,
+      border: `${Math.max(4, Math.round(width * 0.011))}px solid ${look ? screenColor : colors.canvas}` }}>
       {children}
       <div aria-hidden style={{ position: 'absolute', zIndex: 3, pointerEvents: 'none', top: '2%', left: '37%', width: '26%', height: '2.55%',
         background: '#020304', borderRadius: 30, display: 'flex', justifyContent: 'end', alignItems: 'center', paddingRight: '2%' }}>

@@ -158,8 +158,8 @@ Use for the single most surprising number. One stat per idea.`,
 
   timeline: `### kind "timeline" — events in time order
 { "kind": "timeline", "title": { "text": "≤48" },
-  "items": [ { "when": "≤10", "text": "≤28", "sub": "≤36", "icon": "<icon>", "tone": "<tone>", "at": cue } ×2–5 ] }
-when = "1857", "Saal 1", "10:00 AM", "Day 3". Each item lights up on its word and the line grows to it. Use for history, product launches, life cycles, a day in order.`,
+  "items": [ { "when": "≤10", "text": "≤28", "sub": "≤36", "icon": "<icon>", "tone": "<tone>", "at": cue } ×3–5 ] }
+At least 3 points (2 dates are not a timeline: use "compare" instead). when = "1857", "Saal 1", "10:00 AM", "Day 3". Each item lights up on its word and the line grows to it. Use for history, product launches, life cycles, a day in order.`,
 
   diagram: `### kind "diagram" — one thing and its labelled parts
 { "kind": "diagram", "title": { "text": "≤48" },

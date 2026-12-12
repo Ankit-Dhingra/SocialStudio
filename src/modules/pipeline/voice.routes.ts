@@ -1,16 +1,9 @@
 // /api/pipeline: voiceover for a reel (all scenes or only edited ones) and the shared pronunciation list.
-import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 import express from 'express';
 import { masterScriptService } from '../ai-script/master-script-service.js';
-import { binaryEnv, remotionBinary } from '../render/ffmpeg-bin.js';
-import { restoreRenderInputs } from '../storage/reel-store.js';
 import { loadPronunciations, riskyWords, suggestPronunciation, upsertPronunciations } from '../tts/pronunciations.js';
-import { getTTSProvider, synthesizeStoryboardNarration } from '../tts/tts-service.js';
-import { buildVideoTimeline } from '../video/timeline.js';
 import { persistPipelineSession } from './session-access.js';
+import { ScriptChangedError, synthesizeSessionVoice } from './voice-session.js';
 import { studioWork } from './work-limit.js';
 
 export function voiceRouter() {
@@ -52,96 +45,12 @@ export function voiceRouter() {
     )) {
       return res.status(409).json({ error: 'Save and finalize narration edits before creating voiceover.' });
     }
-    const audioRun = `${sessionId}/${randomUUID()}`;
     try {
-      console.log(`[Pipeline] Synthesizing audio for session ${sessionId}...`);
-      const runDir = path.resolve('remotion/public/audio/runs', audioRun);
-      if (!fs.existsSync(runDir)) {
-        fs.mkdirSync(runDir, { recursive: true });
-      }
-
-      const ttsProvider = getTTSProvider();
-      if (only) await restoreRenderInputs(session);
-      const audioResult = await synthesizeStoryboardNarration(storyboard, runDir, ttsProvider,
-        only ? { only, reuse: session.audioResult.clips } : {});
-
-      // Copy to media runs and dist-remotion so all clients can serve it
-      const mediaAudioDir = path.resolve('media/runs', audioRun, 'audio');
-      const distDirs = [
-        mediaAudioDir,
-        path.resolve('dist-remotion/public/audio/runs', audioRun),
-        path.resolve('dist-remotion/audio/runs', audioRun),
-      ];
-      for (const d of distDirs) {
-        if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true });
-      }
-
-      for (const clip of audioResult.clips) {
-        for (const d of distDirs) {
-          fs.copyFileSync(clip.filePath, path.join(d, path.basename(clip.filePath)));
-        }
-      }
-
-      // Concatenate into full narration mp3
-      let fullAudioUrl = '';
-      try {
-        const concatListPath = path.join(runDir, 'concat_list.txt');
-        const lines = audioResult.clips.map((c) => `file '${path.resolve(c.filePath).replace(/\\/g, '/')}'`);
-        fs.writeFileSync(concatListPath, lines.join('\n'), 'utf8');
-
-        const fullNarrationPath = path.join(runDir, 'full-narration.mp3');
-        const ffmpeg = remotionBinary('ffmpeg');
-        execFileSync(ffmpeg, [
-          '-y',
-          '-f', 'concat',
-          '-safe', '0',
-          '-i', concatListPath,
-          '-c', 'copy',
-          fullNarrationPath,
-        ], { env: binaryEnv(ffmpeg) });
-
-        for (const d of distDirs) {
-          fs.copyFileSync(fullNarrationPath, path.join(d, 'full-narration.mp3'));
-        }
-        fullAudioUrl = `/audio/runs/${audioRun}/full-narration.mp3`;
-      } catch (concatErr) {
-        console.warn('[Pipeline] Full narration concat warning:', concatErr);
-      }
-
-      // Build timeline
-      const timeline = buildVideoTimeline(storyboard, audioResult.clips, {
-        fps: 30,
-        audioSrcPrefix: `audio/runs/${audioRun}`,
-      });
-
-      // Update session
-      if (masterScriptService.getSession(sessionId)?.storyboard !== storyboard) return res.status(409).json({error: 'Script changed while synthesizing. Generate audio for the current revision.'});
-      session.stillPreviews = [];
-      delete session.visualAssets;
-      delete session.motionPreview;
-      delete session.storyDirections;
-      delete session.voiceoverNeedsRefresh;
-      session.renderState = {status: 'idle', progress: 0};
-      session.audioResult = {
-        ...audioResult,
-        fullAudioUrl,
-        clips: audioResult.clips.map((c) => ({
-          ...c,
-          durationSec: Number((c.durationMs / 1000).toFixed(2)),
-          url: `/audio/runs/${audioRun}/${path.basename(c.filePath)}`,
-        })),
-      };
-      session.timeline = timeline;
-      session.pendingVoice = only ? (session.pendingVoice ?? []).filter(index => !only.includes(index)) : [];
+      const result = await synthesizeSessionVoice(session, only);
       await persistPipelineSession(session);
-
-      res.json({
-        ok: true,
-        audioResult: session.audioResult,
-        timeline,
-        fullAudioUrl,
-      });
+      res.json({ ok: true, ...result });
     } catch (err: any) {
+      if (err instanceof ScriptChangedError) return res.status(409).json({ error: err.message });
       console.error(`[Pipeline Audio Synthesis Error]:`, err);
       res.status(500).json({ error: err.message });
     }

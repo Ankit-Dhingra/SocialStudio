@@ -21,6 +21,33 @@ const iconGuesses: Record<string, string> = { fire: 'flame', water: 'droplet', m
   lab: 'flask-conical', idea: 'lightbulb', question: 'circle-help', acid: 'flask-conical', mountain: 'mountain', food: 'utensils', cook: 'cooking-pot' };
 
 /** Replaces icon names that are not Lucide icons with the closest known one, so one bad name does not sink a whole scene. */
+/** Smallest item counts that still tell a story; applied to new plans only, so reels saved earlier keep rendering. */
+const minimumItems: Partial<Record<string, { field: string; min: number; hint: string }>> = {
+  timeline: { field: 'items', min: 3, hint: 'a timeline needs at least 3 dated points; add one from the narration or use another scene kind' },
+  flow: { field: 'nodes', min: 2, hint: 'a flow needs at least 2 nodes and a link between them' },
+};
+/** Rules a plan must meet beyond the format: problems the viewer would see. Each issue goes back to the model to fix. */
+export function qualityIssues(beat: ReelBeat): string[] {
+  const issues: string[] = [];
+  beat.shots.forEach((shot, i) => {
+    const scene = shot.scene as any;
+    const rule = minimumItems[scene.kind];
+    if (rule && (scene[rule.field]?.length ?? 0) < rule.min) issues.push(`shots.${i}.scene.${rule.field}: ${rule.hint}.`);
+  });
+  return issues;
+}
+
+/** A shot written flat ({ kind, title, … } with no "scene"): move its fields into the scene it was meant to be. */
+export function wrapFlatShots(beat: any): any {
+  if (!Array.isArray(beat?.shots)) return beat;
+  beat.shots = beat.shots.map((shot: any) => {
+    if (!shot || typeof shot !== 'object' || shot.scene !== undefined || typeof shot.kind !== 'string') return shot;
+    const { at, ...scene } = shot;
+    return at === undefined ? { scene } : { at, scene };
+  });
+  return beat;
+}
+
 export function fixIcons(value: any): any {
   if (Array.isArray(value)) return value.map(fixIcons);
   if (!value || typeof value !== 'object') return value;
@@ -196,7 +223,7 @@ function autoFixReferences(raw: any, assetIds: string[]) {
 const optionalOverlays = new Set(['title', 'people', 'counter', 'notifications', 'question', 'card', 'takeaways', 'side', 'alert', 'result', 'counter',
   'timeline', 'note', 'gauge', 'teaser', 'ticker', 'lists', 'flip', 'focusChip', 'notes', 'remaining']);
 /** Trim over-long text and drop empty or incomplete optional bits so a good beat is not thrown away for a cosmetic limit. */
-function autoFit(raw: any) {
+export function autoFit(raw: any) {
   for (let round = 0; round < 6; round++) {
     const result = reelBeat.safeParse(raw);
     if (result.success) return raw;
@@ -205,6 +232,16 @@ function autoFit(raw: any) {
       const path = issue.path as Array<string | number>;
       // An optional overlay with missing/invalid parts: drop the whole overlay.
       const overlayIndex = path.map((key, i) => typeof key === 'string' && optionalOverlays.has(key) ? i : -1).reduce((a, b) => Math.max(a, b), -1);
+      const holder = path.slice(0, -1).reduce((node: any, key) => node?.[key], raw);
+      // A cue written as "until" where only "at" is allowed: use it as the start cue.
+      if (issue.code === 'invalid_type' && path.at(-1) === 'at' && holder && holder.at === undefined && typeof holder.until === 'string') {
+        holder.at = holder.until; delete holder.until; changed = true; continue;
+      }
+      // Keys the schema does not know (a stray "until" on a state event): drop them rather than the whole beat.
+      if (issue.code === 'unrecognized_keys') {
+        const owner = path.reduce((node: any, key) => node?.[key], raw);
+        if (owner && typeof owner === 'object') { for (const key of issue.keys ?? []) delete owner[key]; changed = true; continue; }
+      }
       if (issue.code === 'invalid_type' && overlayIndex >= 0) {
         const owner = path.slice(0, overlayIndex).reduce((node: any, key) => node?.[key], raw);
         if (owner && owner[path[overlayIndex]] !== undefined) { delete owner[path[overlayIndex]]; changed = true; continue; }
@@ -338,7 +375,8 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
       try {
         const raw = parse(await ai.json(context + feedback, beatSystem(item.kind, session.genre), 6000));
         // Devanagari screen text is turned into Roman script before validation, so length limits apply to what is shown.
-        const result = validateBeat(autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(fixIcons({ ...raw, scenes: item.scenes })), segments), segments), assetIds)), assetIds, segments, item.scenes);
+        const result = validateBeat(autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(fixIcons(wrapFlatShots({ ...raw, scenes: item.scenes }))), segments), segments), assetIds)), assetIds, segments, item.scenes);
+        if (result.beat) result.issues.push(...qualityIssues(result.beat));
         if (result.beat && !result.issues.length) accepted = result.beat;
         else { last = result.issues; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${result.issues.slice(0, 12).join('\n- ')}`; }
       } catch (error) { last = [(error as Error).message]; feedback = `\n\nReturn valid JSON for the beat. Error: ${(error as Error).message}`; }

@@ -3,7 +3,7 @@
 import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame } from 'remotion';
 import {
-  BelowTitle, C, Chip, SceneTitle, T, alpha, clamp, contentShift, display, ease, glow, line, mono, radius, sans, shade, stroke, usePop,
+  BelowTitle, C, Chip, fitOffset, SceneTitle, T, alpha, clamp, contentShift, display, ease, glow, line, mono, radius, sans, shade, stroke, usePop,
 } from './primitives.js';
 import { IconByName, Logo, toneColor } from './scenes.js';
 
@@ -134,16 +134,20 @@ export function CompareScene({ scene }: { scene: CompareProps }) {
   const both = scene.left.amount !== undefined && scene.right.amount !== undefined;
   const max = both ? Math.max(scene.left.amount!, scene.right.amount!, 1) : 1;
   const vs = usePop(Math.min(scene.left.at, scene.right.at) + 6, 12);
+  // The verdict sits under the cards (it used to be pinned near the captions, leaving a gap).
+  const cardHeight = both ? 660 : 440;
+  const verdictTop = 560 + cardHeight + 70;
+  const shift = contentShift([scene.title]);
   return (
     <AbsoluteFill>
       <KitTitle title={scene.title} />
-      <BelowTitle shift={contentShift([scene.title])}>
+      <BelowTitle shift={shift + fitOffset(cardHeight + (scene.verdict ? 140 : 0), 560, shift)}>
         <CompareCard side={scene.left} x={60} share={both ? scene.left.amount! / max : undefined} />
         <CompareCard side={scene.right} x={560} share={both ? scene.right.amount! / max : undefined} />
         <div style={{ position: 'absolute', left: 540 - 46, top: 660, width: 92, height: 92, borderRadius: 46, display: 'grid', placeItems: 'center',
           background: C.canvas, border: `${stroke(3)}px solid ${line(0.3)}`, fontFamily: display, fontWeight: T.displayWeight, fontSize: 34, color: C.ink,
           opacity: vs, transform: `scale(${vs})`, zIndex: 2 }}>VS</div>
-        <NoteAt note={scene.verdict} top={1250} />
+        <NoteAt note={scene.verdict} top={verdictTop} />
       </BelowTitle>
     </AbsoluteFill>
   );
@@ -207,14 +211,16 @@ export type TimelineProps = { title: Title; items: Array<{ when: string; text: s
 export function TimelineScene({ scene }: { scene: TimelineProps }) {
   const f = useCurrentFrame();
   const top = 560;
-  const span = 720;
-  const gap = span / Math.max(1, scene.items.length - 1);
+  // Points keep an even, readable spacing; a short timeline is compact and centred instead of stretched over the screen.
+  const gap = Math.min(300, 720 / Math.max(1, scene.items.length - 1));
+  const span = gap * (scene.items.length - 1);
+  const shift = contentShift([scene.title]);
   const reached = scene.items.filter(item => f >= item.at).length;
   const lineTo = reached ? Math.min(span, interpolate(f, [scene.items[reached - 1].at, scene.items[reached - 1].at + 12], [(reached - 2) * gap, (reached - 1) * gap], ease)) : 0;
   return (
     <AbsoluteFill>
       <KitTitle title={scene.title} />
-      <BelowTitle shift={contentShift([scene.title])}>
+      <BelowTitle shift={shift + fitOffset(span + 112, top - 52, shift)}>
         <div style={{ position: 'absolute', left: 168, top, width: stroke(6), height: span, borderRadius: 4, background: line(0.12) }} />
         <div style={{ position: 'absolute', left: 168, top, width: stroke(6), height: Math.max(0, lineTo), borderRadius: 4,
           background: `linear-gradient(${C.cyan}, ${toneColor(scene.items[Math.max(0, reached - 1)]?.tone)})`, boxShadow: glow(C.cyan, 14) }} />

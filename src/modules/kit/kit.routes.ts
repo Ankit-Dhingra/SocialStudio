@@ -149,8 +149,14 @@ export function kitRouter({ persist, work }: Deps) {
       await persist(current!);
       for (const missing of missingAssets(current!.kitVisuals!)) {
         job.progress = { message: `Generating story image "${missing}" (Cloudflare)…`, completed: 0, total: 1 };
-        try { await generateKitAsset(current!, missing); } catch (error) { current!.kitVisuals!.issues = [...current!.kitVisuals!.issues ?? [], (error as Error).message]; }
+        try { await generateKitAsset(current!, missing); } catch (error) {
+          const message = (error as Error).message;
+          current!.kitVisuals!.issues = [...current!.kitVisuals!.issues ?? [], message];
+          // The first failure is the cause; later ones are usually "make the character sheet first".
+          current!.kitVisuals!.imageError ??= message;
+        }
       }
+      if (!missingAssets(current!.kitVisuals!).length) delete current!.kitVisuals!.imageError;
       await persist(current!);
       if (!missingAssets(current!.kitVisuals!).length) {
         job.progress = { message: 'Rendering preview stills…', completed: 0, total: 1 };
@@ -197,9 +203,12 @@ export function kitRouter({ persist, work }: Deps) {
     busy.add(id);
     try { await generateKitAsset(current, req.params.assetId); } catch (error) {
       await refundAccount(res, charge, 'Image could not be generated');
-      return res.status(502).json({ error: (error as Error).message });
+      current.kitVisuals.imageError = (error as Error).message;
+      await persist(current);
+      return res.status(502).json({ error: (error as Error).message, code: 'image' });
     }
     finally { busy.delete(id); }
+    if (!missingAssets(current.kitVisuals).length) delete current.kitVisuals.imageError;
     await persist(current);
     res.json({ ok: true, ...kitState(current) });
   }));

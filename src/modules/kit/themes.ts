@@ -68,7 +68,7 @@ Rich but controlled colours, deep shadows, slightly desaturated background, cris
     palette: {
       canvas: '#F5F7FB', surface: '#FFFFFF', elevated: '#FFFFFF', cap: '#E0F2FE', border: 'rgba(15,23,42,0.12)',
       ink: '#0F172A', body: '#334155', secondary: '#475569', detail: '#94A3B8',
-      cyan: '#0284C7', purple: '#7C3AED', green: '#16A34A', amber: '#D97706', red: '#DC2626', whatsapp: '#16A34A', onAccent: '#FFFFFF',
+      cyan: '#0284C7', purple: '#7C3AED', green: '#16A34A', amber: '#C26405', red: '#DC2626', whatsapp: '#16A34A', onAccent: '#FFFFFF',
     },
     lineRgb: '15,23,42', glassRgb: '255,255,255', panelRgb: '255,255,255', shadowRgb: '15,23,42', shadowStrength: 0.35,
     glow: 'soft', stroke: 2, sketch: false,
@@ -84,7 +84,7 @@ Simple shapes, friendly characters, uncluttered background, crisp subject.`,
     palette: {
       canvas: '#FFF3DC', surface: '#FFFFFF', elevated: '#FFFDF7', cap: '#FFE3A3', border: '#1F1A17',
       ink: '#1F1A17', body: '#3A322C', secondary: '#5C5048', detail: '#9A8C80',
-      cyan: '#00A6D6', purple: '#7C4DFF', green: '#22B35E', amber: '#FF9F1C', red: '#F2463A', whatsapp: '#22B35E', onAccent: '#1F1A17',
+      cyan: '#0088B5', purple: '#7C4DFF', green: '#1C9550', amber: '#D97400', red: '#F2463A', whatsapp: '#22B35E', onAccent: '#1F1A17',
     },
     lineRgb: '31,26,23', glassRgb: '255,253,247', panelRgb: '255,253,247', shadowRgb: '31,26,23', shadowStrength: 0.4,
     glow: 'hard', stroke: 4, sketch: false,

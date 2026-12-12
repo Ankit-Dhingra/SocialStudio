@@ -1,0 +1,62 @@
+{
+  "tech": {
+    "theme": "dark",
+    "script": {
+      "title": "How UPI Sends Money in 2 Seconds",
+      "hook": "अमन ने चाय वाले को ₹20 का UPI किया, और दो second में soundbox बोला, 'पैसे मिल गए'।",
+      "problem": "पर अमन का account SBI में है और चाय वाले का HDFC में। पैसे इतनी जल्दी पहुँचे कैसे?",
+      "solution": "बीच में है NPCI का UPI Switch, जो सारे बैंकों को जोड़ता है।",
+      "tech_explained": "App request NPCI को भेजती है, SBI ₹20 debit करता है, फिर HDFC credit करता है, और confirmation वापस आता है।",
+      "conclusion": "यानी पैसा app में नहीं रुकता, सीधे बैंक से बैंक जाता है।",
+      "cta": "ऐसी और tech stories के लिए follow करो Behind The Tech।"
+    }
+  },
+  "finance": {
+    "theme": "light",
+    "script": {
+      "title": "₹5,000 SIP for 10 Years",
+      "hook": "राहुल हर महीने ₹5,000 की SIP करता है। दस साल बाद उसके पास कितने होंगे?",
+      "problem": "दस साल में वो कुल ₹6 लाख जमा करेगा।",
+      "solution": "पर 12% के average return पर ये करीब ₹11.6 लाख बन सकता है।",
+      "tech_explained": "ये है compounding: return पर भी return मिलता है, और आख़िरी सालों में growth सबसे तेज़ होती है।",
+      "conclusion": "जल्दी शुरू करो और SIP बीच में मत रोको।",
+      "cta": "ऐसी ही money tips के लिए follow करो Behind The Tech।"
+    }
+  },
+  "science": {
+    "theme": "cartoon",
+    "script": {
+      "title": "Why the Sky Is Blue",
+      "hook": "दिन में आसमान नीला दिखता है, पर शाम को नारंगी। ऐसा क्यों?",
+      "problem": "Sunlight तो सफ़ेद होती है, उसमें सारे रंग मिले होते हैं।",
+      "solution": "हवा के छोटे molecules नीली रोशनी को सबसे ज़्यादा बिखेरते हैं।",
+      "tech_explained": "नीली light की wavelength छोटी होती है, इसलिए वो चारों तरफ़ scatter होती है। शाम को रोशनी लंबा रास्ता तय करती है, तो नीला रास्ते में ही बिखर जाता है और लाल-नारंगी बचता है।",
+      "conclusion": "इसे Rayleigh scattering कहते हैं।",
+      "cta": "ऐसे ही science facts के लिए follow करो Behind The Tech।"
+    }
+  },
+  "facts": {
+    "theme": "whiteboard",
+    "script": {
+      "title": "Why Airlines Overbook Seats",
+      "hook": "Flight में 180 seats हैं, पर airline ने 190 tickets बेच दिए। ये गलती नहीं है।",
+      "problem": "हर flight में कुछ लोग आते ही नहीं, और seats खाली उड़ती हैं।",
+      "solution": "इसलिए airlines data से अंदाज़ा लगाती हैं कि कितने लोग no-show होंगे।",
+      "tech_explained": "अगर average 10 लोग नहीं आते, तो 10 tickets extra बेचे जाते हैं। ज़्यादा लोग आ जाएँ, तो किसी को compensation देकर अगली flight दी जाती है।",
+      "conclusion": "खाली seat airline के लिए सीधा नुकसान है।",
+      "cta": "ऐसे ही facts के लिए follow करो Behind The Tech।"
+    }
+  },
+  "history": {
+    "theme": "dark",
+    "script": {
+      "title": "How Zero Came from India",
+      "hook": "Zero के बिना ना computer होता, ना calculator। पर zero आया कहाँ से?",
+      "problem": "पुराने Roman numbers में zero था ही नहीं, इसलिए बड़ा हिसाब बहुत मुश्किल था।",
+      "solution": "सन 628 में भारत के गणितज्ञ ब्रह्मगुप्त ने zero को एक number की तरह इस्तेमाल किया।",
+      "tech_explained": "उन्होंने zero के नियम लिखे, जैसे किसी number में zero जोड़ो तो वो वही रहता है। ये idea Arab व्यापारियों के ज़रिए यूरोप तक पहुँचा।",
+      "conclusion": "आज का पूरा digital world इसी zero और one पर चलता है।",
+      "cta": "ऐसी ही history के लिए follow करो Behind The Tech।"
+    }
+  }
+}

@@ -291,7 +291,14 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
   }
   async function retryImages() {
     await run('images', async () => {
-      for (const assetId of kit?.missingAssets ?? []) await api(`${kitBase}/assets/${encodeURIComponent(assetId)}/generate`, { method: 'POST' });
+      try {
+        for (const assetId of kit?.missingAssets ?? []) await api(`${kitBase}/assets/${encodeURIComponent(assetId)}/generate`, { method: 'POST' });
+      } catch (failure) {
+        // The note under the pictures shows the reason; an alert is only needed if it could not be loaded.
+        const fresh = await loadKit().catch(() => null);
+        if (fresh?.kit?.imageError) return;
+        throw new Error(imageProblem(failure.message));
+      }
       await api(`${kitBase}/stills`, { method: 'POST' });
       await loadKit();
     });
@@ -353,7 +360,7 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
         </div>
       </header>
 
-      <PreferenceBar setup={shownSetup} options={reelOptions} locked={!!view} onChange={setSetup} onSaveDefault={onSavePreferences} />
+      <PreferenceBar setup={shownSetup} options={reelOptions} locked={!!view} onChange={next => { setSetup(next); setError(current => (/channel name/i.test(current) ? '' : current)); }} onSaveDefault={onSavePreferences} />
 
       <Stepper current={step} reached={reached} onSelect={setStep} />
 
@@ -518,7 +525,10 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
               )}
               {kit?.kit && !autoRunning && kit.missingAssets?.length > 0 && (
                 <div className="cr-note">
-                  <span>{kit.missingAssets.length} story picture{kit.missingAssets.length === 1 ? ' is' : 's are'} still missing.</span>
+                  <span>
+                    {kit.missingAssets.length} story picture{kit.missingAssets.length === 1 ? ' is' : 's are'} still missing.
+                    {kit.kit.imageError && <> {imageProblem(kit.kit.imageError)}</>}
+                  </span>
                   {busy === 'images'
                     ? <Busy text="Drawing the pictures…" />
                     : <button type="button" className="cr-btn cr-btn-secondary" onClick={retryImages} disabled={!!busy}><RefreshCw size={14} /><span>Draw them</span></button>}
@@ -595,4 +605,10 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
       )}
     </div>
   );
+}
+
+/** The reason story pictures could not be drawn, in words a creator understands (no provider or billing terms). */
+function imageProblem(message = '') {
+  if (/quota|limit/i.test(message)) return "Today's picture limit is used up, so they could not be drawn. Try again later; no credit was used for them.";
+  return 'They could not be drawn this time. Try again; no credit was used for them.';
 }

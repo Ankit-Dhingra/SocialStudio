@@ -20,6 +20,8 @@ export interface KitVisuals {
   stillsRevision?: string;
   model?: string;
   issues?: string[];
+  /** Why the last attempt to draw story images failed; cleared once every image exists. */
+  imageError?: string;
   updatedAt: number;
 }
 

@@ -5,7 +5,8 @@ import { cleanPastedText } from '../dashboard/src/lib/paste-clean.js';
 import { KitCueError, cueFrame, normalizeSpec, resolveReel, type NarrationSegment } from '../src/modules/kit/resolve.js';
 import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
 import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';
-import { clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
+import { autoFit, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
+import { reelBeat } from '../src/modules/kit/reel-spec.js';
 import { toHinglish } from '../src/modules/video/hinglish-text.js';
 
 // Two narration scenes of 30 frames per word.
@@ -195,4 +196,40 @@ test('screen text: Devanagari copied from the narration is shown in Roman script
 test('director repairs: later shots without a cut word get one inside the beat', () => {
   const beat = fillShotCuts({ scenes: [0, 0], shots: [{ scene: {} }, { scene: {} }, { scene: {}, at: '0@5' }] }, segments);
   assert.deepEqual(beat.shots.map((shot: { at?: string }) => shot.at), [undefined, '0@2', '0@5']);
+});
+
+test('director repairs: a stray "until" on a flow event is fixed instead of dropping the beat', () => {
+  const flow = {
+    kind: 'flow', titles: [{ text: 'SIP flow' }],
+    nodes: [{ id: 'you', kind: 'person', label: 'You', col: 0, row: 0 }, { id: 'fund', kind: 'store', label: 'Fund', col: 0, row: 1 }],
+    links: [{ from: 'you', to: 'fund' }],
+    events: [
+      { type: 'state', node: 'fund', state: 'success', until: '0@3' },
+      { type: 'state', node: 'you', state: 'active', at: '0@1', until: '0@4' },
+    ],
+  };
+  const beat = { scenes: [0, 0], shots: [{ scene: flow }] };
+  assert.equal(reelBeat.safeParse(beat).success, false);
+  const fixed = autoFit(structuredClone(beat));
+  assert.equal(reelBeat.safeParse(fixed).success, true);
+  assert.deepEqual(fixed.shots[0].scene.events, [
+    { type: 'state', node: 'fund', state: 'success', at: '0@3' },
+    { type: 'state', node: 'you', state: 'active', at: '0@1' },
+  ]);
+});
+
+test('director repairs: a shot written without "scene" is wrapped instead of dropping the beat', () => {
+  const beat = wrapFlatShots({ scenes: [0, 0], shots: [{ kind: 'cta', line: 'Follow', lineAt: '0@0' }, { at: '0@3', kind: 'cta', line: 'Again' }, { scene: { kind: 'cta' } }] });
+  assert.deepEqual(beat.shots, [
+    { scene: { kind: 'cta', line: 'Follow', lineAt: '0@0' } },
+    { at: '0@3', scene: { kind: 'cta', line: 'Again' } },
+    { scene: { kind: 'cta' } },
+  ]);
+});
+
+test('new plans need at least 3 timeline points', () => {
+  const item = (when: string) => ({ when, text: 'x', at: 0 });
+  const beat = (items: unknown[]) => ({ scenes: [0, 0], shots: [{ scene: { kind: 'timeline', title: { text: 'x' }, items } }] }) as any;
+  assert.equal(qualityIssues(beat([item('1'), item('2')])).length, 1);
+  assert.deepEqual(qualityIssues(beat([item('1'), item('2'), item('3')])), []);
 });

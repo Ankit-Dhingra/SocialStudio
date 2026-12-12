@@ -188,6 +188,17 @@ export function SceneTitle({ at = 0, kicker, children, kickerColor = C.cyan, col
 /** Scene content below the heading, moved down when the heading is taller than the layout assumed. */
 // Captions moved down to y=1520, so scene content sits 80px lower to stay centred between the title and the captions.
 const contentDrop = 80;
+/** Bottom of the free space under the heading, in BelowTitle coordinates (the captions start at 1400 on screen). */
+export const contentBottom = 1400 - contentDrop - 90;
+/**
+ * How far to move a block down so a scene with few items sits in the free space (a little above centre) instead of
+ * hugging the top with an empty lower half. A block that already fills its space gets 0, so full layouts are unchanged.
+ */
+export function fitOffset(height: number, designedTop: number, shift = 0) {
+  const room = contentBottom - shift - designedTop;
+  return Math.max(0, Math.round((room - height) * 0.4));
+}
+
 export function BelowTitle({ shift, children }: { shift: number; children: ReactNode }) {
   return <div style={{ position: 'absolute', inset: 0, transform: `translateY(${shift + contentDrop}px)` }}>{children}</div>;
 }
