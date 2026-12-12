@@ -1,9 +1,3 @@
-export interface LLMCallParams {
-  prompt: string;
-  systemInstruction?: string;
-  temperature?: number;
-}
-
 export class GeminiRequestError extends Error {
   constructor(message: string, readonly retryDelayMs?: number, readonly status?: number) {
     super(message);

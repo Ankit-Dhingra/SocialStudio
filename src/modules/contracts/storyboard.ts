@@ -15,7 +15,6 @@ export const SceneTypeEnum = z.enum([
   'tradeoffHUD',
 ]);
 
-export type SceneType = z.infer<typeof SceneTypeEnum>;
 
 // Guardrail: Rejects raw serialized JSON objects, forcing human-readable titles
 export const HumanReadableText = z
@@ -409,7 +408,6 @@ export const StoryboardSceneSchema = z.discriminatedUnion('type', [
   TradeoffHUDSceneSchema,
 ]);
 
-export type StoryboardScene = z.infer<typeof StoryboardSceneSchema>;
 
 // Complete Storyboard Output with strict validation
 export const StoryboardSchema = z.object({

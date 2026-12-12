@@ -18,7 +18,6 @@ const TICK_MS = 60_000;
 /** Reels whose pictures are being drawn in this process right now (the page's own tries and the background ones). */
 export const picturesBusy = new Set<string>();
 
-export type PictureWait = NonNullable<ScriptSession['pictureWait']>;
 
 /** Notes that pictures are missing after a failed try, and when the background should try next. */
 export function notePictureFailure(session: ScriptSession, now = Date.now()) {

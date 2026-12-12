@@ -42,7 +42,6 @@ jobSchema.index({ status: 1, createdAt: 1 });
 
 export const RenderJob = mongoose.model('RenderJob', jobSchema);
 
-export type RenderJobStatus = 'queued' | 'rendering' | 'done' | 'failed';
 
 /** True while a reel has a job waiting or rendering. */
 export async function activeRenderJob(reelId: string) {

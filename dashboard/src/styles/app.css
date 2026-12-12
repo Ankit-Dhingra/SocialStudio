@@ -1896,6 +1896,7 @@ textarea.console-area:focus, input.text-field:focus, textarea.text-field:focus, 
   gap: 4px;
 }
 
+a.sidebar-nav-item { text-decoration: none; }
 .sidebar-nav-item {
   display: flex;
   align-items: center;

@@ -870,6 +870,15 @@ export function Studio({ userId, account, accountControls }) {
                 </div>
               </button>
             )}
+            {isAdmin && (
+              // The admin panel is its own app at /admin (owner only, with two-factor sign-in).
+              <a href="/admin/" className="sidebar-nav-item">
+                <div className="sidebar-nav-left">
+                  <ShieldCheck size={15} />
+                  <span>Admin</span>
+                </div>
+              </a>
+            )}
           </nav>
         </div>
       </aside>
