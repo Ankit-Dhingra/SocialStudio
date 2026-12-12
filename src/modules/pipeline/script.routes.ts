@@ -10,6 +10,7 @@ import { genreIds, genres, type GenreId } from '../kit/genres.js';
 import { themeIds, themes, type ThemeId } from '../kit/themes.js';
 import { RenderJob, queuePosition } from '../render/render-queue.js';
 import { renderRevision } from '../kit/session-kit.js';
+import { cancelReelPosts } from '../instagram/instagram-store.js';
 import { listStoredReels, readStoredReel, reelMedia, removeStoredReel, saveStoredReel, summarizeReel } from '../storage/reel-store.js';
 import { studioWork } from './work-limit.js';
 
@@ -33,6 +34,7 @@ export function scriptRouter() {
       const { sessionId } = req.params;
       const ok = reelMedia ? await removeStoredReel(accountId(res), sessionId) : masterScriptService.deleteSession(sessionId);
       if (reelMedia && ok) masterScriptService.deleteSession(sessionId);
+      if (ok) await cancelReelPosts(accountId(res), sessionId, 'The reel was deleted.').catch(() => 0);
       res.json({ success: ok, sessionId });
     } catch (err: any) {
       res.status(500).json({ error: err.message });

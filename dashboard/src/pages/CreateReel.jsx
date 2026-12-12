@@ -3,6 +3,8 @@ import {
   ArrowRight, Check, Copy, Download, Pencil, Play, Pause, Plus, RefreshCw, Settings2, SlidersHorizontal, Sparkles, Upload, Wand2, X,
 } from 'lucide-react';
 import { pipelineFetch } from '../lib/pipeline-api.js';
+import { PublishDialog } from '../components/PublishDialog.jsx';
+import { InstagramIcon } from '../lib/instagram.jsx';
 import { KitVisualStage } from '../components/KitVisualStage.jsx';
 import { useDialog } from '../components/AppDialog.jsx';
 import '../styles/create-reel.css';
@@ -187,7 +189,8 @@ function Busy({ text }) {
   return <div className="cr-busy"><RefreshCw size={15} className="cr-spin" /><span>{text}</span></div>;
 }
 
-export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, preferences, onSavePreferences, reelOptions, onCreditsChange, onBuyCredits, onOpenAdvanced, onDone }) {
+export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, preferences, onSavePreferences, reelOptions, onCreditsChange, onBuyCredits, onOpenAdvanced, onDone, onOpenInstagram }) {
+  const [publishing, setPublishing] = useState(false);
   const [view, setView] = useState(null);
   const [step, setStep] = useState('script');
   const [setup, setSetup] = useState({ genre: preferences.genre, theme: preferences.theme, brand: preferences.channelName || '' });
@@ -221,7 +224,7 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
     loadView().then(data => {
       if (!data) return;
       // From the Library's Edit visuals: open at Visuals when the reel has its voice.
-      setStep(initialStep === 'visuals' && data.voiced ? 'visuals' : data.step);
+      setStep(initialStep === 'visuals' && data.voiced ? 'visuals' : initialStep === 'render' && data.step === 'render' ? 'render' : data.step);
     }).catch(failure => {
       if (/not found/i.test(failure.message)) onReelChange(null); else setError(failure.message);
     });
@@ -680,6 +683,7 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
                 <a className="cr-btn cr-btn-primary" href={render.mediaUrl} download={`${(view.title || 'reel').replace(/[^\w-]+/g, '_')}.mp4`}>
                   <Download size={14} /><span>Download MP4</span>
                 </a>
+                <button type="button" className="cr-btn cr-btn-secondary" onClick={() => setPublishing(true)}><InstagramIcon size={14} /><span>Publish to Instagram</span></button>
                 {render.versions?.length > 1 && <VersionList versions={render.versions.slice(0, -1)} title={view.title} label="Earlier versions" />}
                 <button type="button" className="cr-btn cr-btn-secondary" onClick={() => onReelChange(null)}><Plus size={14} /><span>Create another reel</span></button>
                 <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setStep('visuals')}>Back to visuals</button>
@@ -690,6 +694,10 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
             <CaptionCard caption={view.caption} busy={busy}
               onSave={caption => run('caption', async () => { setView(await api(`${base}/caption`, { method: 'PUT', body: { caption } })); return true; })}
               onWrite={() => run('caption', async () => setView(await api(`${base}/caption/write`, { method: 'POST' })))} />
+          )}
+          {publishing && render?.mediaUrl && (
+            <PublishDialog reel={{ id: reelId, title: view.title, caption: view.caption, versions: render.versions?.length ? render.versions : [{ n: null, mediaUrl: render.mediaUrl }] }}
+              onClose={() => setPublishing(false)} onOpenInstagram={onOpenInstagram} />
           )}
           {!render && <Busy text="Loading…" />}
           {render && (!renderStatus || renderStatus === 'idle') && (

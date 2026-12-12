@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Edit3, Film, Play, PlusCircle, RefreshCw, Trash2, X } from 'lucide-react';
 import { pipelineFetch } from '../lib/pipeline-api.js';
+import { PublishDialog } from '../components/PublishDialog.jsx';
+import { InstagramIcon } from '../lib/instagram.jsx';
 
 const fileName = (title, n) => `${(title || 'reel').replace(/[^\w-]+/g, '_')}${n ? `_v${n}` : ''}.mp4`;
 
 /** One finished reel: its newest video, every kept version, and what can be done with it. */
-function ReelPage({ reel, genre, onClose, onEdit, onDelete }) {
+function ReelPage({ reel, genre, onClose, onEdit, onDelete, onOpenInstagram }) {
+  const [publishing, setPublishing] = useState(false);
   const [status, setStatus] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -41,6 +44,7 @@ function ReelPage({ reel, genre, onClose, onEdit, onDelete }) {
                 <Download size={13} /><span>Download{versions.length > 1 && current.n ? ` version ${current.n}` : ''}</span>
               </a>
             )}
+            {current && status && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPublishing(true)}><InstagramIcon size={13} /><span>Publish to Instagram</span></button>}
             <button type="button" className="btn btn-secondary btn-sm" onClick={onEdit}><Edit3 size={13} /><span>Edit visuals</span></button>
             <button type="button" className="btn-danger-ghost reel-page-delete" onClick={onDelete}><Trash2 size={13} /><span>Delete reel</span></button>
             {versions.length > 1 && (
@@ -57,12 +61,16 @@ function ReelPage({ reel, genre, onClose, onEdit, onDelete }) {
           </div>
         </div>
       </div>
+      {publishing && (
+        <PublishDialog reel={{ id: reel.id, title: reel.title || reel.topic, caption: status?.session?.postCaption ?? '', versions: status?.versions?.length ? status.versions : [{ n: null, mediaUrl: current.mediaUrl }] }}
+          onClose={() => setPublishing(false)} onOpenInstagram={() => { onClose(); onOpenInstagram?.(); }} />
+      )}
     </div>
   );
 }
 
 // Finished reels with their video.
-export function LibraryPage({ handleDeleteSession, libraryReels, loadSessions, openSimpleReel, reelOptions }) {
+export function LibraryPage({ handleDeleteSession, libraryReels, loadSessions, openSimpleReel, reelOptions, setActiveNav }) {
   const [openId, setOpenId] = useState(null);
   const open = libraryReels.find(reel => reel.id === openId);
   const genreLabel = id => reelOptions?.genres?.find(genre => genre.id === id)?.label;
@@ -186,7 +194,8 @@ export function LibraryPage({ handleDeleteSession, libraryReels, loadSessions, o
       {open && (
         <ReelPage reel={open} genre={genreLabel(open.genre)} onClose={close}
           onEdit={() => { setOpenId(null); openSimpleReel(open.id, 'visuals'); }}
-          onDelete={async () => { if (await handleDeleteSession(open.id)) setOpenId(null); }} />
+          onDelete={async () => { if (await handleDeleteSession(open.id)) setOpenId(null); }}
+          onOpenInstagram={() => setActiveNav('instagram')} />
       )}
     </div>
   );

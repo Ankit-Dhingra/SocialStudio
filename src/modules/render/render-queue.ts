@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import mongoose, { Schema } from 'mongoose';
 import { masterScriptService, type ScriptSession } from '../ai-script/master-script-service.js';
 import { performMediaQA } from '../qa/media-qa.js';
+import { pinnedVersions } from '../instagram/instagram-store.js';
 import { readStoredReel, reelMedia, removeVersionFiles, restoreRenderInputs, saveStoredReel } from '../storage/reel-store.js';
 import { renderKitReel, renderRevision } from '../kit/session-kit.js';
 import { KitCueError } from '../kit/resolve.js';
@@ -150,8 +151,12 @@ async function runJob(job: InstanceType<typeof RenderJob>, workerId: string) {
     const previous = session.versions ?? [];
     const version = { n: (previous.at(-1)?.n ?? 0) + 1, mediaUrl, createdAt: Date.now(), revision,
       ...(Number.isFinite(qa?.durationSec) ? { durationSec: Math.round(qa.durationSec) } : {}) };
-    const versions = [...previous, version].slice(-keptVersions);
-    const dropped = [...previous, version].slice(0, -keptVersions).map(old => old.mediaUrl);
+    // A version waiting to be posted on Instagram stays until it has gone out.
+    const all = [...previous, version];
+    const pinned = await pinnedVersions(session.id).catch(() => new Set<string>());
+    const newest = new Set(all.slice(-keptVersions).map(kept => kept.mediaUrl));
+    const versions = all.filter(kept => newest.has(kept.mediaUrl) || pinned.has(kept.mediaUrl));
+    const dropped = all.filter(old => !versions.includes(old)).map(old => old.mediaUrl);
     await saveStoredReel({ ...session, versions, renderState: completed, updatedAt: Date.now() });
     session.versions = versions;
     session.renderState = completed;

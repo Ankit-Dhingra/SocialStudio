@@ -7,6 +7,8 @@ import { pipelineFetch } from '../lib/pipeline-api.js';
 import { loadReelOptions } from '../lib/reel-options.js';
 import { CreateReel } from '../pages/CreateReel.jsx';
 import { Preferences } from '../pages/Preferences.jsx';
+import { InstagramPage } from '../pages/Instagram.jsx';
+import { InstagramIcon, instagramLoginWaiting } from '../lib/instagram.jsx';
 import { OverviewPage } from '../pages/Overview.jsx';
 import { DraftsPage } from '../pages/Drafts.jsx';
 import { LibraryPage } from '../pages/Library.jsx';
@@ -278,10 +280,10 @@ export function Studio({ userId, account, accountControls }) {
   const setupBody = () => ({ genre: preferences.genre, theme: preferences.theme, brand: preferences.channelName || undefined });
   // Sidebar navigation. A plan picked on the landing page before sign-in opens Buy credits with it selected.
   const [pendingPlan] = useState(takePendingPlan);
-  const [activeNav, setActiveNav] = useState(pendingPlan ? 'credits' : 'overview');
+  const [activeNav, setActiveNav] = useState(instagramLoginWaiting() ? 'instagram' : pendingPlan ? 'credits' : 'overview');
   // The tab title follows the page (it said "Sign in" after signing in until a reload).
   useEffect(() => {
-    const names = { overview: 'Home', create: 'Create reel', drafts: 'Drafts', library: 'Library', preferences: 'Preferences', credits: 'Credits', 'payment-success': 'Payment received', advanced: 'Advanced studio' };
+    const names = { overview: 'Home', create: 'Create reel', drafts: 'Drafts', library: 'Library', preferences: 'Preferences', instagram: 'Instagram', credits: 'Credits', 'payment-success': 'Payment received', advanced: 'Advanced studio' };
     document.title = `${names[activeNav] ?? 'Studio'} — SocialStudio`;
   }, [activeNav]);
   const [buyPlanId, setBuyPlanId] = useState(pendingPlan);
@@ -837,6 +839,16 @@ export function Studio({ userId, account, accountControls }) {
             </button>
             <button
               type="button"
+              className={`sidebar-nav-item ${activeNav === 'instagram' ? 'active' : ''}`}
+              onClick={() => setActiveNav('instagram')}
+            >
+              <div className="sidebar-nav-left">
+                <InstagramIcon size={15} />
+                <span>Instagram</span>
+              </div>
+            </button>
+            <button
+              type="button"
               className={`sidebar-nav-item ${activeNav === 'credits' || activeNav === 'payment-success' ? 'active' : ''}`}
               onClick={() => openCredits('buy')}
             >
@@ -884,12 +896,15 @@ export function Studio({ userId, account, accountControls }) {
             onBuyCredits={() => openBuyCredits()}
             onOpenAdvanced={(id) => { if (id) handleLoadSessionIntoStudio({ id }); else setActiveNav('advanced'); }}
             onDone={loadSessions}
+            onOpenInstagram={() => setActiveNav('instagram')}
           />
         )}
 
         {activeNav === 'preferences' && (
           <Preferences preferences={preferences} reelOptions={reelOptions} onSave={savePreferences} credits={credits} onOpenCredits={openCredits} />
         )}
+
+        {activeNav === 'instagram' && <InstagramPage onOpenReel={id => openSimpleReel(id, 'render')} />}
 
         {activeNav === 'credits' && (
           <Credits credits={credits} tab={creditsTab} onTabChange={setCreditsTab} selectedPlanId={buyPlanId}

@@ -10,6 +10,8 @@ import { startRenderWorker } from './modules/render/render-queue.js';
 import { startPlanWorker } from './modules/kit/plan-queue.js';
 import { startPictureRetry } from './modules/kit/picture-retry.js';
 import { initReelStorage, reelMedia } from './modules/storage/reel-store.js';
+import { initInstagramStorage } from './modules/instagram/instagram-store.js';
+import { startPublishWorker } from './modules/instagram/publish-queue.js';
 
 const authConfig = studioAuthConfig(process.env);
 if (process.env.NODE_ENV === 'production' && !reelMedia) throw new Error('Hosted Studio requires private Cloudinary reel storage.');
@@ -25,6 +27,9 @@ if (process.env.RENDER_WORKER !== 'off') startRenderWorker();
 // Plans and picture retries stay in this process: they change reels through its session cache.
 if (process.env.PLAN_WORKER !== 'off') startPlanWorker();
 if (process.env.PICTURE_RETRY !== 'off') startPictureRetry();
+// Instagram posts go out from this process (needs INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET and INSTAGRAM_REDIRECT_URI).
+await initInstagramStorage();
+if (process.env.INSTAGRAM_PUBLISHER !== 'off') startPublishWorker();
 
 const port = Number(process.env.PORT || process.env.API_PORT || 4000);
 createApp(authConfig).listen(port, () => console.log(`SocialStudio API running at http://localhost:${port}`));

@@ -6,6 +6,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import { accountRouter } from './modules/accounts/account.routes.js';
 import { studioAuthConfig, studioAuthentication } from './modules/accounts/auth.js';
+import { instagramRouter } from './modules/instagram/instagram.routes.js';
 import { kitRouter } from './modules/kit/kit.routes.js';
 import { paymentsRouter } from './modules/payments/payments.routes.js';
 import { mountMediaRoutes } from './modules/pipeline/media.routes.js';
@@ -45,6 +46,7 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
   // Account (plans are public; the rest needs sign-in)
   app.use('/api', accountRouter(auth));
   app.use('/api/payments', paymentsRouter(auth));
+  app.use('/api/instagram', instagramRouter({ auth, frontendOrigin: authConfig.frontendOrigin }));
 
   // Reel pipeline: signed in, and any reel named in the request must be the user's own.
   app.use('/api/pipeline', ...auth.api, requireOwnSession);
