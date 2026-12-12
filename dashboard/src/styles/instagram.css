@@ -62,9 +62,6 @@
 .ig-phone video { display: block; width: 100%; aspect-ratio: 9 / 16; background: #000; }
 .ig-novideo { aspect-ratio: 9 / 16; display: grid; place-items: center; color: #71717a; }
 
-.ig-done { align-items: flex-start; }
-.ig-success { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 600; color: #4ade80; }
-.ig-progress { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; font-weight: 600; color: #fafafa; }
 .ig-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); border-top-color: currentColor; animation: ig-spin .8s linear infinite; }
 .ig-status .ig-spinner { width: 11px; height: 11px; }
 @keyframes ig-spin { to { transform: rotate(360deg); } }

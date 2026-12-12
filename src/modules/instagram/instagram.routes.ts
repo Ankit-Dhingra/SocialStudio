@@ -8,7 +8,7 @@ import { accountId } from '../accounts/auth.js';
 import { readStoredReel, reelMedia, shownVideo } from '../storage/reel-store.js';
 import { canPublish, instagramApi, instagramConfig, InstagramError, type Fetch } from './instagram-api.js';
 import {
-  accountView, cancelReelPosts, InstagramAccount, InstagramPost, pendingStatuses, postView, publishLimits,
+  accountView, InstagramAccount, InstagramPost, pendingStatuses, postView, publishLimits,
 } from './instagram-store.js';
 import { runPublishQueueSoon } from './publish-queue.js';
 import { checkLoginState, loginState, readSignedRequest, sealToken } from './token-box.js';
@@ -197,12 +197,6 @@ export function instagramRouter({ auth, frontendOrigin, fetcher, env = process.e
     res.status(201).json({ post: postView(post.toObject()) });
   }));
 
-  router.get('/posts/:id', handle(async (req, res) => {
-    const post = await findOwnPost(req, res);
-    if (!post) return res.status(404).json({ error: 'Post not found.' });
-    res.json({ post: postView(post) });
-  }));
-
   async function findOwnPost(req: express.Request, res: express.Response) {
     if (!/^[a-f0-9]{24}$/.test(req.params.id)) return null;
     return InstagramPost.findOne({ _id: req.params.id, userId: accountId(res) }).lean();
@@ -249,4 +243,3 @@ export function instagramRouter({ auth, frontendOrigin, fetcher, env = process.e
   return router;
 }
 
-export { cancelReelPosts };

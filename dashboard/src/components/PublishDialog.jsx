@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CalendarClock, Check, ExternalLink, Send, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, Send, X } from 'lucide-react';
 import { captionCount, captionTooLong, igApi, InstagramIcon, showTime, timeZoneName, toLocalInput } from '../lib/instagram.jsx';
 import { useDialog } from './AppDialog.jsx';
 import '../styles/instagram.css';
@@ -23,7 +23,6 @@ export function PublishDialog({ reel, onClose, onOpenInstagram }) {
   const [caption, setCaption] = useState(reel.caption ?? '');
   const [shareToFeed, setShareToFeed] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [post, setPost] = useState(null);
 
   useEffect(() => {
     igApi('/account').then(setSetup).catch(failure => setError(failure.message));
@@ -31,15 +30,6 @@ export function PublishDialog({ reel, onClose, onOpenInstagram }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-
-  // While it goes out, follow it until Instagram has it.
-  useEffect(() => {
-    if (!post || post.scheduled || !['scheduled', 'processing'].includes(post.status)) return undefined;
-    const timer = setInterval(() => {
-      igApi(`/posts/${post.id}`).then(data => setPost(data.post)).catch(() => {});
-    }, 4000);
-    return () => clearInterval(timer);
-  }, [post]);
 
   const video = versions.find(version => version.n === versionN) ?? versions.at(-1);
   const limits = setup?.limits ?? { scheduleDaysAhead: 10, pendingPerUser: 10, minLeadMinutes: 5 };
@@ -61,14 +51,9 @@ export function PublishDialog({ reel, onClose, onOpenInstagram }) {
         reelId: reel.id, version: versionN ?? undefined, caption, shareToFeed, when, publishAt: when === 'schedule' ? atDate.toISOString() : undefined,
       } });
       // Straight to the Instagram page, where it shows as posting (or scheduled): nothing left here to click twice.
-      if (onOpenInstagram) {
-        toast(when === 'now' ? `Posting to @${data.post.username}…` : `Scheduled for ${showTime(data.post.publishAt)}`);
-        onClose();
-        onOpenInstagram();
-        return;
-      }
-      setPost(data.post);
-      setStep('done');
+      toast(when === 'now' ? `Posting to @${data.post.username}…` : `Scheduled for ${showTime(data.post.publishAt)}`);
+      onClose();
+      onOpenInstagram();
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   }
@@ -81,7 +66,7 @@ export function PublishDialog({ reel, onClose, onOpenInstagram }) {
     body = (
       <div className="ig-stack">
         <p className="ig-muted">{account ? `Your Instagram login for @${account.username} has expired. Connect again to publish.` : 'Connect your Instagram account once, then publish any reel to it in a click.'}</p>
-        <button type="button" className="cr-btn cr-btn-primary" onClick={() => { onClose(); onOpenInstagram?.(); }}><InstagramIcon size={14} /><span>{account ? 'Connect again' : 'Connect Instagram'}</span></button>
+        <button type="button" className="cr-btn cr-btn-primary" onClick={() => { onClose(); onOpenInstagram(); }}><InstagramIcon size={14} /><span>{account ? 'Connect again' : 'Connect Instagram'}</span></button>
       </div>
     );
   } else if (step === 'when' && setup) {
@@ -148,39 +133,16 @@ export function PublishDialog({ reel, onClose, onOpenInstagram }) {
         </div>
       </div>
     );
-  } else if (step === 'done' && post) {
-    const live = post.status === 'scheduled' && !post.scheduled || post.status === 'processing';
-    body = (
-      <div className="ig-stack ig-done">
-        {post.status === 'published' && <>
-          <p className="ig-success"><Check size={18} /> Posted on @{post.username}</p>
-          {post.permalink && <a className="cr-btn cr-btn-primary" href={post.permalink} target="_blank" rel="noreferrer"><ExternalLink size={14} /><span>View on Instagram</span></a>}
-        </>}
-        {post.status === 'scheduled' && post.scheduled && <>
-          <p className="ig-success"><CalendarClock size={18} /> Scheduled for {showTime(post.publishAt)}</p>
-          <p className="ig-muted">You can change the time or caption, or cancel it, on the Instagram page until it goes out.</p>
-        </>}
-        {live && <>
-          <p className="ig-progress"><span className="ig-spinner" /> Posting to @{post.username}…</p>
-          <p className="ig-muted">Instagram is processing the video. This usually takes a minute or two; you can close this window and it will still post.</p>
-        </>}
-        {post.status === 'failed' && <p className="ig-error">{post.error || 'Publishing failed.'}</p>}
-        <div className="ig-actions">
-          <button type="button" className="cr-btn cr-btn-quiet" onClick={() => { onClose(); onOpenInstagram?.(); }}>Open Instagram page</button>
-          <button type="button" className="cr-btn cr-btn-secondary" onClick={onClose}>Done</button>
-        </div>
-      </div>
-    );
   }
 
   return (
     <div className="app-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && step !== 'preview') onClose(); }}>
       <div className={`ig-dialog${step === 'preview' ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label="Publish to Instagram">
         <div className="ig-dialog-head">
-          <h3><InstagramIcon size={16} /> {step === 'preview' ? 'Preview your post' : step === 'done' ? 'Publish to Instagram' : 'Publish to Instagram'}</h3>
+          <h3><InstagramIcon size={16} /> {step === 'preview' ? 'Preview your post' : 'Publish to Instagram'}</h3>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close"><X size={15} /></button>
         </div>
-        {reel.title && step !== 'done' && <p className="ig-muted ig-reel-name">{reel.title}</p>}
+        {reel.title && <p className="ig-muted ig-reel-name">{reel.title}</p>}
         {error && step !== 'preview' && <p className="ig-error">{error}</p>}
         {body}
       </div>
