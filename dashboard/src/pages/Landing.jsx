@@ -9,7 +9,6 @@ const DEMOS = [
   { id: 'whatsapp', title: 'How WhatsApp delivers 1,000 messages after a week offline', topic: 'System design', tag: 'Tech' },
   { id: 'fastag', title: 'How FASTag deducts toll automatically', topic: 'Payments', tag: 'Auto' },
   { id: 'finance', title: '₹5,000 SIP for 20 years', topic: 'Personal finance', tag: 'Finance' },
-  { id: 'upi', title: 'How UPI sends money in 2 seconds', topic: 'Payments', tag: 'Fintech' },
 ];
 
 const TOPICS = ['WhatsApp offline sync', 'UPI payments', 'FASTag tolls', 'SIP compounding', 'Kafka queues', 'Zomato delivery ETA', 'Credit score', 'Uber surge pricing', 'GST invoices', 'Netflix streaming', 'Redis caching', 'Instagram likes'];
@@ -67,20 +66,6 @@ function useReveal(dependency) {
     items.forEach(item => observer.observe(item));
     return () => observer.disconnect();
   }, [dependency]);
-}
-
-/** Keep only demos whose video file exists (the finance demo may not be rendered yet). */
-function useAvailableDemos() {
-  const [demos, setDemos] = useState(DEMOS.slice(0, 2));
-  useEffect(() => {
-    let alive = true;
-    Promise.all(DEMOS.map(demo => fetch(`/demos/${demo.id}.mp4`, { method: 'HEAD' })
-      .then(response => (response.ok && (response.headers.get('content-type') || '').includes('video') ? demo : null))
-      .catch(() => null)))
-      .then(list => { if (alive) setDemos(list.filter(Boolean)); });
-    return () => { alive = false; };
-  }, []);
-  return demos;
 }
 
 const spotlight = event => {
@@ -205,7 +190,7 @@ const untilt = event => { event.currentTarget.style.setProperty('--ry', '0deg');
 
 function Hero({ demos }) {
   const [muted, setMuted] = useState(true);
-  const demo = demos[0] ?? DEMOS[0];
+  const demo = demos[0];
   const words = ['Turn', 'any', 'topic', 'into a'];
   return (
     <section className="lp-hero">
@@ -372,7 +357,7 @@ function IgShowcase({ poster }) {
 }
 
 function InstagramSection({ demos }) {
-  const poster = `/demos/${(demos[0] ?? DEMOS[0]).id}.jpg`;
+  const poster = `/demos/${demos[0].id}.jpg`;
   const points = [
     { icon: Send, title: 'One click to publish', text: 'Approve the preview and your reel goes live on Instagram — no downloading, no phone transfers.' },
     { icon: CalendarClock, title: 'Schedule up to 10 days ahead', text: 'Pick the hour your audience is online. Change the time or cancel any post before it goes out.' },
@@ -549,7 +534,7 @@ export function Footer() {
 }
 
 export function Landing() {
-  const demos = useAvailableDemos();
+  const demos = DEMOS;
   useReveal(demos.length);
   useEffect(() => { document.title = 'SocialStudio — Turn any topic into a viral explainer reel'; }, []);
   return (

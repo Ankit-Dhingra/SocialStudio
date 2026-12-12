@@ -2,12 +2,12 @@
 // No AI model writes anything here; only the voice (TTS_PROVIDER) and story images (Cloudflare) are generated.
 // Sessions have no user, so they never show up in anyone's Library.
 //
-//   npx tsx demo/reels/make.ts --id upi --voice      script.json → session → voiceover; prints the numbered words for cues
-//   npx tsx demo/reels/make.ts --id upi --words      print the numbered words again
-//   npx tsx demo/reels/make.ts --id upi --check      validate <id>.reel.json against the voiceover
-//   npx tsx demo/reels/make.ts --id upi --images     make missing story images (reuses demo/reels/<id>/images/* when present)
-//   npx tsx demo/reels/make.ts --id upi --stills     render inspection stills to output/demo/<id>/stills
-//   npx tsx demo/reels/make.ts --id upi --render     final MP4 → output/demo/<id>/<id>.mp4 and the web copy + poster in dashboard/public/demos
+//   npx tsx demo/reels/make.ts --id whatsapp --voice      script.json → session → voiceover; prints the numbered words for cues
+//   npx tsx demo/reels/make.ts --id whatsapp --words      print the numbered words again
+//   npx tsx demo/reels/make.ts --id whatsapp --check      validate <id>.reel.json against the voiceover
+//   npx tsx demo/reels/make.ts --id whatsapp --images     make missing story images (reuses demo/reels/<id>/images/* when present)
+//   npx tsx demo/reels/make.ts --id whatsapp --stills     render inspection stills to output/demo/<id>/stills
+//   npx tsx demo/reels/make.ts --id whatsapp --render     final MP4 → output/demo/<id>/<id>.mp4 and the web copy + poster in dashboard/public/demos
 //   npx tsx demo/reels/make.ts --cleanup             delete the demo sessions and their media (keeps demo/reels and the web copies)
 import '../../src/bootstrap/runtime-env.js';
 import { execFileSync } from 'node:child_process';
@@ -169,7 +169,7 @@ function cleanup() {
 if (has('cleanup')) cleanup();
 else {
   const id = arg('id');
-  if (!id) throw new Error('Pass --id <reel> (whatsapp, fastag, finance, upi) or --cleanup.');
+  if (!id) throw new Error('Pass --id <reel> (a folder in demo/reels, e.g. whatsapp) or --cleanup.');
   if (has('voice')) await voice(id);
   if (has('words')) printWords(id);
   if (has('check')) attachSpec(id);

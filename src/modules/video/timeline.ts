@@ -214,7 +214,7 @@ export function buildVideoTimeline(
       let elapsed = 0;
       let rangeIndex = 0;
       let consumed = 0;
-      wordFrames = weights.map((w,i) => {
+      wordFrames = weights.map(w => {
         const target = elapsed / sum * voiced;
         elapsed += w;
         while (rangeIndex+1 < speechRanges.length && consumed + speechRanges[rangeIndex].end - speechRanges[rangeIndex].start <= target) {

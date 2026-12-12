@@ -1,7 +1,7 @@
 // Public pages anyone can open, signed in or not: /pricing, /terms, /privacy, /refund-policy, /data-deletion, /contact.
 // Business details come from lib/business.js. Legal text is written for an Indian online service selling digital credits.
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { ArrowRight, Check, Mail, MapPin, Send } from 'lucide-react';
 import { Faq, Footer, Nav, Pricing } from './Landing.jsx';
 import { business } from '../lib/business.js';
 import '../styles/landing.css';
@@ -74,7 +74,7 @@ function PricingPage({ signedIn }) {
 function TermsPage({ signedIn }) {
   return (
     <LegalPage title="Terms of service" signedIn={signedIn}
-      intro={`These terms are an agreement between you and ${business.legalName} (“SocialStudio”, “we”, “us”). By creating an account or using SocialStudio you agree to them. If you don’t agree, please don’t use the service.`}>
+      intro={`These terms are an agreement between you and ${business.legalName} (“we”, “us”). By creating an account or using SocialStudio you agree to them. If you don’t agree, please don’t use the service.`}>
       <h2>1. The service</h2>
       <p>SocialStudio is an online tool that writes scripts, creates Hindi and Hinglish voice-overs, animates scenes and renders short vertical videos (“reels”). It can also publish or schedule your reels to an Instagram account you connect.</p>
       <h2>2. Your account</h2>
@@ -117,7 +117,7 @@ function TermsPage({ signedIn }) {
       <h2>10. Governing law and disputes</h2>
       <p>These terms are governed by the laws of India. Courts in {business.city} have exclusive jurisdiction. Before going to court, please contact us so we can try to resolve the issue.</p>
       <h2>11. Grievance officer</h2>
-      <p>Under the Information Technology Act, 2000 and the Consumer Protection (E-Commerce) Rules, 2020, our Grievance Officer is <b>{business.grievanceOfficer}</b>, reachable at <a href={`mailto:${business.email}`}>{business.email}</a> or {business.phone}. We acknowledge complaints within 48 hours and resolve them within 30 days.</p>
+      <p>Under the Information Technology Act, 2000 and the Consumer Protection (E-Commerce) Rules, 2020, you can reach our Grievance Officer at <a href={`mailto:${business.email}`}>{business.email}</a> or by post at {business.legalName}, {business.address}. We acknowledge complaints within 48 hours and resolve them within 30 days.</p>
     </LegalPage>
   );
 }
@@ -126,7 +126,7 @@ function TermsPage({ signedIn }) {
 function PrivacyPage({ signedIn }) {
   return (
     <LegalPage title="Privacy policy" signedIn={signedIn}
-      intro={`This policy explains what personal data ${business.legalName} (“SocialStudio”, “we”) collects, why, who we share it with and the choices you have. It follows the Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000.`}>
+      intro={`This policy explains what personal data ${business.legalName} (“we”) collects, why, who we share it with and the choices you have. It follows the Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000.`}>
       <h2>1. What we collect</h2>
       <ul>
         <li><b>Account details</b> — your name, email address and profile picture, through our sign-in provider (Clerk).</li>
@@ -179,7 +179,7 @@ function PrivacyPage({ signedIn }) {
       <h2>9. Changes</h2>
       <p>If we change this policy in a meaningful way, we’ll tell you in the app or by email. The date at the top shows the latest version.</p>
       <h2>10. Grievance officer</h2>
-      <p><b>{business.grievanceOfficer}</b> · <a href={`mailto:${business.email}`}>{business.email}</a> · {business.phone} · {business.address}</p>
+      <p>Grievance Officer, {business.legalName} · <a href={`mailto:${business.email}`}>{business.email}</a> · {business.address}</p>
     </LegalPage>
   );
 }
@@ -267,8 +267,7 @@ function ContactPage({ signedIn }) {
           <p>Questions about credits, a reel that didn’t come out right, Instagram publishing or a business enquiry — send us a message and we’ll reply within 2 working days.</p>
           <ul>
             <li><Mail size={16} /><a href={`mailto:${business.email}`}>{business.email}</a></li>
-            <li><Phone size={16} />{business.phone}</li>
-            <li><MapPin size={16} />{business.legalName}, {business.address}</li>
+            <li><MapPin size={16} />{business.address}</li>
           </ul>
         </div>
         <div className="pp-form-card">
