@@ -231,6 +231,8 @@ export const HookSceneSchema = z.object({
   type: z.literal('hook'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(6),
@@ -243,6 +245,8 @@ export const CodeWalkthroughSceneSchema = z.object({
   type: z.literal('code'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(8),
@@ -255,6 +259,8 @@ export const RequestFlowSceneSchema = z.object({
   type: z.literal('requestFlow'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(8),
@@ -267,6 +273,8 @@ export const QueueTimelineSceneSchema = z.object({
   type: z.literal('queueTimeline'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(8),
@@ -279,6 +287,8 @@ export const ComparisonSceneSchema = z.object({
   type: z.literal('comparison'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(8),
@@ -291,6 +301,8 @@ export const CollectionSceneSchema = z.object({
   type: z.literal('collection'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(8),
@@ -303,6 +315,8 @@ export const RaceConditionSceneSchema = z.object({
   type: z.literal('raceCondition'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(8),
@@ -315,6 +329,8 @@ export const SummarySceneSchema = z.object({
   type: z.literal('summary'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(8),
@@ -327,6 +343,8 @@ export const SmartphoneMockupSceneSchema = z.object({
   type: z.literal('smartphoneMockup'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(8),
@@ -339,6 +357,8 @@ export const H3SpatialMapSceneSchema = z.object({
   type: z.literal('h3SpatialMap'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(8),
@@ -351,6 +371,8 @@ export const ArchitecturePipelineSceneSchema = z.object({
   type: z.literal('architecturePipeline'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(8),
@@ -363,6 +385,8 @@ export const TradeoffHUDSceneSchema = z.object({
   type: z.literal('tradeoffHUD'),
   narration: z.string().min(10),
   spokenNarration: z.string().trim().min(1).optional(),
+  /** The narration in Roman Hinglish, word for word (captions and screen text); absent on reels made before it existed. */
+  caption: z.string().trim().min(1).optional(),
   onScreenText: HumanReadableText,
   technicalKeyPoint: z.string(),
   durationTargetSec: z.number().min(1).max(60).default(8),

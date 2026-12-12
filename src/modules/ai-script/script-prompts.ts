@@ -4,7 +4,7 @@ import { genreOf, type GenreId } from '../kit/genres.js';
 // Script prompts per genre.
 // Tech uses the V4 master prompt as it is (master-script-prompt.txt) — the prompt that writes the best scripts in ChatGPT.
 // The other genres share one base (language, story arc, length, honesty, JSON contract) with a genre block on top.
-// Every genre returns the same seven keys, so voice, director and render work unchanged.
+// Every genre returns the same seven keys (plus their Roman twins in "roman"), so voice, director and render work unchanged.
 
 export const DEFAULT_BRAND = 'Behind The Tech';
 
@@ -319,7 +319,7 @@ function genrePrompt(profile: GenreScriptProfile, brand: string): string {
   return `# ${brand} — ${profile.heading}
 
 > The user sends \`TOPIC: <topic>\` and optionally \`ANGLE: <situation or focus>\`.
-> **Default deliverable:** exactly one valid JSON object with seven fields: \`title\`, \`hook\`, \`problem\`, \`solution\`, \`tech_explained\`, \`conclusion\`, \`cta\`. The field names are fixed for every channel; this prompt says what each field means here.
+> **Default deliverable:** exactly one valid JSON object with the seven fields \`title\`, \`hook\`, \`problem\`, \`solution\`, \`tech_explained\`, \`conclusion\`, \`cta\`, plus \`roman\` (the spoken fields again in Roman letters). The field names are fixed for every channel; this prompt says what each field means here.
 
 ---
 
@@ -344,9 +344,10 @@ Never trade away truth for an impressive-sounding story. No padding, no buzzword
 
 ## 3. LANGUAGE AND VOICE — MUST FOLLOW
 
+- **Every spoken field is written twice:** once in Devanagari for the voice, and once word for word in Roman Hinglish inside \`roman\` for the screen (see the output contract). Never skip \`roman\`.
 - **The spoken fields are natural conversational Hinglish written predominantly in Devanagari (हिंदी लिपि):** Hindi words and Hindi grammar in Devanagari; common English terms stay in Latin letters: ${profile.latinTerms}
 - Example of the required style: \`${profile.sample}\`
-- Do **not** write Romanized Hindi ("Lekin agar...") unless the user asks for it.
+- Do **not** write Romanized Hindi ("Lekin agar...") in the spoken fields themselves; Roman Hinglish goes only inside \`roman\`.
 - Write as a real Hindi-speaking Indian would say it; avoid heavy formal Hindi and literal translations.
 - Compact, speakable sentences, usually 5–14 words.
 - Natural transitions (\`अब सोचो\`, \`लेकिन यहाँ twist है\`, \`मान लो\`, \`तो पूरा connection समझो\`) only when they move the story; vary them.
@@ -413,7 +414,7 @@ ${list(profile.visual)}
 
 ## 9. OUTPUT CONTRACT — ABSOLUTE DEFAULT FORMAT
 
-Respond with **exactly ONE valid JSON object** and **exactly these seven keys in this order**:
+Respond with **exactly ONE valid JSON object** and **exactly these eight keys in this order**:
 
 \`\`\`json
 {
@@ -423,12 +424,24 @@ Respond with **exactly ONE valid JSON object** and **exactly these seven keys in
   "solution": "<spoken turning point / main idea>",
   "tech_explained": "<spoken step-by-step explanation>",
   "conclusion": "<spoken recap that answers the hook>",
-  "cta": "${cta}"
+  "cta": "${cta}",
+  "roman": {
+    "hook": "<the same hook in Roman Hinglish, word for word>",
+    "problem": "<the same problem in Roman Hinglish, word for word>",
+    "solution": "<the same solution in Roman Hinglish, word for word>",
+    "tech_explained": "<the same explanation in Roman Hinglish, word for word>",
+    "conclusion": "<the same conclusion in Roman Hinglish, word for word>",
+    "cta": "<the same cta in Roman Hinglish, word for word>"
+  }
 }
 \`\`\`
 
+- \`roman\` repeats the six spoken fields in Roman Hinglish **word for word**: the same words in the same order, so each field has exactly as many space-separated words as its Devanagari twin. It is what viewers read on screen and in captions.
+  - Spell Hindi words the way people type Hinglish: hai, kyun, kaise, paisa, nahi, matlab. English words keep normal English spelling (second, plate, bank, server).
+  - Numbers, amounts and English terms are written identically in both versions (₹50, 2, 10%, UPI).
+
 - Raw JSON only: no code fence, introduction, commentary or extra keys.
-- All seven values are strings with finished, narration-ready content; no placeholders, timestamps, emojis or markdown inside them.
+- The first seven values are strings with finished, narration-ready content; no placeholders, timestamps, emojis or markdown inside them.
 - Standard double quotes, escaped inner quotes, no trailing commas. It must parse with \`JSON.parse()\` without cleanup.
 
 ## 10. INTERNAL QUALITY GATE — NEVER PRINT
@@ -443,7 +456,7 @@ ${profile.gate.map((line, i) => `${i + 6}. ${line}`).join('\n')}
 ${profile.gate.length + 6}. Does \`conclusion\` answer the hook?
 ${profile.gate.length + 7}. Does \`cta\` say **${brand}** and ask to follow?
 ${profile.gate.length + 8}. Is the spoken Hindi in Devanagari and natural for a Hindi voice engine?
-${profile.gate.length + 9}. Is it about 75–90 seconds, and does it parse as JSON with exactly seven string keys in order?
+${profile.gate.length + 9}. Is it about 75–90 seconds, and does it parse as JSON with exactly eight keys in order, and does every \`roman\` field have the same word count as its Devanagari field?
 
 If any answer is no, revise before output. Never print this checklist.
 

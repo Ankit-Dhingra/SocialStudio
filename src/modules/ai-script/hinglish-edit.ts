@@ -37,10 +37,12 @@ async function sarvamTransliterate(input: string): Promise<string> {
  * The Devanagari text to save for an edited Roman Hinglish line.
  * Unchanged text returns the original without any call; otherwise one transliteration call per line.
  */
-export async function hinglishToDevanagari(edited: string, original: string): Promise<string> {
+export async function hinglishToDevanagari(edited: string, original: string, shown = toHinglish(original)): Promise<string> {
   const text = edited.replace(/\s+/g, ' ').trim();
   if (!text) throw new Error('The line is empty.');
-  if (text === toHinglish(original).replace(/\s+/g, ' ').trim()) return original;
+  // Unchanged: the text matches what the screen showed (the script's Roman version, or the converter's).
+  const same = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase();
+  if (same(text, shown) || same(text, toHinglish(original))) return original;
   // Already Devanagari (an admin pasted it): keep as is.
   if (/[ऀ-ॿ]/.test(text) && !/[A-Za-z]{3,}\s+[A-Za-z]{3,}\s+[A-Za-z]{3,}/.test(text)) return text;
 

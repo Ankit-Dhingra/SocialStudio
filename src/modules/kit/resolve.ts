@@ -233,7 +233,7 @@ export function resolveReel(rawInput: unknown, segments: NarrationSegment[]): Re
 export function segmentsFromSession(session: {
   timeline: { segments: Array<{ startFrame: number; durationInFrames: number; wordFrames?: number[] }> };
   audioResult?: { clips?: Array<{ spokenText?: string }> };
-  storyboard: { scenes: Array<{ narration: string }> };
+  storyboard: { scenes: Array<{ narration: string; caption?: string }> };
 }): NarrationSegment[] {
   return session.timeline.segments.map((segment, index) => {
     const wordFrames = segment.wordFrames ?? [];
@@ -242,9 +242,12 @@ export function segmentsFromSession(session: {
     // Prefer the script as written for captions (keeps "FASTag" even when the voice was told to say "फास्टैग").
     const candidates = [split(session.storyboard.scenes[index]?.narration), split(session.audioResult?.clips?.[index]?.spokenText)]
       .filter(candidate => candidate.length && candidate.length === wordFrames.length);
-    const [words, altWords] = candidates;
-    if (!words) throw new Error(`Scene ${index}: the saved word timings do not match the narration. Regenerate the voiceover.`);
-    return { start: segment.startFrame, duration: segment.durationInFrames, words, wordFrames, altWords };
+    const [timed, spoken] = candidates;
+    if (!timed) throw new Error(`Scene ${index}: the saved word timings do not match the narration. Regenerate the voiceover.`);
+    // The scene's Roman caption, word for word with the narration, is what people read; the Devanagari stays for matching cues.
+    const caption = split(session.storyboard.scenes[index]?.caption);
+    if (caption.length === wordFrames.length) return { start: segment.startFrame, duration: segment.durationInFrames, words: caption, wordFrames, altWords: timed };
+    return { start: segment.startFrame, duration: segment.durationInFrames, words: timed, wordFrames, altWords: spoken };
   });
 }
 

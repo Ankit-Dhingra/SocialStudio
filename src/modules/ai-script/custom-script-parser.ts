@@ -1,3 +1,4 @@
+import { romanCuts } from './script-versions.js';
 import { Storyboard, StoryboardSchema, StoryboardSceneSchema } from '../contracts/storyboard.js';
 
 export function isCreatorScript(obj: any): boolean {
@@ -281,16 +282,23 @@ export function convertCreatorScriptToStoryboard(obj: any, topicFallback = 'Cust
   const rawScenes: Array<{
     section: 'hook' | 'problem' | 'solution' | 'tech' | 'conclusion' | 'cta';
     narration: string;
+    caption?: string;
     subIndex: number;
     totalSub: number;
   }> = [];
 
-  hookCuts.forEach((n, i) => rawScenes.push({ section: 'hook', narration: n, subIndex: i, totalSub: hookCuts.length }));
-  problemCuts.forEach((n, i) => rawScenes.push({ section: 'problem', narration: n, subIndex: i, totalSub: problemCuts.length }));
-  solutionCuts.forEach((n, i) => rawScenes.push({ section: 'solution', narration: n, subIndex: i, totalSub: solutionCuts.length }));
-  techCuts.forEach((n, i) => rawScenes.push({ section: 'tech', narration: n, subIndex: i, totalSub: techCuts.length }));
-  conclusionCuts.forEach((n, i) => rawScenes.push({ section: 'conclusion', narration: n, subIndex: i, totalSub: conclusionCuts.length }));
-  ctaCuts.forEach((n, i) => rawScenes.push({ section: 'cta', narration: n, subIndex: i, totalSub: ctaCuts.length }));
+  // Each cut's caption is the same words of the block's Roman version (see script-versions.ts).
+  const roman = obj.roman && typeof obj.roman === 'object' ? obj.roman : {};
+  const add = (section: typeof rawScenes[number]['section'], cuts: string[], romanBlock: unknown) => {
+    const captions = romanCuts(cuts, typeof romanBlock === 'string' ? romanBlock : undefined);
+    cuts.forEach((n, i) => rawScenes.push({ section, narration: n, ...(captions[i] ? { caption: captions[i] } : {}), subIndex: i, totalSub: cuts.length }));
+  };
+  add('hook', hookCuts, roman.hook);
+  add('problem', problemCuts, roman.problem);
+  add('solution', solutionCuts, roman.solution);
+  add('tech', techCuts, roman.tech_explained);
+  add('conclusion', conclusionCuts, roman.conclusion);
+  add('cta', ctaCuts, roman.cta);
 
   if (rawScenes.length === 0) {
     rawScenes.push({ section: 'hook', narration: hook || title, subIndex: 0, totalSub: 1 });
@@ -448,6 +456,7 @@ export function convertCreatorScriptToStoryboard(obj: any, topicFallback = 'Cust
       sceneIndex: idx,
       type,
       narration: item.narration,
+      ...(item.caption ? { caption: item.caption } : {}),
       onScreenText,
       technicalKeyPoint,
       durationTargetSec,

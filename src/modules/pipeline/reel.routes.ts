@@ -4,6 +4,7 @@ import express, { type RequestHandler } from 'express';
 import { masterScriptService, type ScriptSession } from '../ai-script/master-script-service.js';
 import { hinglishToDevanagari, toHinglish } from '../ai-script/hinglish-edit.js';
 import { brandName } from '../ai-script/script-prompts.js';
+import { lineWords, tidyLine } from '../ai-script/script-versions.js';
 
 export const scriptBlocks = [
   { key: 'hook', label: 'Hook' },
@@ -14,9 +15,9 @@ export const scriptBlocks = [
   { key: 'cta', label: 'Follow line' },
 ] as const;
 
-/** Roman Hinglish for reading: sentences start with a capital letter. */
-function readable(devanagari: string) {
-  return toHinglish(devanagari).replace(/(^|[.!?]\s+)([a-z])/g, (_, lead, letter) => lead + letter.toUpperCase());
+/** Roman Hinglish for reading: the script's own Roman version when it has one, else converted; sentences start with a capital letter. */
+function readable(devanagari: string, roman?: string) {
+  return (roman || toHinglish(devanagari)).replace(/(^|[.!?]\s+)([a-z])/g, (_, lead, letter) => lead + letter.toUpperCase());
 }
 
 /** Where the reel is in the flow, so the dashboard opens the right step. */
@@ -41,10 +42,10 @@ export function reelView(session: ScriptSession) {
     brand: brandName(session.brand),
     step: stepOf(session),
     finalized: !!session.finalized,
-    script: script ? scriptBlocks.map(({ key, label }) => ({ key, label, hinglish: readable(String(script[key] ?? '')) })) : [],
+    script: script ? scriptBlocks.map(({ key, label }) => ({ key, label, hinglish: readable(String(script[key] ?? ''), script.roman?.[key]) })) : [],
     scenes: (session.storyboard?.scenes ?? []).map((scene, index) => ({
       index,
-      hinglish: readable(scene.narration),
+      hinglish: readable(scene.narration, scene.caption),
       audioUrl: voiced ? clips[index]?.url ?? null : null,
       durationSec: voiced ? clips[index]?.durationSec ?? null : null,
       needsVoice: !voiced || (session.pendingVoice ?? []).includes(index),
@@ -76,7 +77,12 @@ export function reelRouter({ persist, work }: { persist: (session: ScriptSession
     if (!text || text.length > 3000) return res.status(400).json({ error: 'Write the text (up to 3,000 characters).' });
     const updated = { ...session.sevenKeyScript };
     if (key === 'title') updated.title = text.slice(0, 120);
-    else if (scriptBlocks.some(block => block.key === key)) updated[key] = await hinglishToDevanagari(text, String(updated[key] ?? ''));
+    else if (scriptBlocks.some(block => block.key === key)) {
+      // What the user typed in Roman is what viewers will read; the voice gets its Devanagari twin.
+      const shown = readable(String(updated[key] ?? ''), updated.roman?.[key]);
+      updated[key] = await hinglishToDevanagari(text, String(updated[key] ?? ''), shown);
+      updated.roman = { ...updated.roman, [key]: text };
+    }
     else return res.status(400).json({ error: 'Unknown script block.' });
     const saved = await masterScriptService.createCustomSession(updated, session.topic, session.id, session.angle, session.userId);
     await persist(saved);
@@ -92,9 +98,12 @@ export function reelRouter({ persist, work }: { persist: (session: ScriptSession
     if (busyRender(session)) return res.status(409).json({ error: 'Wait for the render to finish.' });
     const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     if (text.length < 10 || text.length > 2000) return res.status(400).json({ error: 'A scene needs 10 to 2,000 characters.' });
-    const devanagari = await hinglishToDevanagari(text, scene.narration);
+    const devanagari = await hinglishToDevanagari(text, scene.narration, readable(scene.narration, scene.caption));
     if (devanagari !== scene.narration) {
       scene.narration = devanagari;
+      // The typed line becomes the caption when its words line up with the voice's; otherwise captions use the converter.
+      if (!/\p{Script=Devanagari}/u.test(text) && lineWords(text).length === lineWords(devanagari).length) scene.caption = tidyLine(text);
+      else delete scene.caption;
       delete scene.spokenNarration;
       session.pendingVoice = [...new Set([...(session.pendingVoice ?? []), index])].sort((a, b) => a - b);
       await persist(session);

@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import { Storyboard, StoryboardSchema, SceneTypeEnum } from '../contracts/storyboard.js';
 import { scriptPrompt, scriptRequest } from './script-prompts.js';
 import { convertCreatorScriptToStoryboard, decodePastedScript, isCreatorScript, parseCustomScriptToStoryboard } from './custom-script-parser.js';
+import { completeScriptVersions } from './script-versions.js';
 
 dotenv.config();
 
@@ -839,8 +840,13 @@ export class MasterScriptService {
     const structuredScript = decoded && typeof decoded === 'object' && !Array.isArray(decoded)
       ? decoded as Record<string, any>
       : typeof customScript === 'string' ? tryParseSevenKeyJson(customScript) : null;
-    const storyboard = await parseCustomScriptToStoryboard(structuredScript ?? customScript, topicFallback);
-    const scriptObj = structuredScript ?? { title: topicFallback, hook: customScript };
+    // A script of spoken blocks (generated, pasted JSON or plain pasted text) gets its Roman and Devanagari versions lined up first.
+    const plainText = typeof customScript === 'string' && !structuredScript && decoded === undefined && customScript.trim() && !/^\s*\{\s*"/.test(customScript);
+    const creator = structuredScript && isCreatorScript(structuredScript) ? { ...structuredScript }
+      : plainText ? { title: topicFallback, hook: customScript as string } : undefined;
+    if (creator) await completeScriptVersions(creator, (prompt, system) => this.callLLM(prompt, system));
+    const storyboard = await parseCustomScriptToStoryboard(creator ?? structuredScript ?? customScript, topicFallback);
+    const scriptObj = creator ?? structuredScript ?? { title: topicFallback, hook: customScript };
     const existing = existingSessionId ? this.getSession(existingSessionId) : undefined;
     const id = existingSessionId || `session_${randomUUID()}`;
     const rawText = typeof customScript === 'string' ? customScript : JSON.stringify(scriptObj, null, 2);
