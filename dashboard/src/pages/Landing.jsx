@@ -1,7 +1,7 @@
 // Public landing page shown to signed-out visitors at "/". Sign in → /sign-in, free trial → /sign-up (both Clerk).
 // Nav, Footer, Pricing and Faq are shared with the public pages (PublicPages.jsx).
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Bookmark, Building2, CalendarClock, Captions, Check, ChevronDown, Clapperboard, Hash, Heart, Image as ImageIcon, Languages, MessageCircle, MousePointer2, Play, Send, Sparkles, Volume2, VolumeX, Wand2, X, Zap } from 'lucide-react';
+import { ArrowRight, Bookmark, Building2, CalendarClock, Captions, Check, ChevronDown, Clapperboard, Hash, Heart, Image as ImageIcon, Languages, Menu, MessageCircle, MousePointer2, Play, Send, Sparkles, Volume2, VolumeX, Wand2, X, Zap } from 'lucide-react';
 import '../styles/landing.css';
 import { rememberPendingPlan } from '../lib/pending-plan.js';
 
@@ -82,25 +82,44 @@ export function Logo() {
 export function Nav({ home = true, signedIn = false }) {
   const at = id => (home ? `#${id}` : `/#${id}`);
   const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = event => event.key === 'Escape' && setOpen(false);
+    const onResize = () => window.innerWidth > 1024 && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize); };
+  }, [open]);
+  const links = [[at('demos'), 'Demos'], [at('how'), 'How it works'], [at('instagram'), 'Instagram'], ['/pricing', 'Pricing'], [at('faq'), 'FAQ']];
   return (
-    <header className={`lp-nav ${scrolled ? 'is-scrolled' : ''}`}>
+    <header className={`lp-nav ${scrolled || open ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>
       <div className="lp-container lp-nav-inner">
         <Logo />
         <nav className="lp-nav-links">
-          <a href={at('demos')}>Demos</a><a href={at('how')}>How it works</a><a href={at('instagram')}>Instagram</a><a href="/pricing">Pricing</a><a href={at('faq')}>FAQ</a>
+          {links.map(([href, label]) => <a key={label} href={href}>{label}</a>)}
         </nav>
         <div className="lp-nav-actions">
           {signedIn
             ? <a href="/" className="lp-btn lp-btn-primary">Open studio <ArrowRight size={14} /></a>
             : <><a href="/sign-in" className="lp-btn lp-btn-ghost">Sign in</a><a href="/sign-up" className="lp-btn lp-btn-primary">Start free trial</a></>}
+          <button type="button" className="lp-nav-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="lp-nav-menu" onClick={() => setOpen(value => !value)}>
+            {open ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
       </div>
+      {open && (
+        <nav id="lp-nav-menu" className="lp-nav-menu lp-container">
+          {links.map(([href, label]) => <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>)}
+          {!signedIn && <a href="/sign-in" className="lp-nav-menu-signin">Sign in</a>}
+        </nav>
+      )}
     </header>
   );
 }
