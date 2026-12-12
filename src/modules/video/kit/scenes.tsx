@@ -2,6 +2,7 @@
 import React from 'react';
 import { logoKey, type KitLogo } from '../../kit/logo-key.js';
 import { lucideIcon } from '../../kit/icons.js';
+import { vectorTextAdvance } from '../../render/vector-text-metrics.js';
 import { StoryFx, type StoryEffect } from './story-fx.js';
 import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
 import { IPhoneMockup, type PhoneLook } from '../PremiumVisuals.js';
@@ -853,11 +854,13 @@ export function CtaScene({ scene, brand }: { scene: { kicker?: string; line: str
   const line = usePop(scene.lineAt ?? 20, 12);
   const follow = usePop(scene.followAt, 10);
   const pulse = f >= scene.followAt ? 1 + Math.sin((f - scene.followAt) / 4) * 0.04 : 1;
+  // Long channel names shrink to stay on one line (down to 56px) instead of wrapping into the Follow button.
+  const brandSize = Math.round(Math.min(96, Math.max(56, 860 / Math.max(1, vectorTextAdvance(brand) * 1.15))));
   return (
     <AbsoluteFill>
       <div style={{ position: 'absolute', top: 560, left: 60, right: 140, textAlign: 'center', opacity: logo, transform: `scale(${0.9 + logo * 0.1})` }}>
         {scene.kicker && <div style={{ fontFamily: mono, fontSize: 30, letterSpacing: 8, color: C.cyan }}>{scene.kicker}</div>}
-        <div style={{ fontFamily: display, fontWeight: T.displayWeight, fontSize: 96, color: C.ink, letterSpacing: T.sketch ? 0 : -2, marginTop: 14 }}>{brand}</div>
+        <div style={{ fontFamily: display, fontWeight: T.displayWeight, fontSize: brandSize, color: C.ink, letterSpacing: T.sketch ? 0 : -2, marginTop: 14, lineHeight: 1.05 }}>{brand}</div>
         <div style={{ fontFamily: sans, fontWeight: 700, fontSize: 38, color: C.secondary, marginTop: 20, opacity: line }}>{scene.line}</div>
       </div>
       <div style={{ position: 'absolute', top: 1000, left: 60, right: 140, display: 'flex', justifyContent: 'center', opacity: follow }}>

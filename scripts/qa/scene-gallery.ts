@@ -70,15 +70,16 @@ const cases: Case[] = [
     parts: [{ label: 'Antenna', tone: 'cyan', at: at(s, 0, 2) }, { label: 'Chip', tone: 'purple', at: at(s, 1, 2) }] }) },
   { name: 'diagram-6', scene: s => ({ kind: 'diagram', title: { text: 'Six parts' }, center: { label: 'FASTag', icon: 'radio' },
     parts: Array.from({ length: 6 }, (_, i) => ({ label: `Part ${i + 1}`, sub: 'Short sub', tone: tones[i % 5], at: at(s, i, 6) })) }) },
-  { name: 'cta', scene: s => ({ kind: 'cta', kicker: 'SYSTEM DESIGN', line: 'Follow QA Tech Bytes', followAt: at(s, 0, 1) }) },
+  { name: 'cta', scene: s => ({ kind: 'cta', kicker: 'SYSTEM DESIGN · REELS', line: 'Har app ke peeche ki engineering', followAt: at(s, 0, 1) }) },
 ].filter(item => !only || only.some(name => item.name.startsWith(name)));
 
 const segments: NarrationSegment[] = cases.map((_, i) => ({
   start: i * WORDS * FRAMES_PER_WORD, duration: WORDS * FRAMES_PER_WORD,
   words: Array.from({ length: WORDS }, (_, k) => `word${k}`), wordFrames: Array.from({ length: WORDS }, (_, k) => k * FRAMES_PER_WORD),
 }));
+const brand = arg('--brand') ?? 'QA Tech Bytes';
 const spec = {
-  version: 'kit/1', header: { series: 'Gallery', topic: 'Layout check', brand: 'QA Tech Bytes' }, assets: [],
+  version: 'kit/1', header: { series: 'Gallery', topic: 'Layout check', brand }, assets: [],
   beats: cases.map((item, i) => ({ scenes: [i, i], shots: [{ scene: item.scene(i) }] })),
 };
 const reel = resolveReel(spec, segments);

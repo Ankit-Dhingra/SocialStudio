@@ -5,7 +5,7 @@ import { cleanPastedText } from '../dashboard/src/lib/paste-clean.js';
 import { KitCueError, cueFrame, normalizeSpec, resolveReel, type NarrationSegment } from '../src/modules/kit/resolve.js';
 import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
 import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';
-import { autoFit, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
+import { autoFit, devanagariHeadingIssues, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
 import { reelBeat } from '../src/modules/kit/reel-spec.js';
 import { toHinglish } from '../src/modules/video/hinglish-text.js';
 
@@ -288,4 +288,11 @@ test('a scene that keeps failing stops the plan with a draft; Try again plans on
   assert.deepEqual(second.calls, ['cards'], 'only the missing scene is planned again');
   assert.equal(done.spec.beats.length, 3);
   assert.equal((done.spec.beats[1].shots[0].scene as any).kind, 'cards');
+});
+
+test('one-word Devanagari headings go back to the model; phrases and Roman headings pass', () => {
+  assert.equal(devanagariHeadingIssues({ shots: [{ scene: { kind: 'cards', title: { text: 'नीली' } } }] }).length, 1);
+  assert.equal(devanagariHeadingIssues({ shots: [{ scene: { kind: 'flow', titles: [{ text: 'OK' }, { text: 'नीली' }] } }] }).length, 1);
+  assert.deepEqual(devanagariHeadingIssues({ shots: [{ scene: { kind: 'cards', title: { text: 'नीली रोशनी क्यों' } } }] }), []);
+  assert.deepEqual(devanagariHeadingIssues({ shots: [{ scene: { kind: 'cards', title: { text: 'Toll' } } }] }), []);
 });

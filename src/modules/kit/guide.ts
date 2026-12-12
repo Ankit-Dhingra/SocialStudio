@@ -24,7 +24,7 @@ The kit renders the look automatically (the reel's theme: colours, fonts, cards,
 - One action at a time: one thing moves or appears, THEN the next. Never animate two unrelated things on the same word.
 - Continuity: reuse the script's own names and values (₹180, "Rahul", "10:00 AM", "1857") in the story, the explanation and the payoff. Nodes keep the same id inside a scene.
 - Accuracy: show only what the narration says. Mark illustrations honestly (sub: "example", "simplified"). No invented internals, no invented numbers.
-- Headings: aim for under ~26 characters so they stay on one big line (longer ones are shrunk or wrapped, and the scene moves down).
+- Headings: a short Roman Hinglish phrase of 2–6 words ("Toll kaise katta hai", "Paisa double kab"), under ~26 characters so they stay on one big line. Never a single translated word.
 - Text: Roman Hinglish or short English terms on screen ("Paisa double", "ACK ✓"). Never Devanagari on screen. Keep labels short (limits below are enforced).
 - Real logos: whenever something on screen is a real company or product (PhonePe, HDFC Bank, Zerodha, NASA, Uber), set "logo" to its proper name. The studio finds the official logo automatically; generic things use an icon instead.
 - Cover every narration scene exactly once, in order, with beats.
@@ -171,7 +171,7 @@ Use for anatomy (the heart and its parts), what an SIP is made of, the parts of 
 
   cta: `### kind "cta" — the last scene
 { "kind": "cta", "kicker": "SYSTEM DESIGN · REELS", "line": "≤40", "lineAt": cue, "followAt": cue }   // followAt on the word "follow"
-- line = what the viewer gets, in the script's words ("Roz ki cheezon ke peeche ka science"). Never repeat the kicker or the channel name in it; the brand is drawn below.`,
+- kicker and line are filled in by the studio (the genre's label and promise; the channel name and Follow button are drawn too). You only choose lineAt and followAt.`,
 };
 
 export const guideVocabulary = `## Allowed values

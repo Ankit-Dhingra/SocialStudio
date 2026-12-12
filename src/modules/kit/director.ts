@@ -106,6 +106,30 @@ export function romanizeScreenText<T>(value: T): T {
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, romanizeScreenText(item)])) as T;
 }
 
+/**
+ * A heading written in Devanagari that is a single word comes out as one sound-spelled word ("नीली" → "nili"), which reads
+ * as nonsense on screen. Those go back to the model to rewrite as a short Roman Hinglish phrase.
+ */
+export function devanagariHeadingIssues(raw: any): string[] {
+  const issues: string[] = [];
+  const visit = (value: any, path: string) => {
+    if (Array.isArray(value)) return value.forEach((item, i) => visit(item, `${path}.${i}`));
+    if (!value || typeof value !== 'object') return;
+    for (const [key, item] of Object.entries(value)) {
+      const heading = (key === 'title' || key === 'titles') ? item : undefined;
+      for (const title of Array.isArray(heading) ? heading : heading ? [heading] : []) {
+        const text = typeof title === 'string' ? title : (title as any)?.text;
+        if (typeof text === 'string' && /\p{Script=Devanagari}/u.test(text) && text.trim().split(/\s+/).length < 2) {
+          issues.push(`${path}.${key}: heading "${text}" must be a short Roman Hinglish phrase of 2–6 words, not one Devanagari word.`);
+        }
+      }
+      visit(item, `${path}.${key}`);
+    }
+  };
+  visit(raw, 'beat');
+  return issues;
+}
+
 /** Story images the plan made but no scene shows become extra poses of the hook, cut at even points of its narration. */
 export function useSparePoses(spec: ReelSpec, segments: NarrationSegment[]) {
   const shown = new Set<string>();
@@ -429,6 +453,8 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
       for (let attempt = 0; attempt < tries && !accepted; attempt++) {
         try {
           const raw = parse(await client.json(context + feedback, beatSystem(item.kind, session.genre), 6000));
+          const headings = devanagariHeadingIssues(raw);
+          if (headings.length) { last = headings; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${headings.join('\n- ')}`; continue; }
           // Devanagari screen text is turned into Roman script before validation, so length limits apply to what is shown.
           const result = validateBeat(autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(dropEchoLabels(fixIcons(wrapFlatShots({ ...raw, scenes: item.scenes })))), segments), segments), assetIds)), assetIds, segments, item.scenes);
           if (result.beat) result.issues.push(...qualityIssues(result.beat));
@@ -449,12 +475,10 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
   const failed = beats.filter(beat => !beat).length;
   if (failed) throw new PlanIncomplete({ key, outline, beats }, failed);
   onProgress({ message: 'Visual plan ready.', completed: outline.beats.length, total: outline.beats.length });
-  // The CTA line must say what the viewer gets; models often echo the kicker or the channel name instead.
+  // The closing words are the studio's, not the model's: the genre's label and promise (models padded them with the kicker
+  // and channel name until they were cut off). The channel name and the Follow button are drawn by the scene itself.
   for (const beat of beats as ReelBeat[]) for (const shot of beat.shots) {
-    const scene = shot.scene;
-    if (scene.kind === 'cta' && (/behind\s*the\b/i.test(scene.line) || (scene.kicker && scene.line.toUpperCase().includes(scene.kicker.toUpperCase())))) {
-      scene.line = genreOf(session.genre).ctaLine;
-    }
+    if (shot.scene.kind === 'cta') Object.assign(shot.scene, { kicker: genreOf(session.genre).ctaKicker, line: genreOf(session.genre).ctaLine });
   }
   return { spec: useSparePoses({ version: 'kit/1', header: outline.header, assets: outline.assets, beats: beats as ReelBeat[] }, segments), model: ai.name, issues };
 }
