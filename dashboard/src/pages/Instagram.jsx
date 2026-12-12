@@ -36,12 +36,23 @@ export function InstagramPage({ onOpenReel }) {
       .finally(() => { setBusy(''); load(); });
   }, [load, toast]);
 
-  // Refresh while something is going out.
+  // Going out now (Publish now, or a scheduled time that has come) shows at the top of Recent; the rest is Scheduled.
+  const goingOut = post => post.status === 'processing' || !post.scheduled || new Date(post.publishAt) <= new Date();
+  const posting = posts.pending.filter(goingOut);
+  const upcoming = posts.pending.filter(post => !goingOut(post));
+
+  // Refresh while something is going out, and say when it has posted.
   useEffect(() => {
-    if (!posts.pending.some(post => post.status === 'processing' || new Date(post.publishAt) <= new Date())) return undefined;
-    const timer = setInterval(load, 8000);
+    if (!posting.length) return undefined;
+    const timer = setInterval(load, 4000);
     return () => clearInterval(timer);
-  }, [posts, load]);
+  }, [posting.length, load]);
+  const [seen, setSeen] = useState(() => new Set());
+  useEffect(() => {
+    const fresh = posts.recent.filter(post => post.status === 'published' && !seen.has(post.id) && Date.now() - new Date(post.publishedAt).getTime() < 120_000);
+    if (fresh.length) toast(`Posted on @${fresh[0].username}`);
+    if (posts.recent.some(post => !seen.has(post.id))) setSeen(new Set(posts.recent.map(post => post.id)));
+  }, [posts.recent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function connect() {
     setBusy('connect');
@@ -130,20 +141,29 @@ export function InstagramPage({ onOpenReel }) {
         <section className="cr-card">
           <div className="ig-section-head">
             <h3>Scheduled</h3>
-            {limits && <span className="ig-muted">{posts.pending.length} of {limits.pendingPerUser} · up to {limits.scheduleDaysAhead} days ahead · {timeZoneName}</span>}
+            {limits && <span className="ig-muted">{upcoming.length} of {limits.pendingPerUser} · up to {limits.scheduleDaysAhead} days ahead · {timeZoneName}</span>}
           </div>
-          {posts.pending.length === 0 && <p className="ig-muted">Nothing scheduled. Open a finished reel and choose Publish → Schedule.</p>}
+          {upcoming.length === 0 && <p className="ig-muted">Nothing scheduled. Open a finished reel and choose Publish → Schedule.</p>}
           <div className="ig-list">
-            {posts.pending.map(post => <ScheduledPost key={post.id} post={post} limits={limits} onChanged={load} onCancel={() => cancelPost(post)} onOpenReel={onOpenReel} />)}
+            {upcoming.map(post => <ScheduledPost key={post.id} post={post} limits={limits} onChanged={load} onCancel={() => cancelPost(post)} onOpenReel={onOpenReel} />)}
           </div>
         </section>
       )}
 
-      {(account || posts.recent.length > 0) && (
+      {(account || posts.recent.length > 0 || posting.length > 0) && (
         <section className="cr-card">
           <div className="ig-section-head"><h3>Recent</h3></div>
-          {posts.recent.length === 0 && <p className="ig-muted">Posts you publish appear here.</p>}
+          {posts.recent.length === 0 && posting.length === 0 && <p className="ig-muted">Posts you publish appear here.</p>}
           <div className="ig-list">
+            {posting.map(post => (
+              <div key={post.id} className="ig-row">
+                <div className="ig-row-main">
+                  <strong>{post.reelTitle || 'Reel'}{post.version ? <small> · version {post.version}</small> : null}</strong>
+                  <span className="ig-muted">{post.error ? `Trying again: ${post.error}` : 'Instagram is processing the video. This usually takes a minute or two.'}{post.username ? ` · @${post.username}` : ''}</span>
+                </div>
+                <span className="ig-status processing"><span className="ig-spinner" /> Posting…</span>
+              </div>
+            ))}
             {posts.recent.map(post => (
               <div key={post.id} className="ig-row">
                 <div className="ig-row-main">

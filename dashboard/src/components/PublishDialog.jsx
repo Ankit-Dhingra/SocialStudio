@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarClock, Check, ExternalLink, Send, X } from 'lucide-react';
 import { captionCount, captionTooLong, igApi, InstagramIcon, showTime, timeZoneName, toLocalInput } from '../lib/instagram.jsx';
+import { useDialog } from './AppDialog.jsx';
 import '../styles/instagram.css';
 
 const day = 86_400_000;
@@ -11,6 +12,7 @@ const day = 86_400_000;
  * reel: { id, title, caption, versions: [{ n, mediaUrl }] (newest last) }.
  */
 export function PublishDialog({ reel, onClose, onOpenInstagram }) {
+  const { toast } = useDialog();
   const [setup, setSetup] = useState(null);
   const [error, setError] = useState('');
   const [step, setStep] = useState('when');
@@ -58,6 +60,13 @@ export function PublishDialog({ reel, onClose, onOpenInstagram }) {
       const data = await igApi('/posts', { method: 'POST', body: {
         reelId: reel.id, version: versionN ?? undefined, caption, shareToFeed, when, publishAt: when === 'schedule' ? atDate.toISOString() : undefined,
       } });
+      // Straight to the Instagram page, where it shows as posting (or scheduled): nothing left here to click twice.
+      if (onOpenInstagram) {
+        toast(when === 'now' ? `Posting to @${data.post.username}…` : `Scheduled for ${showTime(data.post.publishAt)}`);
+        onClose();
+        onOpenInstagram();
+        return;
+      }
       setPost(data.post);
       setStep('done');
     } catch (failure) { setError(failure.message); }
