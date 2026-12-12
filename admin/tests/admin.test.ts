@@ -116,3 +116,10 @@ test('CSV cells are quoted and never run as spreadsheet formulas', async () => {
   assert.equal(csvCell(1199), '1199');
   assert.equal(csvCell(null), '');
 });
+
+test('the contact inbox opens on new messages and only knows real topics', async () => {
+  const { contactQuery } = await import('../server/contact.js');
+  assert.deepEqual(contactQuery.parse({}), { status: 'new', topic: 'all', q: '', page: 1 });
+  assert.equal(contactQuery.safeParse({ topic: 'Delete my data' }).success, true);
+  assert.equal(contactQuery.safeParse({ topic: 'Something else' }).success, false);
+});

@@ -6,6 +6,7 @@ import { NotEnoughCredits } from '../../src/modules/accounts/credits.js';
 import { activePlans } from '../../src/modules/accounts/plans.js';
 import { adminAccess } from './admin-auth.js';
 import { logAdmin } from './audit.js';
+import { contactQuery, listMessages, setMessageStatus } from './contact.js';
 import { adminOverview } from './overview.js';
 import { listPayments, paymentsCsv, paymentsQuery } from './payments.js';
 import { listPlans, planInput, savePlan } from './plans.js';
@@ -97,6 +98,15 @@ export function adminRouter(auth: StudioAuth) {
     const day = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
     res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="socialstudio-payments-${day}.csv"` });
     res.send(csv);
+  }));
+
+  // Contact us
+  router.get('/contact', handle(req => listMessages(contactQuery.parse(req.query))));
+  router.post('/contact/:id/status', handle(async (req, res) => {
+    const status = req.body?.status === 'answered' ? 'answered' : 'new';
+    const message = await setMessageStatus(req.params.id, status);
+    await logAdmin(req, res, status === 'answered' ? 'contact.answered' : 'contact.reopened', { type: 'contact', id: req.params.id }, { topic: message.topic });
+    return { ok: true };
   }));
 
   return router;

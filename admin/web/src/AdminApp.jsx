@@ -6,13 +6,14 @@ import { Overview } from './pages/Overview.jsx';
 import { Users } from './pages/Users.jsx';
 import { Plans } from './pages/Plans.jsx';
 import { Payments } from './pages/Payments.jsx';
+import { Contact } from './pages/Contact.jsx';
 
 const SECTIONS = [
   { id: 'overview', label: 'Overview', icon: Gauge, page: Overview },
   { id: 'users', label: 'Users', icon: UsersIcon, page: Users },
   { id: 'plans', label: 'Plans', icon: Package, page: Plans },
   { id: 'payments', label: 'Payments', icon: CreditCard, page: Payments },
-  { id: 'contact', label: 'Contact us', icon: Inbox },
+  { id: 'contact', label: 'Contact us', icon: Inbox, page: Contact },
   { id: 'banner', label: 'Banner', icon: Megaphone },
   { id: 'usage', label: 'API usage', icon: Zap },
 ];

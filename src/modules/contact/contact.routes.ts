@@ -13,6 +13,8 @@ const messageSchema = new Schema({
   message: { type: String, required: true },
   /** 'new' until someone has answered it. */
   status: { type: String, enum: ['new', 'answered'], default: 'new', index: true },
+  /** When it was marked answered in admin. */
+  answeredAt: { type: Date, default: null },
 }, { timestamps: true, versionKey: false, collection: 'contact_messages' });
 
 export const ContactMessage = mongoose.models.ContactMessage ?? mongoose.model('ContactMessage', messageSchema);
