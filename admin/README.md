@@ -1,0 +1,35 @@
+# SocialStudio Admin
+
+Everything admin lives in this folder:
+
+- `server/`: the admin API (`/api/admin/*`). It is not a separate server: `src/app.ts` plugs it into the main API,
+  so it uses the same database, models and credit rules from `src/modules`.
+- `web/`: the admin screens, a small React app of its own, served at `/admin`.
+- `tests/`: admin tests (part of `npm test`).
+
+## Who can open it
+
+Only the owner account (`OWNER_CLERK_USER_ID` + `OWNER_EMAIL` in `.env`), and only in a session that signed in with
+two-factor authentication (Clerk's second factor). Anyone else gets "not found" from the API; the owner without 2FA gets
+a page explaining how to sign in again with it. Every change made from admin is saved in the `admin_audit` collection.
+
+## Run it locally
+
+```
+npm --prefix admin/web install   # once
+npm run dev:admin                # admin dev server on 5180 (ADMIN_DEV_PORT)
+```
+
+Open it through the dashboard address: `FRONTEND_URL` + `/admin` (e.g. http://127.0.0.1:5179/admin). The dashboard dev
+server forwards `/admin` to the admin dev server, so sign-in runs on the same origin as in production.
+
+## Production
+
+`npm run build:admin` writes `admin/web/dist`; the API serves it at `/admin` (the Dockerfile builds it).
+
+## Sections
+
+| Section | State |
+|---|---|
+| Overview | Done: users, money, reels, credits, contact messages (your own account left out) |
+| Users, Plans, Payments, Contact us, Banner, API usage | Next |

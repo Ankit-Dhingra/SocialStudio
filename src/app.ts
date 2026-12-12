@@ -4,6 +4,7 @@ import path from 'node:path';
 import cors from 'cors';
 import express from 'express';
 import mongoose from 'mongoose';
+import { adminRouter } from '../admin/server/routes.js';
 import { accountRouter } from './modules/accounts/account.routes.js';
 import { contactRouter } from './modules/contact/contact.routes.js';
 import { studioAuthConfig, studioAuthentication } from './modules/accounts/auth.js';
@@ -53,6 +54,9 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
   app.use('/api/payments', paymentsRouter(auth));
   app.use('/api/instagram', instagramRouter({ auth, frontendOrigin: authConfig.frontendOrigin }));
 
+  // Admin: owner only, with two-factor sign-in (code in admin/)
+  app.use('/api/admin', adminRouter(auth));
+
   // Reel pipeline: signed in, and any reel named in the request must be the user's own.
   app.use('/api/pipeline', ...auth.api, requireOwnSession);
   app.use('/api/pipeline/kit', kitRouter({ persist, work: studioWork }));
@@ -60,7 +64,12 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
   app.use('/api/pipeline', scriptRouter(), voiceRouter());
   mountMediaRoutes(app, auth);
 
-  // Built dashboard (single-page app)
+  // Built admin app at /admin, then the built dashboard (single-page apps)
+  const adminDist = path.resolve('admin/web/dist');
+  if (fs.existsSync(adminDist)) {
+    app.use('/admin', express.static(adminDist));
+    app.get(['/admin', '/admin/*'], (_req, res) => res.sendFile(path.join(adminDist, 'index.html')));
+  }
   const dashboardDist = path.resolve('dashboard/dist');
   if (fs.existsSync(dashboardDist)) {
     app.use(express.static(dashboardDist));

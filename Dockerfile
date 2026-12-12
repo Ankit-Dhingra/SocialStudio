@@ -31,13 +31,15 @@ COPY package*.json ./
 RUN npm ci --include=dev
 COPY dashboard/package*.json ./dashboard/
 RUN npm --prefix dashboard ci
+COPY admin/web/package*.json ./admin/web/
+RUN npm --prefix admin/web ci
 
 # Pre-download and cache Remotion headless browser binary at build time
 RUN node -e "require('@remotion/renderer').ensureBrowser().then(r => console.log('✔ [Build] Browser ensured:', r))"
 
 # Copy codebase
 COPY . .
-RUN npm --prefix dashboard run build
+RUN npm --prefix dashboard run build && npm --prefix admin/web run build
 
 # Create media directories
 RUN mkdir -p /app/media/tmp /app/media/runs /app/media/sessions

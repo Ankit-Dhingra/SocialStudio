@@ -15,7 +15,7 @@ const messageSchema = new Schema({
   status: { type: String, enum: ['new', 'answered'], default: 'new', index: true },
 }, { timestamps: true, versionKey: false, collection: 'contact_messages' });
 
-const ContactMessage = mongoose.models.ContactMessage ?? mongoose.model('ContactMessage', messageSchema);
+export const ContactMessage = mongoose.models.ContactMessage ?? mongoose.model('ContactMessage', messageSchema);
 
 export const contactInput = z.object({
   name: z.string().trim().min(2, 'Please enter your name.').max(80, 'Name is too long.'),
