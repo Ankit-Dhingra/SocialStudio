@@ -73,6 +73,11 @@ export function dropEchoLabels(value: any): any {
     const echoes = [plain(out[main]), out.icon, out.look, out.kind].filter(Boolean).map(word => plain(String(word)));
     if (!text || echoes.includes(text) || echoWords.has(text) || isKnownIcon(text.replace(/ /g, '-'))) delete out[small];
   }
+  // Only store nodes have a look: a store look with no kind means a store; on any other kind the look is dropped.
+  if (typeof out.label === 'string' && out.look !== undefined && out.kind !== 'store') {
+    if (out.kind === undefined && (storeLooks as readonly string[]).includes(out.look)) out.kind = 'store';
+    else if (out.kind === undefined || (nodeKinds as readonly string[]).includes(out.kind)) delete out.look;
+  }
   return out;
 }
 

@@ -360,3 +360,11 @@ test('a new version is free only when nothing in the video changed', async () =>
     (s: any) => { s.kitVisuals.spec.beats.push(2); },
   ]) { const s = base(); change(s); assert.notEqual(renderRevision(s), same); }
 });
+
+test('a look on a node that is not a store is repaired', () => {
+  const [a, b, c, d] = dropEchoLabels([
+    { label: 'Bank server', kind: 'service', look: 'bank' }, { label: 'Wallet', look: 'wallet' },
+    { label: 'Phone', look: 'shiny' }, { label: 'Ledger', kind: 'store', look: 'book' },
+  ]);
+  assert.deepEqual([a, b, c, d], [{ label: 'Bank server', kind: 'service' }, { label: 'Wallet', look: 'wallet', kind: 'store' }, { label: 'Phone' }, { label: 'Ledger', kind: 'store', look: 'book' }]);
+});
