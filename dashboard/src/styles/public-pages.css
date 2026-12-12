@@ -1,0 +1,71 @@
+/* Public pages (pricing, legal, contact) — built on the landing page's look (.lp, landing.css). */
+.pp-main { padding-top: 68px; min-height: 70vh; }
+/* Sections borrowed from the landing page fade in there on scroll; here they show at once. */
+.pp-main [data-reveal] { opacity: 1; transform: none; }
+.pp-main a:not(.lp-btn) { color: #c4b5fd; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(196,181,253,.4); }
+.pp-main a:not(.lp-btn):hover { text-decoration-color: currentColor; }
+.lp-fine a { color: var(--lp-dim); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Legal */
+.pp-legal { max-width: 800px; padding: 72px 0 0; }
+.pp-head { padding-bottom: 32px; border-bottom: 1px solid var(--lp-line); margin-bottom: 12px; }
+.pp-head h1 { font-size: clamp(34px, 5vw, 52px); letter-spacing: -0.045em; line-height: 1.05; font-weight: 650; margin: 0; }
+.pp-updated { color: var(--lp-faint); font-size: 14px; margin: 14px 0 0; }
+.pp-intro { color: var(--lp-dim); font-size: 17px; line-height: 1.7; margin: 20px 0 0; }
+.pp-body h2 { font-size: 21px; letter-spacing: -0.02em; font-weight: 620; margin: 40px 0 12px; }
+.pp-body p, .pp-body li { color: #d4d4d8; font-size: 15.5px; line-height: 1.75; }
+.pp-body p { margin: 0 0 12px; }
+.pp-body ul, .pp-body ol { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 6px; }
+.pp-body li::marker { color: var(--lp-faint); }
+.pp-body b { color: var(--lp-text); font-weight: 600; }
+.pp-contact-box { margin-top: 56px; padding: 26px 28px; border-radius: 20px; border: 1px solid var(--lp-line-strong); background: linear-gradient(135deg, rgba(167,139,250,.08), rgba(34,211,238,.04) 60%, transparent), var(--lp-card); }
+.pp-contact-box h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+.pp-contact-box p { margin: 0; color: var(--lp-dim); font-size: 15px; line-height: 1.65; }
+.pp-faint { color: var(--lp-faint) !important; font-size: 13px !important; margin-top: 10px !important; }
+.pp-confirm { display: flex; gap: 14px; align-items: flex-start; margin: 28px 0 4px; padding: 18px 20px; border-radius: 16px; border: 1px solid rgba(74,222,128,.35); background: rgba(74,222,128,.07); color: #4ade80; }
+.pp-confirm div { display: grid; gap: 4px; }
+.pp-confirm b { color: var(--lp-text); }
+.pp-confirm span { color: var(--lp-dim); font-size: 14.5px; }
+.pp-confirm code { font-family: var(--font-mono); color: var(--lp-text); }
+
+/* Pricing */
+.pp-pricing .lp-section:first-child { padding-top: 72px; }
+.pp-credits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 48px; }
+.pp-credits div { padding: 22px; border-radius: 18px; border: 1px solid var(--lp-line); background: var(--lp-card); display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; }
+.pp-credits b { font-size: 15px; font-weight: 600; }
+.pp-credits p { grid-column: 1 / -1; margin: 10px 0 0; color: var(--lp-dim); font-size: 14px; line-height: 1.6; }
+
+/* Contact */
+.pp-contact { display: grid; grid-template-columns: 1fr 1.05fr; gap: 64px; align-items: start; padding: 88px 0 0; }
+.pp-contact-copy h1 { font-size: clamp(34px, 4.6vw, 52px); letter-spacing: -0.045em; line-height: 1.06; font-weight: 650; margin: 0; }
+.pp-contact-copy > p { color: var(--lp-dim); font-size: 17px; line-height: 1.65; margin: 18px 0 30px; }
+.pp-contact-copy ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.pp-contact-copy li { display: flex; gap: 12px; align-items: center; color: var(--lp-dim); font-size: 15px; }
+.pp-contact-copy li svg { flex: none; color: var(--lp-cyan); }
+.pp-form-card { position: relative; padding: 30px; border-radius: 24px; border: 1px solid var(--lp-line-strong); background: rgba(12,12,15,.8); box-shadow: 0 40px 100px -40px rgba(139,92,246,.45); }
+.pp-form-card form { display: grid; gap: 16px; }
+.pp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pp-form-card label { display: grid; gap: 7px; font-size: 13.5px; font-weight: 550; color: var(--lp-dim); }
+.pp-form-card input, .pp-form-card select, .pp-form-card textarea {
+  width: 100%; font: inherit; font-size: 15px; font-weight: 400; color: var(--lp-text); background: rgba(255,255,255,.03);
+  border: 1px solid var(--lp-line-strong); border-radius: 12px; padding: 11px 13px; outline: none; transition: border-color .2s, box-shadow .2s;
+}
+.pp-form-card textarea { resize: vertical; min-height: 140px; line-height: 1.55; }
+.pp-form-card select option { background: #0c0c0e; }
+.pp-form-card input:focus, .pp-form-card select:focus, .pp-form-card textarea:focus { border-color: rgba(167,139,250,.7); box-shadow: 0 0 0 3px rgba(167,139,250,.18); }
+.pp-form-card button[disabled] { opacity: .6; cursor: wait; }
+.pp-hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.pp-error { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; color: #fda4af; background: rgba(244,63,94,.08); border: 1px solid rgba(244,63,94,.3); }
+.pp-sent { text-align: center; padding: 30px 10px; display: grid; justify-items: center; gap: 10px; }
+.pp-sent-icon { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: #4ade80; background: rgba(74,222,128,.12); border: 1px solid rgba(74,222,128,.35); animation: lp-chip-in .5s both; }
+.pp-sent h2 { margin: 6px 0 0; font-size: 24px; letter-spacing: -0.03em; }
+.pp-sent p { margin: 0 0 12px; color: var(--lp-dim); }
+
+@media (max-width: 1024px) {
+  .pp-credits { grid-template-columns: 1fr 1fr; }
+  .pp-contact { grid-template-columns: 1fr; gap: 40px; }
+}
+@media (max-width: 720px) {
+  .pp-credits, .pp-row { grid-template-columns: 1fr; }
+  .pp-form-card { padding: 22px; }
+}

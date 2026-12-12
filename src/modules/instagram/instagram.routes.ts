@@ -75,11 +75,9 @@ export function instagramRouter({ auth, frontendOrigin, fetcher, env = process.e
     const igUserId = await forget(req);
     if (!igUserId) return res.sendStatus(400);
     const code = createHash('sha256').update(`${igUserId}:${Date.now()}`).digest('hex').slice(0, 16);
-    res.json({ url: `${frontendOrigin}/api/instagram/deletion/${code}`, confirmation_code: code });
+    // Meta shows the person this link: the public Data deletion page, which confirms the request by its code.
+    res.json({ url: `${frontendOrigin}/data-deletion?code=${code}`, confirmation_code: code });
   }));
-  router.get('/deletion/:code', (req, res) => {
-    res.type('text/plain').send(`Deletion request ${req.params.code.replace(/[^a-f0-9]/g, '').slice(0, 16)}: your Instagram login and scheduled posts were removed from SocialStudio.`);
-  });
 
   // ── Signed in from here on.
   router.use(...auth.api);

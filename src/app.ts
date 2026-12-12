@@ -5,6 +5,7 @@ import cors from 'cors';
 import express from 'express';
 import mongoose from 'mongoose';
 import { accountRouter } from './modules/accounts/account.routes.js';
+import { contactRouter } from './modules/contact/contact.routes.js';
 import { studioAuthConfig, studioAuthentication } from './modules/accounts/auth.js';
 import { instagramRouter } from './modules/instagram/instagram.routes.js';
 import { kitRouter } from './modules/kit/kit.routes.js';
@@ -19,6 +20,8 @@ import { reelMedia } from './modules/storage/reel-store.js';
 
 export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
   const app = express();
+  // In production Caddy runs on the same server: trust it for the visitor's address (used by the contact limit).
+  app.set('trust proxy', 'loopback');
   const auth = studioAuthentication(authConfig);
   const persist = (session: Parameters<typeof persistPipelineSession>[0]) => persistPipelineSession(session);
 
@@ -42,6 +45,8 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
       return res.status(503).json({ ready: false });
     }
   });
+
+  app.use('/api/contact', contactRouter());
 
   // Account (plans are public; the rest needs sign-in)
   app.use('/api', accountRouter(auth));

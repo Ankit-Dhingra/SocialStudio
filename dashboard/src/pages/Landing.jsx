@@ -1,6 +1,7 @@
 // Public landing page shown to signed-out visitors at "/". Sign in → /sign-in, free trial → /sign-up (both Clerk).
+// Nav, Footer, Pricing and Faq are shared with the public pages (PublicPages.jsx).
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, Captions, Clapperboard, Languages, Play, Sparkles, Volume2, VolumeX, Wand2, X, Zap, Building2, Image as ImageIcon, Download } from 'lucide-react';
+import { ArrowRight, Bookmark, Building2, CalendarClock, Captions, Check, ChevronDown, Clapperboard, Hash, Heart, Image as ImageIcon, Languages, MessageCircle, MousePointer2, Play, Send, Sparkles, Volume2, VolumeX, Wand2, X, Zap } from 'lucide-react';
 import '../styles/landing.css';
 import { rememberPendingPlan } from '../lib/pending-plan.js';
 
@@ -17,6 +18,7 @@ const STEPS = [
   { icon: Sparkles, title: 'AI writes the story', text: 'A hook, a clear explanation and a payoff, in the style that goes viral.' },
   { icon: Languages, title: 'Natural Hindi voice', text: 'Studio-grade Hindi & Hinglish voice, timed to every word.' },
   { icon: Clapperboard, title: 'Animated & rendered', text: 'Story scenes, glowing tech flows, real logos — 1080×1920, ready to post.' },
+  { icon: Send, title: 'Post or schedule', text: 'Publish to Instagram in one click, or pick a time up to 10 days ahead.' },
 ];
 
 const FEATURES = [
@@ -25,7 +27,7 @@ const FEATURES = [
   { icon: Building2, title: 'Real company logos', text: '3,400+ brands found automatically. Upload any missing one once.' },
   { icon: Languages, title: 'Pronunciation control', text: 'Fix how FASTag or NPCI is spoken once; it sticks for every reel.', wide: true },
   { icon: Captions, title: 'Built for mute', text: 'Word-timed captions and on-screen text carry the whole story.', wide: true },
-  { icon: Download, title: 'Post-ready MP4', text: '9:16, 1080×1920, music and sound effects mixed in.' },
+  { icon: CalendarClock, title: 'Publish & schedule', text: 'Straight to Instagram in one click, or at the time your audience is online.' },
 ];
 
 // The free trial card is fixed; paid credit packs come from the plan master (MongoDB `plans`, GET /api/plans).
@@ -47,8 +49,9 @@ function usePlans() {
 
 const FAQS = [
   ['Do I need editing skills?', 'No. You type a topic (or paste a script), and SocialStudio writes, voices, animates and renders the reel. You can still edit any line before rendering.'],
+  ['Can SocialStudio post to Instagram for me?', 'Yes. Connect your Instagram Business or Creator account once with “Continue with Instagram” — no Facebook page needed. Then publish any finished reel in one click, or schedule it up to 10 days ahead. The caption and hashtags are written for you, and you can edit them. Publishing is free.'],
   ['Which languages are supported?', 'Hindi and Hinglish narration today, with captions that keep your original words. More Indian languages are on the way.'],
-  ['Who owns the videos?', 'You do. Download the MP4 and post it anywhere — Instagram, YouTube Shorts, LinkedIn.'],
+  ['Who owns the videos?', 'You do. Publish to Instagram from the studio, or download the MP4 and post it anywhere — YouTube Shorts, LinkedIn, WhatsApp.'],
   ['Is it only for tech topics?', 'No. The story-explainer format works for tech, fintech, personal finance, business case studies, science and more.'],
   ['Do credits expire?', 'No. Plans are one-time credit packs: buy when you need them, and unused credits stay in your account. One credit makes one finished reel.'],
 ];
@@ -89,7 +92,9 @@ export function Logo() {
   return <a href="/" className="lp-logo"><span className="lp-logo-mark"><Zap size={15} fill="#000" strokeWidth={0} /></span>SocialStudio</a>;
 }
 
-function Nav() {
+/** home: on the landing page (section links scroll); elsewhere they go back to it. signedIn: show "Open studio". */
+export function Nav({ home = true, signedIn = false }) {
+  const at = id => (home ? `#${id}` : `/#${id}`);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -102,11 +107,12 @@ function Nav() {
       <div className="lp-container lp-nav-inner">
         <Logo />
         <nav className="lp-nav-links">
-          <a href="#demos">Demos</a><a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+          <a href={at('demos')}>Demos</a><a href={at('how')}>How it works</a><a href={at('instagram')}>Instagram</a><a href="/pricing">Pricing</a><a href={at('faq')}>FAQ</a>
         </nav>
         <div className="lp-nav-actions">
-          <a href="/sign-in" className="lp-btn lp-btn-ghost">Sign in</a>
-          <a href="/sign-up" className="lp-btn lp-btn-primary">Start free trial</a>
+          {signedIn
+            ? <a href="/" className="lp-btn lp-btn-primary">Open studio <ArrowRight size={14} /></a>
+            : <><a href="/sign-in" className="lp-btn lp-btn-ghost">Sign in</a><a href="/sign-up" className="lp-btn lp-btn-primary">Start free trial</a></>}
         </div>
       </div>
     </header>
@@ -162,19 +168,39 @@ export function PhoneVideo({ demo, muted = true, onToggleSound, className = '' }
   );
 }
 
+function IgGlyph({ size = 14 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Rendering → Reel ready → Posted to Instagram, on a loop. */
 function RenderChip() {
   const [progress, setProgress] = useState(12);
   useEffect(() => {
-    const timer = setInterval(() => setProgress(value => (value >= 100 ? 8 : value + 4)), 260);
+    const timer = setInterval(() => setProgress(value => (value >= 136 ? 8 : value + 4)), 260);
     return () => clearInterval(timer);
   }, []);
+  const posted = progress >= 116;
   return (
-    <div className="lp-chip lp-chip-render">
-      <span className="lp-chip-label">{progress >= 100 ? 'Reel ready' : 'Rendering 1080×1920'}</span>
+    <div className={`lp-chip lp-chip-render ${posted ? 'is-posted' : ''}`}>
+      <span className="lp-chip-label">
+        {posted ? <><span className="lp-ig-dot"><IgGlyph size={11} /></span>Posted to Instagram</> : progress >= 100 ? 'Reel ready' : 'Rendering 1080×1920'}
+      </span>
       <span className="lp-chip-bar"><i style={{ width: `${Math.min(progress, 100)}%` }} /></span>
     </div>
   );
 }
+
+/** The hero phone leans gently toward the pointer. */
+const tilt = event => {
+  const rect = event.currentTarget.getBoundingClientRect();
+  event.currentTarget.style.setProperty('--ry', `${((event.clientX - rect.left) / rect.width - 0.5) * 10}deg`);
+  event.currentTarget.style.setProperty('--rx', `${((event.clientY - rect.top) / rect.height - 0.5) * -8}deg`);
+};
+const untilt = event => { event.currentTarget.style.setProperty('--ry', '0deg'); event.currentTarget.style.setProperty('--rx', '0deg'); };
 
 function Hero({ demos }) {
   const [muted, setMuted] = useState(true);
@@ -196,19 +222,19 @@ function Hero({ demos }) {
             <span className="lp-word lp-gradient-text" style={{ animationDelay: '0.45s' }}>viral explainer reel.</span>
           </h1>
           <p className="lp-sub">
-            SocialStudio writes the story, speaks it in natural Hindi, animates every concept and renders a post-ready 9:16 reel — in minutes, not days.
+            SocialStudio writes the story, speaks it in natural Hindi, animates every concept and renders a 9:16 reel — then posts it to Instagram for you. In minutes, not days.
           </p>
           <div className="lp-cta-row">
             <a href="/sign-up" className="lp-btn lp-btn-primary lp-btn-lg">Start free trial <ArrowRight size={16} /></a>
             <a href="#demos" className="lp-btn lp-btn-outline lp-btn-lg"><Play size={15} fill="currentColor" /> Watch demos</a>
           </div>
           <div className="lp-trust">
-            <span><Check size={14} /> 2 free reels</span><span><Check size={14} /> No card required</span><span><Check size={14} /> Cancel anytime</span>
+            <span><Check size={14} /> 2 free reels</span><span><Check size={14} /> No card required</span><span><Check size={14} /> One-click Instagram posting</span>
           </div>
         </div>
-        <div className="lp-hero-visual">
+        <div className="lp-hero-visual" onMouseMove={tilt} onMouseLeave={untilt}>
           <div className="lp-phone-glow" />
-          <PhoneVideo demo={demo} muted={muted} onToggleSound={() => setMuted(value => !value)} className="lp-phone-hero" />
+          <div className="lp-tilt"><PhoneVideo demo={demo} muted={muted} onToggleSound={() => setMuted(value => !value)} className="lp-phone-hero" /></div>
           <div className="lp-chip lp-chip-a"><span className="lp-tick"><Check size={11} strokeWidth={3} /></span>Script written · 7 scenes</div>
           <div className="lp-chip lp-chip-b"><span className="lp-tick"><Check size={11} strokeWidth={3} /></span>Hindi voice · word-timed</div>
           <div className="lp-chip lp-chip-c"><span className="lp-tick"><Check size={11} strokeWidth={3} /></span>Real logos added</div>
@@ -270,13 +296,115 @@ function Demos({ demos }) {
   );
 }
 
+const IG_STAGES = ['preview', 'click', 'posting', 'posted'];
+const IG_CAPTION = 'How does WhatsApp deliver 1,000 messages after a week offline? 📱 The server keeps them safe until your phone wakes up.';
+
+/** A looping, animated mock of the studio: preview → Approve → Posting… → live on Instagram. Runs only on screen. */
+function IgShowcase({ poster }) {
+  const ref = useRef(null);
+  const [stage, setStage] = useState(0);
+  const [typed, setTyped] = useState(0);
+  const [likes, setLikes] = useState(0);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.25 });
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!visible) return undefined;
+    const lengths = [3400, 900, 1900, 3600];
+    const timer = setTimeout(() => setStage(value => (value + 1) % IG_STAGES.length), lengths[stage]);
+    return () => clearTimeout(timer);
+  }, [stage, visible]);
+  useEffect(() => {
+    if (!visible || IG_STAGES[stage] !== 'preview') return undefined;
+    setTyped(0);
+    const timer = setInterval(() => setTyped(value => (value >= IG_CAPTION.length ? value : value + 3)), 40);
+    return () => clearInterval(timer);
+  }, [stage, visible]);
+  useEffect(() => {
+    if (IG_STAGES[stage] !== 'posted') { setLikes(0); return undefined; }
+    const timer = setInterval(() => setLikes(value => Math.min(value + Math.ceil(Math.random() * 37), 1284)), 70);
+    return () => clearInterval(timer);
+  }, [stage]);
+  const name = IG_STAGES[stage];
+  return (
+    <div ref={ref} className={`lp-ig-stage is-${name}`} aria-hidden="true">
+      <div className="lp-ig-glow" />
+      <div className="lp-ig-card">
+        {name !== 'posted' ? (
+          <div className="lp-ig-studio">
+            <div className="lp-ig-bar"><IgGlyph size={13} /> Preview your post</div>
+            <div className="lp-ig-row">
+              <div className="lp-ig-thumb" style={{ backgroundImage: `url(${poster})` }}><Play size={14} fill="currentColor" /></div>
+              <div className="lp-ig-caption">
+                <span className="lp-ig-label">Caption · written for you</span>
+                <p>{IG_CAPTION.slice(0, name === 'preview' ? typed : IG_CAPTION.length)}<i className="lp-ig-caret" /></p>
+                <span className="lp-ig-tags"><Hash size={11} />tech #systemdesign #whatsapp</span>
+              </div>
+            </div>
+            <div className="lp-ig-switch"><span>Also show in profile grid</span><i /></div>
+            {name === 'posting'
+              ? <div className="lp-ig-posting"><span className="lp-ig-spin" />Posting to @yourbrand…</div>
+              : <div className="lp-ig-approve">Approve and publish<MousePointer2 className="lp-ig-cursor" size={18} fill="#fff" /></div>}
+          </div>
+        ) : (
+          <div className="lp-ig-post">
+            <div className="lp-ig-head"><span className="lp-ig-avatar" /><b>yourbrand</b><span className="lp-ig-badge"><Check size={10} strokeWidth={3} /> Posted</span></div>
+            <div className="lp-ig-media" style={{ backgroundImage: `url(${poster})` }}><Heart className="lp-ig-pop" size={64} fill="#fff" strokeWidth={0} /></div>
+            <div className="lp-ig-actions"><Heart size={18} fill="#ef4444" stroke="#ef4444" /><MessageCircle size={18} /><Send size={18} /><Bookmark size={18} className="lp-ig-save" /></div>
+            <p className="lp-ig-likes">{likes.toLocaleString('en-IN')} likes</p>
+            <p className="lp-ig-text"><b>yourbrand</b> {IG_CAPTION.slice(0, 64)}…</p>
+          </div>
+        )}
+      </div>
+      <div className="lp-ig-cal">
+        <div className="lp-ig-cal-head"><CalendarClock size={13} /> Scheduled</div>
+        <div className="lp-ig-week">
+          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => <span key={i} className={i === 4 ? 'is-pick' : i === 1 || i === 6 ? 'is-busy' : ''}>{day}</span>)}
+        </div>
+        <div className="lp-ig-slot"><span className="lp-ig-slot-dot" />Fri · 7:00 pm<small>UPI explained</small></div>
+      </div>
+    </div>
+  );
+}
+
+function InstagramSection({ demos }) {
+  const poster = `/demos/${(demos[0] ?? DEMOS[0]).id}.jpg`;
+  const points = [
+    { icon: Send, title: 'One click to publish', text: 'Approve the preview and your reel goes live on Instagram — no downloading, no phone transfers.' },
+    { icon: CalendarClock, title: 'Schedule up to 10 days ahead', text: 'Pick the hour your audience is online. Change the time or cancel any post before it goes out.' },
+    { icon: Hash, title: 'Caption and hashtags included', text: 'A ready-to-post caption is written with every script. Edit it in the preview if you like.' },
+    { icon: Check, title: 'No Facebook page needed', text: 'Connect a Business or Creator account once with “Continue with Instagram”.' },
+  ];
+  return (
+    <section id="instagram" className="lp-section">
+      <div className="lp-container lp-ig">
+        <div className="lp-ig-copy" data-reveal>
+          <span className="lp-eyebrow">New · Instagram publishing</span>
+          <h2>Made in minutes.<br /><span className="lp-gradient-text">Posted in one click.</span></h2>
+          <p>Your reel doesn’t stop at a download. Send it straight to Instagram, or line up a week of posts and let SocialStudio publish them on time.</p>
+          <ul className="lp-ig-points">
+            {points.map(({ icon: Icon, title, text }) => (
+              <li key={title}><span className="lp-ig-icon"><Icon size={16} /></span><div><b>{title}</b><span>{text}</span></div></li>
+            ))}
+          </ul>
+          <a href="/sign-up" className="lp-btn lp-btn-primary lp-btn-lg">Try it free <ArrowRight size={16} /></a>
+        </div>
+        <div data-reveal><IgShowcase poster={poster} /></div>
+      </div>
+    </section>
+  );
+}
+
 function HowItWorks() {
   return (
     <section id="how" className="lp-section">
       <div className="lp-container">
         <div className="lp-head" data-reveal>
           <span className="lp-eyebrow">How it works</span>
-          <h2>From idea to reel in four steps.</h2>
+          <h2>From idea to posted reel in five steps.</h2>
           <p>No timeline, no keyframes, no stock-footage hunting.</p>
         </div>
         <div className="lp-steps" data-reveal>
@@ -323,7 +451,7 @@ function Features() {
   );
 }
 
-function Pricing() {
+export function Pricing() {
   const packs = usePlans();
   const cards = [
     { ...TRIAL_PLAN, id: 'trial' },
@@ -355,13 +483,13 @@ function Pricing() {
             </article>
           ))}
         </div>
-        <p className="lp-fine">Prices include GST. Every account starts with 2 free credits.</p>
+        <p className="lp-fine">Prices include GST. Every account starts with 2 free credits. Credit packs are not refundable — see the <a href="/refund-policy">refund policy</a>.</p>
       </div>
     </section>
   );
 }
 
-function Faq() {
+export function Faq() {
   const [open, setOpen] = useState(0);
   return (
     <section id="faq" className="lp-section">
@@ -398,14 +526,21 @@ function FinalCta() {
   );
 }
 
-function Footer() {
+export function Footer() {
+  const columns = [
+    ['Product', [['Demos', '/#demos'], ['Instagram publishing', '/#instagram'], ['Pricing', '/pricing'], ['FAQ', '/#faq']]],
+    ['Company', [['Contact us', '/contact'], ['Sign in', '/sign-in'], ['Start free trial', '/sign-up']]],
+    ['Legal', [['Terms of service', '/terms'], ['Privacy policy', '/privacy'], ['Refund policy', '/refund-policy'], ['Data deletion', '/data-deletion']]],
+  ];
   return (
     <footer className="lp-footer">
       <div className="lp-container lp-footer-inner">
-        <div><Logo /><p>AI explainer reels for creators.</p></div>
-        <nav>
-          <a href="#demos">Demos</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="/sign-in">Sign in</a>
-        </nav>
+        <div><Logo /><p>AI explainer reels for Indian creators — made, voiced and posted for you.</p></div>
+        <div className="lp-footer-cols">
+          {columns.map(([title, links]) => (
+            <nav key={title} aria-label={title}><h4>{title}</h4>{links.map(([label, href]) => <a key={href} href={href}>{label}</a>)}</nav>
+          ))}
+        </div>
         <p className="lp-copy">© {new Date().getFullYear()} SocialStudio. All rights reserved.</p>
       </div>
     </footer>
@@ -423,6 +558,7 @@ export function Landing() {
         <Hero demos={demos} />
         <Marquee />
         <Demos demos={demos} />
+        <InstagramSection demos={demos} />
         <HowItWorks />
         <Features />
         <Pricing />

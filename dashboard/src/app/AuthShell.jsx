@@ -3,6 +3,7 @@ import { ClerkProvider, SignIn, SignUp, useAuth, useClerk, UserButton } from '@c
 import { ArrowLeft, Check, Zap } from 'lucide-react';
 import { pipelineFetch, registerPipelineTokenGetter } from '../lib/pipeline-api.js';
 import { Landing, Logo, PhoneVideo } from '../pages/Landing.jsx';
+import { PublicPage, publicPaths } from '../pages/PublicPages.jsx';
 import { peekPendingPlan } from '../lib/pending-plan.js';
 import { DialogProvider } from '../components/AppDialog.jsx';
 
@@ -115,10 +116,13 @@ function StudioAccess({ Studio }) {
   const { isLoaded, isSignedIn, userId, getToken } = useAuth();
   const path = route();
   const authPath = path === '/sign-in' || path === '/sign-up';
+  const publicPath = publicPaths.includes(path);
   // Signed-in users landing on an auth URL go straight to the studio.
   useEffect(() => {
     if (isSignedIn && authPath) window.history.replaceState(null, '', '/');
   }, [isSignedIn, authPath]);
+  // Pricing, legal and contact pages: open to everyone, signed in or not.
+  if (publicPath) return <PublicPage path={path} signedIn={Boolean(isLoaded && isSignedIn)} />;
   if (!isLoaded) return authPath ? <AuthPage mode={path.slice(1)} /> : <AccessScreen><p role="status">Loading SocialStudio…</p></AccessScreen>;
   if (isSignedIn) return <SignedInStudio key={userId} Studio={Studio} getToken={getToken} />;
   if (authPath) return <AuthPage mode={path.slice(1)} />;
