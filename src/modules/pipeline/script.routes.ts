@@ -9,6 +9,7 @@ import { channelFor } from '../accounts/preferences.js';
 import { genreIds, genres, type GenreId } from '../kit/genres.js';
 import { themeIds, themes, type ThemeId } from '../kit/themes.js';
 import { RenderJob, queuePosition } from '../render/render-queue.js';
+import { renderRevision } from '../kit/session-kit.js';
 import { listStoredReels, readStoredReel, reelMedia, removeStoredReel, saveStoredReel, summarizeReel } from '../storage/reel-store.js';
 import { studioWork } from './work-limit.js';
 
@@ -165,6 +166,9 @@ export function scriptRouter() {
         renderJob,
         renderState: session.renderState || { status: 'idle', progress: 0 },
         mediaUrl: session.renderState?.mediaUrl || null,
+        // Newest last. upToDate: nothing changed since the newest one, so making it again is free and instant.
+        versions: (session.versions ?? []).map(({ n, mediaUrl, createdAt, durationSec }) => ({ n, mediaUrl, createdAt, durationSec })),
+        upToDate: Boolean(session.versions?.at(-1)?.revision && session.versions.at(-1)!.revision === renderRevision(session)),
       });
     } catch (error) { next(error); }
   });

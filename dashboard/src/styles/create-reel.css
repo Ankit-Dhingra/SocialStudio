@@ -125,6 +125,8 @@
 .cr-result { display: flex; gap: 24px; align-items: flex-start; }
 .cr-result video { width: 270px; aspect-ratio: 9 / 16; border-radius: 12px; background: #000; border: 1px solid var(--border); }
 .cr-result-side { display: flex; flex-direction: column; gap: 10px; min-width: 200px; }
+.cr-versions { display: flex; flex-direction: column; gap: 4px; }
+.cr-versions .cr-btn { justify-content: flex-start; }
 .cr-done { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--status-emerald-text); }
 
 /* Preferences page */

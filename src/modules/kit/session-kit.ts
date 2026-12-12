@@ -25,6 +25,13 @@ export interface KitVisuals {
   updatedAt: number;
 }
 
+/** Changes when anything in the video changes: script and captions, voice, plan, pictures, look or channel name. */
+export function renderRevision(session: ScriptSession) {
+  const kit = session.kitVisuals;
+  const words = (session.storyboard?.scenes ?? []).map((scene: any) => [scene.narration, scene.caption ?? null]);
+  return createHash('sha256').update(JSON.stringify([kit ? kitRevision(kit, session) : null, words, session.brand ?? null])).digest('hex').slice(0, 16);
+}
+
 /** Changes when the plan, the images or the voiceover change (so stills from older audio are marked stale). */
 export function kitRevision(kit: KitVisuals, session?: ScriptSession) {
   const audio = session?.audioResult?.clips?.map((clip: any) => clip.url ?? clip.filePath) ?? [];

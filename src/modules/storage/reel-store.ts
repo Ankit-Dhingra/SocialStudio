@@ -27,12 +27,18 @@ function collection() {
 
 export const initReelStorage = () => collection().createIndex({ userId: 1, deletedAt: 1, updatedAt: -1 });
 
+/** The video to show: the finished render, or while a new one renders, the newest earlier version. */
+export function shownVideo(session: ScriptSession) {
+  return session.renderState?.mediaUrl || session.versions?.at(-1)?.mediaUrl || null;
+}
+
 export function summarizeReel(session: ScriptSession) {
   return {
     id: session.id, jobId: session.jobId || session.job?.id, topic: session.topic, angle: session.angle,
     title: session.storyboard?.title || session.topic, finalized: session.finalized || false,
-    hasAudio: Boolean(session.audioResult), hasVideo: Boolean(session.renderState?.mediaUrl),
-    mediaUrl: session.renderState?.mediaUrl || null, renderStatus: session.renderState?.status || 'idle',
+    hasAudio: Boolean(session.audioResult), hasVideo: Boolean(shownVideo(session)),
+    mediaUrl: shownVideo(session), renderStatus: session.renderState?.status || 'idle',
+    versions: session.versions?.length ?? 0, genre: session.genre ?? null,
     duration: Number.isFinite(session.renderState?.qa?.durationSec)
       ? `${Math.round(session.renderState?.qa?.durationSec)}s`
       : session.storyboard?.estimatedDurationSec ? `${session.storyboard.estimatedDurationSec}s` : undefined,
@@ -60,8 +66,42 @@ export async function reelTitles(userId: string, ids: string[]) {
 export const readStoredReel = (userId: string, id: string) => collection().findOne({ ...filter(userId), _id: id });
 
 export async function removeStoredReel(userId: string, id: string) {
+  const record = await collection().findOne({ ...filter(userId), _id: id }, { projection: { media: 1 } });
   const result = await collection().updateOne({ ...filter(userId), _id: id }, { $set: { deletedAt: new Date() } });
-  return result.modifiedCount === 1;
+  if (result.modifiedCount !== 1) return false;
+  // The record stays (the credit history names it); its files go.
+  void removeReelFiles(id, (record?.media ?? []).map(entry => entry.key))
+    .then(() => collection().updateOne({ _id: id }, { $set: { media: [] }, $unset: { session: '' } }))
+    .catch(error => console.error(`[Reel store] Could not delete the files of ${id}:`, error));
+  return true;
+}
+
+/** Deletes stored files by key, and the reel's local working folders when no sources are given. */
+export async function removeReelFiles(id: string, keys: string[], sources?: string[]) {
+  if (!sessionIdPattern.test(id)) throw new Error('Invalid reel ID.');
+  for (const key of keys) {
+    try { await reelMedia?.remove(key); } catch (error) { console.warn(`[Reel store] ${(error as Error).message}`); }
+  }
+  if (sources) {
+    for (const source of sources) {
+      const entry = mediaLocation(id, source);
+      if (entry) await rm(entry.file, { force: true });
+    }
+    return;
+  }
+  for (const [, directory] of roots) {
+    if (directory === 'media/generated-reel-visuals') continue;
+    await rm(path.resolve(directory, id), { recursive: true, force: true });
+  }
+}
+
+/** Deletes the files of versions that are no longer kept (local copy and stored copy). */
+export async function removeVersionFiles(session: ScriptSession, mediaUrls: string[]) {
+  if (!mediaUrls.length) return;
+  const record = session.userId ? await collection().findOne({ _id: session.id }, { projection: { media: 1 } }) : null;
+  const sources = mediaUrls.map(url => mediaLocation(session.id, url)?.source).filter((source): source is string => Boolean(source));
+  const keys = (record?.media ?? []).filter(entry => sources.includes(entry.source)).map(entry => entry.key);
+  await removeReelFiles(session.id, keys, sources);
 }
 
 const roots = [
@@ -92,6 +132,7 @@ function collectMedia(session: ScriptSession) {
     if (location) found.set(location.source, location);
   };
   add(session.renderState?.mediaUrl);
+  for (const version of session.versions ?? []) add(version.mediaUrl);
   add(session.motionPreview?.mediaUrl);
   add(session.audioResult?.fullAudioUrl);
   for (const clip of session.audioResult?.clips ?? []) add(clip.url);

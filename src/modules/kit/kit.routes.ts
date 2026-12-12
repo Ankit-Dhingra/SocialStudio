@@ -7,7 +7,7 @@ import { assetPrompts, manualDirectorPrompt, planDraftKey, repairPrompt, sourceP
 import { activePlanJob, enqueuePlan, planJobView } from './plan-queue.js';
 import { KitCueError, normalizeSpec } from './resolve.js';
 import {
-  generateKitAsset, kitRevision, missingAssets, renderKitStills, resolveForSession, saveKitAsset, strippedJson, type KitVisuals,
+  generateKitAsset, kitRevision, missingAssets, renderKitStills, renderRevision, resolveForSession, saveKitAsset, strippedJson, type KitVisuals,
 } from './session-kit.js';
 import type { ReelSpec } from './reel-spec.js';
 import { logoNames, resolveLogo, saveCustomLogo, saveLogoAlias } from './logos.js';
@@ -254,7 +254,7 @@ export function kitRouter({ persist, work }: Deps) {
     } finally { busy.delete(id); }
   }));
 
-  router.post('/:sessionId/render', work(async (req, res) => {
+  router.post('/:sessionId/render', json, work(async (req, res) => {
     const id = req.params.sessionId;
     const current = session(id);
     const blocked = needsNarration(current) ?? await guard(id);
@@ -263,10 +263,23 @@ export function kitRouter({ persist, work }: Deps) {
     const missing = missingAssets(current!.kitVisuals);
     if (missing.length) return res.status(409).json({ error: `Add the story image(s) first: ${missing.join(', ')}.` });
     if (await activeRenderJob(id)) return res.status(409).json({ error: 'This reel is already waiting to render.' });
+    // Nothing changed since the newest version: show that one again, free.
+    const latest = current!.versions?.at(-1);
+    if (latest?.revision && latest.revision === renderRevision(current!)) {
+      if (current!.renderState?.mediaUrl !== latest.mediaUrl) {
+        current!.renderState = { status: 'completed', progress: 100, mediaUrl: latest.mediaUrl };
+        await persist(current!);
+      }
+      return res.json({ ok: true, unchanged: true, version: latest, renderState: current!.renderState });
+    }
     // The first render is part of the reel's credit; each render after it costs extra (put back if the render fails).
+    const cost = (current!.usage?.renders ?? 0) >= 1 ? creditCost.render : 0;
+    if (cost > 0 && req.body?.confirm !== true) {
+      return res.status(409).json({ error: `A new version costs ${cost} credit.`, code: 'confirm', cost });
+    }
     let charge: string | null;
     try {
-      charge = await chargeAccount(res, (current!.usage?.renders ?? 0) >= 1 ? creditCost.render : 0, 'render', `render:${id}:${randomUUID()}`, id);
+      charge = await chargeAccount(res, cost, 'render', `render:${id}:${randomUUID()}`, id);
     } catch (error) {
       if (error instanceof NotEnoughCredits) return res.status(402).json({ error: error.message, code: 'credits' });
       throw error;

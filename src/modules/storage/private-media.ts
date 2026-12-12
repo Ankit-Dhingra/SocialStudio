@@ -16,6 +16,8 @@ export interface PrivateMedia {
   url(key: string): Promise<string>;
   verify(key: string): Promise<void>;
   get(key: string, target: string): Promise<void>;
+  /** Deletes a stored file; a missing file is not an error. */
+  remove(key: string): Promise<void>;
 }
 
 function assertKey(key: string) {
@@ -138,6 +140,11 @@ export function privateMediaFromEnv(env: NodeJS.ProcessEnv = process.env): Priva
     },
     async url(key) {
       return signedUrl(asset(key));
+    },
+    async remove(key) {
+      const entry = asset(key);
+      const result = await cloudinary.uploader.destroy(entry.publicId, { ...credentials, type: deliveryType, resource_type: entry.resourceType, invalidate: true });
+      if (result?.result !== 'ok' && result?.result !== 'not found') throw new Error(`Cloudinary could not delete the file (${String(result?.result ?? 'no answer').slice(0, 60)}).`);
     },
   };
 }

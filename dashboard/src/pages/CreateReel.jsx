@@ -29,6 +29,7 @@ async function api(url, options = {}) {
   if (!response.ok) {
     const error = new Error(data.error || `Request failed (HTTP ${response.status}).`);
     error.code = data.code;
+    error.cost = data.cost;
     throw error;
   }
   return data;
@@ -315,7 +316,8 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
   const loadRender = useCallback(async () => {
     if (!reelId) return null;
     const data = await api(`/api/pipeline/status/${encodeURIComponent(reelId)}`);
-    setRender({ state: data.renderState, queue: data.renderJob, mediaUrl: data.mediaUrl });
+    setRender(previous => ({ state: data.renderState, queue: data.renderJob, mediaUrl: data.mediaUrl, versions: data.versions ?? [], upToDate: !!data.upToDate,
+      note: previous?.note && data.renderState?.status === 'completed' ? previous.note : '' }));
     return data;
   }, [reelId]);
   useEffect(() => { if (step === 'render' && reelId) loadRender().catch(failure => setError(failure.message)); }, [step, reelId, loadRender]);
@@ -332,8 +334,19 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
   }, [render?.state?.status, loadRender]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function generateReel() {
-    const started = await run('render', () => api(`${kitBase}/render`, { method: 'POST' }));
-    if (started) { setStep('render'); await loadRender(); await loadView(); }
+    const started = await run('render', async () => {
+      try { return await api(`${kitBase}/render`, { method: 'POST', body: {} }); } catch (failure) {
+        if (failure.code !== 'confirm') throw failure;
+        // Something changed since the last version: a new one is a paid extra.
+        if (!window.confirm(`Something changed since your last version, so this makes a new one for ${failure.cost} credit. Continue?`)) return undefined;
+        return api(`${kitBase}/render`, { method: 'POST', body: { confirm: true } });
+      }
+    });
+    if (!started) return;
+    setStep('render');
+    await loadRender();
+    if (started.unchanged) setRender(previous => previous && { ...previous, note: `Nothing changed since version ${started.version.n}, so here it is again. No credit was used.` });
+    await loadView();
   }
 
   // ---------- Layout
@@ -578,7 +591,17 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
                 <strong>{render?.state?.progress ?? 0}%</strong>
               </div>
               <div className="cr-progress-bar"><div style={{ width: `${render?.state?.progress ?? 0}%` }} /></div>
-              <p className="cr-muted">You can leave this page; the reel keeps rendering and appears in your Library.</p>
+              <p className="cr-muted">You can leave this page; the reel keeps rendering and appears in your Library.
+                {render?.versions?.length > 0 && ` Version ${render.versions.at(-1).n} stays below until the new one is ready.`}</p>
+            </div>
+          )}
+          {(renderStatus === 'queued' || renderStatus === 'rendering' || renderStatus === 'failed') && render?.versions?.length > 0 && (
+            <div className="cr-result">
+              <video src={render.versions.at(-1).mediaUrl} controls playsInline preload="metadata" />
+              <div className="cr-result-side">
+                <p className="cr-muted">Version {render.versions.at(-1).n}</p>
+                <VersionList versions={render.versions} title={view.title} />
+              </div>
             </div>
           )}
           {renderStatus === 'failed' && (
@@ -591,10 +614,12 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
             <div className="cr-result">
               <video src={render.mediaUrl} controls playsInline preload="metadata" />
               <div className="cr-result-side">
-                <p className="cr-done"><Check size={16} /> Ready to post</p>
+                <p className="cr-done"><Check size={16} /> Ready to post{render.versions?.length > 1 ? ` · version ${render.versions.at(-1).n}` : ''}</p>
+                {render.note && <p className="cr-muted">{render.note}</p>}
                 <a className="cr-btn cr-btn-primary" href={render.mediaUrl} download={`${(view.title || 'reel').replace(/[^\w-]+/g, '_')}.mp4`}>
                   <Download size={14} /><span>Download MP4</span>
                 </a>
+                {render.versions?.length > 1 && <VersionList versions={render.versions.slice(0, -1)} title={view.title} label="Earlier versions" />}
                 <button type="button" className="cr-btn cr-btn-secondary" onClick={() => onReelChange(null)}><Plus size={14} /><span>Create another reel</span></button>
                 <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setStep('visuals')}>Back to visuals</button>
               </div>
@@ -609,6 +634,21 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
           )}
         </section>
       )}
+    </div>
+  );
+}
+
+/** Download links for kept versions (newest last; the studio keeps the latest 3). */
+function VersionList({ versions, title, label = 'Versions' }) {
+  const name = (title || 'reel').replace(/[^\w-]+/g, '_');
+  return (
+    <div className="cr-versions">
+      <span className="cr-muted">{label}</span>
+      {[...versions].reverse().map(version => (
+        <a key={version.n} className="cr-btn cr-btn-quiet" href={version.mediaUrl} download={`${name}_v${version.n}.mp4`}>
+          <Download size={14} /><span>Version {version.n}{version.durationSec ? ` · ${version.durationSec}s` : ''}</span>
+        </a>
+      ))}
     </div>
   );
 }

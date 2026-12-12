@@ -22,7 +22,7 @@ function readable(devanagari: string, roman?: string) {
 
 /** Where the reel is in the flow, so the dashboard opens the right step. */
 function stepOf(session: ScriptSession) {
-  if (session.renderState?.mediaUrl || ['queued', 'rendering'].includes(session.renderState?.status ?? '')) return 'render';
+  if (session.renderState?.mediaUrl || session.versions?.length || ['queued', 'rendering'].includes(session.renderState?.status ?? '')) return 'render';
   if (session.kitVisuals) return 'visuals';
   if (session.audioResult?.clips?.length) return 'voice';
   return 'script';

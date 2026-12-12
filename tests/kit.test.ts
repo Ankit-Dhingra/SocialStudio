@@ -346,3 +346,17 @@ test('outlines always open on the story hook and close on the follow line', () =
     [['story', [0, 0]], ['cards', [1, 3]], ['stat', [4, 4]], ['cta', [5, 5]]]);
   assert.deepEqual(repairOutlineBeats([beat([0, 0], 'story'), beat([1, 1], 'stat')], 2).map(b => b.kind), ['story', 'cta']);
 });
+
+test('a new version is free only when nothing in the video changed', async () => {
+  const { renderRevision } = await import('../src/modules/kit/session-kit.js');
+  const base = () => ({ id: 'session_x', theme: 'dark', brand: 'QA Tech', storyboard: { scenes: [{ narration: 'ek do', caption: 'ek do' }] },
+    audioResult: { clips: [{ url: '/audio/runs/session_x/a.wav' }] },
+    kitVisuals: { source: 'automatic', spec: { beats: [1] }, assets: { hook: { url: '/x.png' } }, updatedAt: 1 } }) as any;
+  const same = renderRevision(base());
+  assert.equal(renderRevision({ ...base(), kitVisuals: { ...base().kitVisuals, updatedAt: 2 } }), same, 'saving without changes keeps it');
+  for (const change of [
+    (s: any) => { s.brand = 'Other'; }, (s: any) => { s.theme = 'light'; }, (s: any) => { s.storyboard.scenes[0].caption = 'ek teen'; },
+    (s: any) => { s.audioResult.clips[0].url = '/audio/runs/session_x/b.wav'; }, (s: any) => { s.kitVisuals.assets.hook.url = '/y.png'; },
+    (s: any) => { s.kitVisuals.spec.beats.push(2); },
+  ]) { const s = base(); change(s); assert.notEqual(renderRevision(s), same); }
+});

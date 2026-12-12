@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto';
 import mongoose, { Schema } from 'mongoose';
 import { masterScriptService, type ScriptSession } from '../ai-script/master-script-service.js';
 import { performMediaQA } from '../qa/media-qa.js';
-import { readStoredReel, reelMedia, restoreRenderInputs, saveStoredReel } from '../storage/reel-store.js';
-import { renderKitReel } from '../kit/session-kit.js';
+import { readStoredReel, reelMedia, removeVersionFiles, restoreRenderInputs, saveStoredReel } from '../storage/reel-store.js';
+import { renderKitReel, renderRevision } from '../kit/session-kit.js';
 import { KitCueError } from '../kit/resolve.js';
 import { refundCredits } from '../accounts/credits.js';
 
@@ -14,6 +14,8 @@ import { refundCredits } from '../accounts/credits.js';
 // and run `npm run worker` on render machines; they share MongoDB and the private reel storage (Cloudinary), not local disk.
 // A worker sends a heartbeat while rendering; a job whose worker stopped is picked up again by another worker.
 
+/** Versions kept per reel. */
+export const keptVersions = 3;
 const HEARTBEAT_MS = 15_000;
 const STALE_MS = 2 * 60_000;
 const MAX_ATTEMPTS = 2;
@@ -49,6 +51,10 @@ export async function activeRenderJob(reelId: string) {
 export async function enqueueRender(session: ScriptSession, chargeKey: string | null, persist: (session: ScriptSession) => Promise<void>) {
   const job = await RenderJob.create({ reelId: session.id, userId: session.userId, status: 'queued', chargeKey });
   session.renderJobId = String(job._id);
+  // A video made before versions existed becomes version 1, so it stays while the new one renders.
+  if (!session.versions?.length && session.renderState?.mediaUrl) {
+    session.versions = [{ n: 1, mediaUrl: session.renderState.mediaUrl, createdAt: session.updatedAt ?? Date.now(), revision: '' }];
+  }
   session.renderState = { status: 'queued', progress: 0 };
   await persist(session);
   return job;
@@ -119,6 +125,7 @@ async function runJob(job: InstanceType<typeof RenderJob>, workerId: string) {
     session.renderState = { status: 'rendering', progress: 2 };
     masterScriptService.updateSession(session);
     await restoreRenderInputs(session);
+    const revision = renderRevision(session);
     const filename = `final-${randomUUID()}.mp4`;
     const output = path.resolve('media/runs', session.id, filename);
     let lastSaved = 0;
@@ -139,9 +146,17 @@ async function runJob(job: InstanceType<typeof RenderJob>, workerId: string) {
     const completed = { status: 'completed' as const, progress: 100, mediaUrl, qa };
     session.usage = { ...session.usage, renders: (session.usage?.renders ?? 0) + 1 };
     delete session.renderJobId;
-    await saveStoredReel({ ...session, renderState: completed, updatedAt: Date.now() });
+    // Keep the newest versions; older files are deleted once the new one is saved.
+    const previous = session.versions ?? [];
+    const version = { n: (previous.at(-1)?.n ?? 0) + 1, mediaUrl, createdAt: Date.now(), revision,
+      ...(Number.isFinite(qa?.durationSec) ? { durationSec: Math.round(qa.durationSec) } : {}) };
+    const versions = [...previous, version].slice(-keptVersions);
+    const dropped = [...previous, version].slice(0, -keptVersions).map(old => old.mediaUrl);
+    await saveStoredReel({ ...session, versions, renderState: completed, updatedAt: Date.now() });
+    session.versions = versions;
     session.renderState = completed;
     masterScriptService.updateSession(session);
+    void removeVersionFiles(session, dropped).catch(error => console.warn(`[Render queue] Could not delete old versions of ${session.id}: ${(error as Error).message}`));
     await RenderJob.updateOne({ _id: job._id }, { $set: { status: 'done', progress: 100, mediaUrl, finishedAt: new Date() } });
   } catch (error) {
     console.error(`[Render queue] Render failed for ${job.reelId}:`, error);
