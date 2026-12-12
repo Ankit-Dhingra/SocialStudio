@@ -1,6 +1,7 @@
 // Create reel (simple flow): read the script and scenes in Roman Hinglish, edit a script block or a scene.
 // The saved text stays Devanagari for the voice; edits are converted back (see hinglish-edit.ts).
 import express, { type RequestHandler } from 'express';
+import { captionIssues } from '../ai-script/post-caption.js';
 import { masterScriptService, type ScriptSession } from '../ai-script/master-script-service.js';
 import { hinglishToDevanagari, toHinglish } from '../ai-script/hinglish-edit.js';
 import { brandName } from '../ai-script/script-prompts.js';
@@ -53,6 +54,7 @@ export function reelView(session: ScriptSession) {
     voiced,
     fullAudioUrl: session.audioResult?.fullAudioUrl ?? null,
     renderState: session.renderState ?? { status: 'idle', progress: 0 },
+    caption: session.postCaption ?? null,
   };
 }
 
@@ -87,6 +89,27 @@ export function reelRouter({ persist, work }: { persist: (session: ScriptSession
     const saved = await masterScriptService.createCustomSession(updated, session.topic, session.id, session.angle, session.userId);
     await persist(saved);
     res.json(reelView(saved));
+  }));
+
+  // The Instagram caption: the creator's own edit (checked against Instagram's limits), or written again by the AI (free).
+  router.put('/:sessionId/caption', json, work(async (req, res) => {
+    const session = masterScriptService.getSession(req.params.sessionId);
+    if (!session) return res.status(404).json({ error: 'Reel not found.' });
+    const text = typeof req.body?.caption === 'string' ? req.body.caption.replace(/\r\n?/g, '\n').trim() : '';
+    const issues = captionIssues(text);
+    if (issues.length) return res.status(400).json({ error: issues.join(' ') });
+    if (text) session.postCaption = text; else delete session.postCaption;
+    await persist(session);
+    res.json(reelView(session));
+  }));
+  router.post('/:sessionId/caption/write', work(async (req, res) => {
+    const session = masterScriptService.getSession(req.params.sessionId);
+    if (!session?.sevenKeyScript) return res.status(404).json({ error: 'Write the script first.' });
+    const caption = await masterScriptService.writePostCaption(session);
+    if (!caption) return res.status(502).json({ error: "The caption couldn't be written right now. Try again, or write your own." });
+    session.postCaption = caption;
+    await persist(session);
+    res.json(reelView(session));
   }));
 
   // Edit one scene's line after the voice exists: only that scene needs a new voice (the rest is kept).

@@ -295,3 +295,12 @@
 .ov-stat.level-empty { border-color: var(--status-rose-border); }
 .ov-stat.level-empty:hover { border-color: var(--status-rose-border); }
 .ov-stat.level-empty .ov-stat-value, .ov-stat.level-empty .ov-stat-sub { color: var(--status-rose-text); }
+.cr-caption { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+.cr-caption-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cr-caption-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.cr-caption-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.cr-caption-text { margin: 0; white-space: pre-wrap; font-size: 14px; line-height: 1.6; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2, rgba(255,255,255,.02)); }
+.cr-caption-empty { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cr-caption-input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
+.cr-caption-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cr-over { color: var(--status-rose-text, #fb7185); }

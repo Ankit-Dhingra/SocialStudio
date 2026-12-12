@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import { genreOf, type GenreId } from '../kit/genres.js';
+import { captionRules } from './post-caption.js';
 
 // Script prompts per genre.
 // Tech uses the V4 master prompt as it is (master-script-prompt.txt) — the prompt that writes the best scripts in ChatGPT.
 // The other genres share one base (language, story arc, length, honesty, JSON contract) with a genre block on top.
-// Every genre returns the same seven keys (plus their Roman twins in "roman"), so voice, director and render work unchanged.
+// Every genre returns the same seven keys (plus their Roman twins in "roman" and an English post caption), so voice, director and render work unchanged.
 
 export const DEFAULT_BRAND = 'Behind The Tech';
 
@@ -319,7 +320,7 @@ function genrePrompt(profile: GenreScriptProfile, brand: string): string {
   return `# ${brand} — ${profile.heading}
 
 > The user sends \`TOPIC: <topic>\` and optionally \`ANGLE: <situation or focus>\`.
-> **Default deliverable:** exactly one valid JSON object with the seven fields \`title\`, \`hook\`, \`problem\`, \`solution\`, \`tech_explained\`, \`conclusion\`, \`cta\`, plus \`roman\` (the spoken fields again in Roman letters). The field names are fixed for every channel; this prompt says what each field means here.
+> **Default deliverable:** exactly one valid JSON object with the seven fields \`title\`, \`hook\`, \`problem\`, \`solution\`, \`tech_explained\`, \`conclusion\`, \`cta\`, plus \`roman\` (the spoken fields again in Roman letters) and \`caption\` (the English Instagram caption). The field names are fixed for every channel; this prompt says what each field means here.
 
 ---
 
@@ -410,11 +411,11 @@ ${list(profile.honesty)}
 ## 8. VISUAL THINKING WITHOUT VISUAL OUTPUT
 
 ${list(profile.visual)}
-- Output the narration JSON **only**: no storyboards, image prompts, captions, hashtags or notes unless the user asks separately.
+- Output the narration JSON **only**: no storyboards, image prompts or notes. Hashtags appear only inside \`caption\`.
 
 ## 9. OUTPUT CONTRACT — ABSOLUTE DEFAULT FORMAT
 
-Respond with **exactly ONE valid JSON object** and **exactly these eight keys in this order**:
+Respond with **exactly ONE valid JSON object** and **exactly these nine keys in this order**:
 
 \`\`\`json
 {
@@ -432,13 +433,17 @@ Respond with **exactly ONE valid JSON object** and **exactly these eight keys in
     "tech_explained": "<the same explanation in Roman Hinglish, word for word>",
     "conclusion": "<the same conclusion in Roman Hinglish, word for word>",
     "cta": "<the same cta in Roman Hinglish, word for word>"
-  }
+  },
+  "caption": "<the Instagram caption in English: hook line\\n2–3 takeaway lines\\nquestion + follow line\\n\\n#hashtags>"
 }
 \`\`\`
 
 - \`roman\` repeats the six spoken fields in Roman Hinglish **word for word**: the same words in the same order, so each field has exactly as many space-separated words as its Devanagari twin. It is what viewers read on screen and in captions.
   - Spell Hindi words the way people type Hinglish: hai, kyun, kaise, paisa, nahi, matlab. English words keep normal English spelling (second, plate, bank, server).
   - Numbers, amounts and English terms are written identically in both versions (₹50, 2, 10%, UPI).
+
+- \`caption\` is the Instagram post caption (not spoken, not on screen):
+${captionRules(brand).map(rule => `  - ${rule}`).join('\n')}
 
 - Raw JSON only: no code fence, introduction, commentary or extra keys.
 - The first seven values are strings with finished, narration-ready content; no placeholders, timestamps, emojis or markdown inside them.
@@ -456,7 +461,7 @@ ${profile.gate.map((line, i) => `${i + 6}. ${line}`).join('\n')}
 ${profile.gate.length + 6}. Does \`conclusion\` answer the hook?
 ${profile.gate.length + 7}. Does \`cta\` say **${brand}** and ask to follow?
 ${profile.gate.length + 8}. Is the spoken Hindi in Devanagari and natural for a Hindi voice engine?
-${profile.gate.length + 9}. Is it about 75–90 seconds, and does it parse as JSON with exactly eight keys in order, and does every \`roman\` field have the same word count as its Devanagari field?
+${profile.gate.length + 9}. Is it about 75–90 seconds, and does it parse as JSON with exactly nine keys in order, does every \`roman\` field have the same word count as its Devanagari field, and is \`caption\` in English with 5–8 hashtags at the end?
 
 If any answer is no, revise before output. Never print this checklist.
 
@@ -480,7 +485,8 @@ If ANGLE is missing, choose one clear, memorable real-life situation yourself. D
 }
 
 function techPrompt(brand: string): string {
-  const v4 = fs.readFileSync(new URL('./master-script-prompt.txt', import.meta.url), 'utf8');
+  const v4 = fs.readFileSync(new URL('./master-script-prompt.txt', import.meta.url), 'utf8')
+    .replace('{{CAPTION_RULES}}', `- \`caption\` rules:\n${captionRules(brand).map(rule => `  - ${rule}`).join('\n')}`);
   return brand === DEFAULT_BRAND ? v4 : v4.replaceAll(DEFAULT_BRAND, brand);
 }
 

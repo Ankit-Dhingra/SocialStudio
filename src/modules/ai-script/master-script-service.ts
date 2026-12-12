@@ -3,9 +3,10 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import dotenv from 'dotenv';
 import { Storyboard, StoryboardSchema, SceneTypeEnum } from '../contracts/storyboard.js';
-import { scriptPrompt, scriptRequest } from './script-prompts.js';
+import { brandName, scriptPrompt, scriptRequest } from './script-prompts.js';
 import { convertCreatorScriptToStoryboard, decodePastedScript, isCreatorScript, parseCustomScriptToStoryboard } from './custom-script-parser.js';
 import { completeScriptVersions } from './script-versions.js';
+import { cleanCaption, writeCaption } from './post-caption.js';
 
 dotenv.config();
 
@@ -81,6 +82,8 @@ export interface ScriptSession {
   /** Finished automatic plans and renders: the first of each is included in the reel's credit, later ones cost extra. */
   usage?: { plans?: number; renders?: number };
   versions?: ReelVersion[];
+  /** The Instagram caption (English): written with the script, editable after the render. */
+  postCaption?: string;
   /** Story pictures could not be made: the background tries again (picture-retry.ts) until refundedAt (about a day). */
   pictureWait?: { since: number; tries: number; nextAt: number; chargeKey?: string; refundedAt?: number; refunded?: boolean };
   /** The render job in the MongoDB queue while this reel waits or renders. */
@@ -679,6 +682,12 @@ export class MasterScriptService {
     this.model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   }
 
+  /** Writes (or rewrites) the reel's Instagram caption from its script. */
+  async writePostCaption(session: ScriptSession): Promise<string | undefined> {
+    if (!session.sevenKeyScript) return undefined;
+    return writeCaption(session.sevenKeyScript, brandName(session.brand), (prompt, system) => this.callLLM(prompt, system));
+  }
+
   private async callLLM(prompt: string, systemInstruction: string): Promise<string> {
     // 1. Try Gemini first if key available
     if (this.geminiKey) {
@@ -853,14 +862,24 @@ export class MasterScriptService {
     const structuredScript = decoded && typeof decoded === 'object' && !Array.isArray(decoded)
       ? decoded as Record<string, any>
       : typeof customScript === 'string' ? tryParseSevenKeyJson(customScript) : null;
+    // The caption is not part of the script: it is kept on the reel (an edit of the script keeps the one already there).
+    const existing = existingSessionId ? this.getSession(existingSessionId) : undefined;
+    const givenCaption = cleanCaption(structuredScript?.caption);
+    if (structuredScript) delete structuredScript.caption;
     // A script of spoken blocks (generated, pasted JSON or plain pasted text) gets its Roman and Devanagari versions lined up first.
     const plainText = typeof customScript === 'string' && !structuredScript && decoded === undefined && customScript.trim() && !/^\s*\{\s*"/.test(customScript);
     const creator = structuredScript && isCreatorScript(structuredScript) ? { ...structuredScript }
       : plainText ? { title: topicFallback, hook: customScript as string } : undefined;
-    if (creator) await completeScriptVersions(creator, (prompt, system) => this.callLLM(prompt, system));
+    const ask = (prompt: string, system: string) => this.callLLM(prompt, system);
+    // No caption from the script (pasted, or the model left it out): write one alongside, so it adds no wait.
+    const needCaption = Boolean(creator && !givenCaption && !existing?.postCaption);
+    const [, writtenCaption] = await Promise.all([
+      creator ? completeScriptVersions(creator, ask) : undefined,
+      needCaption ? writeCaption({ ...creator }, brandName(setup.brand ?? existing?.brand), ask) : undefined,
+    ]);
+    const caption = givenCaption ?? writtenCaption;
     const storyboard = await parseCustomScriptToStoryboard(creator ?? structuredScript ?? customScript, topicFallback);
     const scriptObj = creator ?? structuredScript ?? { title: topicFallback, hook: customScript };
-    const existing = existingSessionId ? this.getSession(existingSessionId) : undefined;
     const id = existingSessionId || `session_${randomUUID()}`;
     const rawText = typeof customScript === 'string' ? customScript : JSON.stringify(scriptObj, null, 2);
 
@@ -876,6 +895,7 @@ export class MasterScriptService {
       ],
       currentMarkdown: rawText,
       sevenKeyScript: scriptObj,
+      ...(caption ? { postCaption: caption } : {}),
       sections: {
         voiceoverScript: storyboard.scenes.map((s) => s.narration).join('\n\n'),
         remotionSceneJson: {

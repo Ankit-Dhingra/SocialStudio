@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, Check, Download, Pencil, Play, Pause, Plus, RefreshCw, Settings2, SlidersHorizontal, Sparkles, Upload, Wand2, X,
+  ArrowRight, Check, Copy, Download, Pencil, Play, Pause, Plus, RefreshCw, Settings2, SlidersHorizontal, Sparkles, Upload, Wand2, X,
 } from 'lucide-react';
 import { pipelineFetch } from '../lib/pipeline-api.js';
 import { KitVisualStage } from '../components/KitVisualStage.jsx';
@@ -686,6 +686,11 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
               </div>
             </div>
           )}
+          {(renderStatus === 'completed' || render?.versions?.length > 0) && (
+            <CaptionCard caption={view.caption} busy={busy}
+              onSave={caption => run('caption', async () => { setView(await api(`${base}/caption`, { method: 'PUT', body: { caption } })); return true; })}
+              onWrite={() => run('caption', async () => setView(await api(`${base}/caption/write`, { method: 'POST' })))} />
+          )}
           {!render && <Busy text="Loading…" />}
           {render && (!renderStatus || renderStatus === 'idle') && (
             <div className="cr-empty">
@@ -694,6 +699,56 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
             </div>
           )}
         </section>
+      )}
+    </div>
+  );
+}
+
+/** The Instagram caption under the finished reel: read, copy, edit, or have it written again. */
+function CaptionCard({ caption, busy, onSave, onWrite }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(caption ?? '');
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { if (!editing) setDraft(caption ?? ''); }, [caption, editing]);
+  const tags = (draft.match(/#[\p{L}\p{N}_]+/gu) ?? []).length;
+  const tooLong = draft.length > 2200 || tags > 30;
+  async function copy() {
+    try { await navigator.clipboard.writeText(caption); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* the text is selectable */ }
+  }
+  return (
+    <div className="cr-caption">
+      <div className="cr-caption-head">
+        <h3>Caption</h3>
+        {!editing && caption && (
+          <span className="cr-caption-actions">
+            <button type="button" className="cr-btn cr-btn-quiet" onClick={copy}>{copied ? <Check size={14} /> : <Copy size={14} />}<span>{copied ? 'Copied' : 'Copy'}</span></button>
+            <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setEditing(true)} disabled={!!busy}><Pencil size={14} /><span>Edit</span></button>
+            <button type="button" className="cr-btn cr-btn-quiet" onClick={onWrite} disabled={!!busy}><RefreshCw size={14} /><span>Write again</span></button>
+          </span>
+        )}
+      </div>
+      {busy === 'caption' && <Busy text="Working on the caption…" />}
+      {busy !== 'caption' && !editing && (caption
+        ? <p className="cr-caption-text">{caption}</p>
+        : (
+          <div className="cr-caption-empty">
+            <span className="cr-muted">This reel has no caption yet.</span>
+            <button type="button" className="cr-btn cr-btn-secondary" onClick={onWrite} disabled={!!busy}><Sparkles size={14} /><span>Write a caption</span></button>
+            <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setEditing(true)} disabled={!!busy}><Pencil size={14} /><span>Write my own</span></button>
+          </div>
+        ))}
+      {busy !== 'caption' && editing && (
+        <>
+          <textarea className="cr-caption-input" value={draft} onChange={event => setDraft(event.target.value)} rows={9} autoFocus />
+          <div className="cr-caption-foot">
+            <span className={`cr-muted${tooLong ? ' cr-over' : ''}`}>{draft.length.toLocaleString('en-IN')} / 2,200 characters · {tags} / 30 hashtags</span>
+            <span className="cr-caption-actions">
+              <button type="button" className="cr-btn cr-btn-quiet" onClick={() => { setEditing(false); setDraft(caption ?? ''); }}>Cancel</button>
+              <button type="button" className="cr-btn cr-btn-primary" disabled={!!busy || tooLong}
+                onClick={async () => { if (await onSave(draft)) setEditing(false); }}><Check size={14} /><span>Save caption</span></button>
+            </span>
+          </div>
+        </>
       )}
     </div>
   );
