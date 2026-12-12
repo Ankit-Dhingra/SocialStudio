@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bookmark, Building2, CalendarClock, Captions, Check, ChevronDown, Clapperboard, Hash, Heart, Image as ImageIcon, Languages, Menu, MessageCircle, MousePointer2, Play, Send, Sparkles, Volume2, VolumeX, Wand2, X, Zap } from 'lucide-react';
 import '../styles/landing.css';
 import { rememberPendingPlan } from '../lib/pending-plan.js';
+import { OfferTag } from '../components/OfferTag.jsx';
 
 const DEMOS = [
   { id: 'whatsapp', title: 'How WhatsApp delivers 1,000 messages after a week offline', topic: 'System design', tag: 'Tech' },
@@ -461,7 +462,7 @@ export function Pricing() {
   const cards = [
     { ...TRIAL_PLAN, id: 'trial' },
     ...packs.map(plan => ({
-      id: plan.id, name: plan.name, price: rupees(plan.price), mrp: plan.mrp ? rupees(plan.mrp) : null, note: 'one-time',
+      id: plan.id, name: plan.name, price: rupees(plan.price), mrp: plan.mrp ? rupees(plan.mrp) : null, note: 'one-time', offer: plan.offer,
       reels: `${plan.credits} credits`, points: plan.features, popular: plan.popular,
     })),
   ];
@@ -478,6 +479,7 @@ export function Pricing() {
             <article key={plan.id} className={`lp-plan ${plan.popular ? 'is-popular' : ''}`} data-reveal style={{ transitionDelay: `${i * 0.07}s` }} onMouseMove={spotlight}>
               {plan.popular && <span className="lp-plan-badge">Most popular</span>}
               <h3>{plan.name}</h3>
+              {plan.offer && <OfferTag offer={plan.offer} className="lp-plan-offer" />}
               <div className="lp-plan-price">{plan.mrp && <s>{plan.mrp}</s>}<strong>{plan.price}</strong><span>{plan.note}</span></div>
               <p className="lp-plan-reels">{plan.reels}</p>
               <ul>{plan.points.map(point => <li key={point}><Check size={14} />{point}</li>)}</ul>

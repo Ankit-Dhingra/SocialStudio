@@ -219,6 +219,9 @@
 .lp-plan-badge { position: absolute; top: -11px; left: 24px; font-size: 11px; font-weight: 650; padding: 4px 10px; border-radius: 999px; background: #fafafa; color: #000; }
 .lp-plan h3 { font-size: 15px; font-weight: 600; color: var(--lp-dim); }
 .lp-plan-price { display: flex; align-items: baseline; gap: 6px; margin: 14px 0 4px; }
+.lp-plan-offer { display: flex; align-items: center; gap: 8px; margin: 10px 0 -6px; }
+.lp-plan-offer span { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; color: #052e16; background: linear-gradient(90deg, #4ade80, #a3e635); }
+.lp-plan-offer small { font-size: 12px; color: var(--lp-faint); }
 .lp-plan-price strong { font-size: 38px; letter-spacing: -0.045em; font-weight: 650; }
 .lp-plan-price span { color: var(--lp-faint); font-size: 14px; }
 .lp-plan-reels { font-size: 14px; color: var(--lp-text); margin-bottom: 20px; }

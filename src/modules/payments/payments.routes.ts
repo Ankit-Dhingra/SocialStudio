@@ -7,7 +7,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import { accountId, type StudioAuth } from '../accounts/auth.js';
 import { completePurchase, creditBalance, Subscription } from '../accounts/credits.js';
-import { Plan } from '../accounts/plans.js';
+import { livePrice, Plan } from '../accounts/plans.js';
 import {
   capturePayment, checkoutSignatureValid, createOrder, fetchPayment, paymentsEnabled, razorpayKeyId, webhookSignatureValid,
   type RazorpayPayment,
@@ -76,7 +76,7 @@ export function paymentsRouter(auth: StudioAuth) {
 
   router.use(express.json({ limit: '10kb' }), ...auth.api);
 
-  // Opens a purchase for one plan. The price always comes from the plan master, never from the browser.
+  // Opens a purchase for one plan. The price always comes from the plan master (the offer price while one is live), never from the browser.
   router.post('/order', async (req, res, next) => {
     try {
       if (!paymentsEnabled()) return res.status(503).json({ error: 'Payments are not available right now. Please try again later.' });
@@ -84,16 +84,17 @@ export function paymentsRouter(auth: StudioAuth) {
       const plan = mongoose.isValidObjectId(planId) ? await Plan.findOne({ _id: planId, active: true }).lean() : null;
       if (!plan) return res.status(404).json({ error: 'That plan is no longer available.' });
       const userId = accountId(res);
+      const { price } = livePrice(plan);
       const subscription = await Subscription.create({
-        userId, plan: { planId: String(plan._id), name: plan.name, price: plan.price, credits: plan.credits },
+        userId, plan: { planId: String(plan._id), name: plan.name, price, credits: plan.credits },
       });
       try {
-        const order = await createOrder(paise(plan.price), `sub_${subscription._id}`, { subscriptionId: String(subscription._id), userId, plan: plan.name });
+        const order = await createOrder(paise(price), `sub_${subscription._id}`, { subscriptionId: String(subscription._id), userId, plan: plan.name });
         await Subscription.updateOne({ _id: subscription._id }, { $set: { razorpayOrderId: order.id } });
         const { email, mobile, firstName, lastName } = res.locals.studioAccount ?? {};
         res.json({
           keyId: razorpayKeyId(), orderId: order.id, amount: order.amount, currency: order.currency,
-          plan: { name: plan.name, credits: plan.credits, price: plan.price },
+          plan: { name: plan.name, credits: plan.credits, price },
           prefill: { name: [firstName, lastName].filter(Boolean).join(' '), email: email || '', contact: mobile || '' },
         });
       } catch (error) {

@@ -67,3 +67,29 @@ test('a manual sale needs credits, an amount and how they paid', async () => {
   assert.equal(saleInput.safeParse({ planId: 'custom', credits: 5, amount: -1, method: 'UPI', requestId: id }).success, false);
   assert.equal(saleInput.safeParse({ planId: 'custom', credits: 5, amount: 100, method: 'Cheque', requestId: id }).success, false);
 });
+
+test('an offer price is charged only while it is on, lower and not ended', async () => {
+  const { livePrice } = await import('../../src/modules/accounts/plans.js');
+  const now = new Date('2026-12-20T10:00:00Z');
+  const plan = { price: 1199, mrp: null, offer: { active: true, price: 899, label: 'New Year offer', endsAt: new Date('2026-12-31T18:29:00Z') } };
+  assert.deepEqual(livePrice(plan, now), { price: 899, mrp: 1199, offer: { label: 'New Year offer', endsAt: plan.offer.endsAt } });
+  assert.equal(livePrice({ ...plan, offer: { ...plan.offer, label: '' } }, now).offer!.label, 'Save 25%', 'no label shows the saving');
+  assert.equal(livePrice(plan, new Date('2027-01-01T00:00:00Z')).price, 1199, 'the normal price comes back after the end date');
+  assert.equal(livePrice({ ...plan, offer: { ...plan.offer, active: false } }, now).price, 1199, 'switched off');
+  assert.equal(livePrice({ ...plan, offer: { ...plan.offer, price: 1500 } }, now).price, 1199, 'an offer above the price is ignored');
+  assert.equal(livePrice({ ...plan, offer: { ...plan.offer, endsAt: null } }, now).price, 899, 'no end date runs until switched off');
+  assert.equal(livePrice({ price: 599, mrp: 799, offer: null }, now).mrp, 799);
+});
+
+test('the plan form rejects offers that make no sense', async () => {
+  const { planInput } = await import('../server/plans.js');
+  const base = { name: 'Creator', credits: 40, price: 1199, features: ['40 reels'], popular: true, active: true, sortOrder: 2,
+    offer: { active: false, price: null, label: null, endsAt: null } };
+  assert.ok(planInput.safeParse(base).success);
+  const problem = (offer: object) => planInput.safeParse({ ...base, offer: { ...base.offer, ...offer } }).error?.issues[0].message;
+  assert.match(problem({ active: true })!, /offer price/);
+  assert.match(problem({ active: true, price: 1199 })!, /below the normal price/);
+  assert.match(problem({ active: true, price: 899, endsAt: '2020-01-01T00:00:00Z' })!, /already passed/);
+  assert.equal(problem({ active: true, price: 899, endsAt: '2099-01-01T00:00:00Z' }), undefined);
+  assert.match(planInput.safeParse({ ...base, price: 99.5 }).error!.issues[0].message, /whole rupees/);
+});

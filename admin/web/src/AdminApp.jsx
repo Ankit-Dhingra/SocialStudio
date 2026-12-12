@@ -4,11 +4,12 @@ import { UserButton } from '@clerk/react';
 import { CreditCard, Gauge, Inbox, Megaphone, Package, ShieldCheck, Users as UsersIcon, Zap } from 'lucide-react';
 import { Overview } from './pages/Overview.jsx';
 import { Users } from './pages/Users.jsx';
+import { Plans } from './pages/Plans.jsx';
 
 const SECTIONS = [
   { id: 'overview', label: 'Overview', icon: Gauge, page: Overview },
   { id: 'users', label: 'Users', icon: UsersIcon, page: Users },
-  { id: 'plans', label: 'Plans', icon: Package },
+  { id: 'plans', label: 'Plans', icon: Package, page: Plans },
   { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'contact', label: 'Contact us', icon: Inbox },
   { id: 'banner', label: 'Banner', icon: Megaphone },

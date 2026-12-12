@@ -7,6 +7,7 @@ import { activePlans } from '../../src/modules/accounts/plans.js';
 import { adminAccess } from './admin-auth.js';
 import { logAdmin } from './audit.js';
 import { adminOverview } from './overview.js';
+import { listPlans, planInput, savePlan } from './plans.js';
 import {
   AdminInputError, changeCredits, creditInput, listQuery, listUsers, recordSale, saleInput, saleMethods, setBlocked, userDetail,
 } from './users.js';
@@ -73,6 +74,19 @@ export function adminRouter(auth: StudioAuth) {
     const result = await setBlocked(req.params.id, blocked);
     await logAdmin(req, res, blocked ? 'user.block' : 'user.unblock', { type: 'user', id: req.params.id }, result);
     return { ok: true };
+  }));
+
+  // Plans
+  router.get('/plans', handle(async () => ({ plans: await listPlans() })));
+  router.post('/plans', handle(async (req, res) => {
+    const result = await savePlan(null, planInput.parse(req.body));
+    await logAdmin(req, res, 'plan.create', { type: 'plan', id: result.id }, { after: result.after });
+    return { ok: true, id: result.id };
+  }));
+  router.put('/plans/:id', handle(async (req, res) => {
+    const result = await savePlan(req.params.id, planInput.parse(req.body));
+    await logAdmin(req, res, 'plan.update', { type: 'plan', id: result.id }, { before: result.before, after: result.after });
+    return { ok: true, id: result.id };
   }));
 
   return router;

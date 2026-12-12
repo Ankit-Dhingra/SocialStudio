@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Loader2, ShieldCheck, X } from 'lucide-react';
 import { buyPlan } from '../../lib/checkout.js';
+import { OfferTag } from '../../components/OfferTag.jsx';
 import { rupees } from './format.js';
 
 
@@ -56,6 +57,7 @@ export function BuyTab({ selectedPlanId, onPurchased }) {
             <article key={plan.id} className={`bc-plan${plan.popular ? ' is-popular' : ''}${isSelected ? ' is-selected' : ''}`}>
               {plan.popular && <span className="bc-plan-badge">Most popular</span>}
               <h2>{plan.name}</h2>
+              {plan.offer && <OfferTag offer={plan.offer} className="bc-plan-offer" />}
               <div className="bc-plan-price">
                 {plan.mrp && <s>{rupees(plan.mrp)}</s>}
                 <strong>{rupees(plan.price)}</strong>
