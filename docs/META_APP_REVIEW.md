@@ -13,6 +13,7 @@ Until App Review approves the permissions below, only people with a role on the 
 | Terms of Service URL | https://social-studio-olive.vercel.app/terms |
 | Data deletion instructions URL | https://social-studio-olive.vercel.app/data-deletion |
 | Category | Business and pages |
+| App icon | SocialStudio logo, 1024×1024 |
 | Website platform | https://social-studio-olive.vercel.app/ |
 | Use case permissions | `instagram_basic`, `instagram_content_publish` (+ automatic `public_profile`). Removed the template's `ads_management`, `ads_read`, `instagram_manage_comments`, `instagram_manage_messages`. |
 | Login configuration | Assets: Instagram accounts only (Ad accounts removed). Permissions: `instagram_basic`, `instagram_content_publish`. Same configuration ID, so `INSTAGRAM_CONFIG_ID` is unchanged. |
@@ -21,14 +22,13 @@ When the real domain is bought, replace `social-studio-olive.vercel.app` everywh
 
 ## Still to do, in order
 
-1. **App icon** (1024×1024): upload in App settings → Basic. Not set yet.
-2. **Deploy the full app** (API + studio) on HTTPS at the real domain. Reviewers must be able to sign in and publish; the Vercel site is only the public pages.
-3. **Register the production redirect URI** on the Unified login settings: `https://<domain>/api/instagram/callback`. Set `INSTAGRAM_REDIRECT_URI`, `INSTAGRAM_APP_SECRET` and `INSTAGRAM_TOKEN_KEY` on the server.
-4. **Callback URLs** (Facebook Login for Business → Settings): Deauthorize `https://<domain>/api/instagram/deauthorize`, Data deletion request `https://<domain>/api/instagram/data-deletion`.
-5. **Business verification** of portfolio "Social Studio" (id 1502453176284293). Meta requires it for Advanced Access. It needs a legal business document in the portfolio's name (e.g. Udyam, GST or shop registration) and a matching website/email.
-6. **Reviewer test account**: a studio login with credits, plus an Instagram professional account the reviewer can use, or instructions to use their own.
-7. **Screencast** (see script below), then **submit App Review** for `instagram_basic` and `instagram_content_publish` (Advanced Access).
-8. After approval: **Publish** the app (Publish page already says "All required app settings are complete").
+1. **Deploy the full app** (API + studio) on HTTPS at the real domain. Reviewers must be able to sign in and publish; the Vercel site is only the public pages.
+2. **Register the production redirect URI** on the Unified login settings: `https://<domain>/api/instagram/callback`. Set `INSTAGRAM_REDIRECT_URI`, `INSTAGRAM_APP_SECRET` and `INSTAGRAM_TOKEN_KEY` on the server.
+3. **Callback URLs** (Facebook Login for Business → Settings): Deauthorize `https://<domain>/api/instagram/deauthorize`, Data deletion request `https://<domain>/api/instagram/data-deletion`.
+4. **Business verification** of portfolio "Social Studio" (id 1502453176284293). Meta requires it for Advanced Access. It needs a legal business document in the portfolio's name (e.g. Udyam, GST or shop registration) and a matching website/email.
+5. **Reviewer test account**: a studio login with credits, plus an Instagram professional account the reviewer can use, or instructions to use their own.
+6. **Screencast** (see script below), then **submit App Review** for `instagram_basic` and `instagram_content_publish` (Advanced Access).
+7. After approval: **Publish** the app (Publish page already says "All required app settings are complete").
 
 ## Permission write-ups (paste into App Review)
 
