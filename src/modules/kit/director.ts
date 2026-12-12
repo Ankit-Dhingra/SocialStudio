@@ -8,19 +8,12 @@ import { fullGuide, guideCues, guideImages, guideIntroFor, guideStructure, guide
 import { genreGuide, genreOf } from './genres.js';
 import { brandName } from '../ai-script/script-prompts.js';
 import { segmentsFromSession, validateBeat, type NarrationSegment } from './resolve.js';
-import { reelBeat, type ReelBeat, type ReelSpec } from './reel-spec.js';
+import { nodeKinds, reelBeat, storeLooks, type ReelBeat, type ReelSpec } from './reel-spec.js';
 import { manualImagePrompt } from './style.js';
-import { isKnownIcon } from './icons.js';
+import { iconSet, isKnownIcon, listedIcon } from './icons.js';
 import { toHinglish } from '../video/hinglish-text.js';
 
 // Names models often invent, mapped to real Lucide icons.
-const iconGuesses: Record<string, string> = { fire: 'flame', water: 'droplet', money: 'banknote', rupee: 'indian-rupee', cash: 'banknote',
-  bacteria: 'bug', germ: 'bug', virus: 'bug', honey: 'droplet', bee: 'bug', temperature: 'thermometer', heat: 'thermometer', pressure: 'gauge',
-  steam: 'cloud', train: 'train-front', railway: 'train-front', time: 'clock', calendar: 'calendar', history: 'scroll', people: 'users',
-  warning: 'triangle-alert', danger: 'triangle-alert', success: 'circle-check', growth: 'trending-up', chart: 'chart-line', science: 'flask-conical',
-  lab: 'flask-conical', idea: 'lightbulb', question: 'circle-help', acid: 'flask-conical', mountain: 'mountain', food: 'utensils', cook: 'cooking-pot' };
-
-/** Replaces icon names that are not Lucide icons with the closest known one, so one bad name does not sink a whole scene. */
 /** Smallest item counts that still tell a story; applied to new plans only, so reels saved earlier keep rendering. */
 const minimumItems: Partial<Record<string, { field: string; min: number; hint: string }>> = {
   timeline: { field: 'items', min: 3, hint: 'a timeline needs at least 3 dated points; add one from the narration or use another scene kind' },
@@ -48,15 +41,38 @@ export function wrapFlatShots(beat: any): any {
   return beat;
 }
 
+/**
+ * Keeps icons to the fixed list. A name off the list is matched against the list itself (spacing, case, aliases); when
+ * nothing on the list matches, the icon is left out and the box shows its usual symbol. Emoji (phone steps) stay as written.
+ */
 export function fixIcons(value: any): any {
   if (Array.isArray(value)) return value.map(fixIcons);
   if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => {
-    if (key !== 'icon' || typeof item !== 'string' || isKnownIcon(item)) return [key, fixIcons(item)];
-    const words = item.toLowerCase().replace(/[^a-z0-9]+/g, '-').split('-').filter(Boolean);
-    const candidates = [words.join('-'), ...words.map(word => iconGuesses[word]), ...words.filter(word => word.length > 2)];
-    return [key, candidates.find(name => name && isKnownIcon(name)) ?? 'sparkles'];
+  return Object.fromEntries(Object.entries(value).flatMap(([key, item]) => {
+    if (key !== 'icon' || typeof item !== 'string') return [[key, fixIcons(item)]];
+    if (iconSet.has(item) || !/^[\x20-\x7e]+$/.test(item)) return [[key, item]];
+    const listed = listedIcon(item);
+    return listed ? [[key, listed]] : [];
   }));
+}
+
+const echoWords = new Set<string>([...storeLooks, ...nodeKinds, 'icon', 'box', 'node', 'shape', 'logo']);
+const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/**
+ * Drops a small line under a label (sub, or a card's note) that only repeats something already on screen: the label
+ * itself, its icon or shape, the box kind, or any icon name ("Server", "database", "cylinder"). Those read as filler.
+ */
+export function dropEchoLabels(value: any): any {
+  if (Array.isArray(value)) return value.map(dropEchoLabels);
+  if (!value || typeof value !== 'object') return value;
+  const out: any = Object.fromEntries(Object.entries(value).map(([key, item]) => [key, dropEchoLabels(item)]));
+  for (const [main, small] of [['label', 'sub'], ['title', 'note'], ['text', 'sub']] as const) {
+    if (typeof out[main] !== 'string' || typeof out[small] !== 'string') continue;
+    const text = plain(out[small]);
+    const echoes = [plain(out[main]), out.icon, out.look, out.kind].filter(Boolean).map(word => plain(String(word)));
+    if (!text || echoes.includes(text) || echoWords.has(text) || isKnownIcon(text.replace(/ /g, '-'))) delete out[small];
+  }
+  return out;
 }
 
 /** Cues like "12@38" on a 38-word scene point one word past the end: move them to the last word. */
@@ -375,7 +391,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
       try {
         const raw = parse(await ai.json(context + feedback, beatSystem(item.kind, session.genre), 6000));
         // Devanagari screen text is turned into Roman script before validation, so length limits apply to what is shown.
-        const result = validateBeat(autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(fixIcons(wrapFlatShots({ ...raw, scenes: item.scenes }))), segments), segments), assetIds)), assetIds, segments, item.scenes);
+        const result = validateBeat(autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(dropEchoLabels(fixIcons(wrapFlatShots({ ...raw, scenes: item.scenes })))), segments), segments), assetIds)), assetIds, segments, item.scenes);
         if (result.beat) result.issues.push(...qualityIssues(result.beat));
         if (result.beat && !result.issues.length) accepted = result.beat;
         else { last = result.issues; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${result.issues.slice(0, 12).join('\n- ')}`; }

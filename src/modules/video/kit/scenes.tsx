@@ -96,7 +96,7 @@ export type StoryProps = {
   question?: { text: string; accent?: string; at: number; until?: number };
   card?: { who: string; text: string; time: string; altTime?: string; at: number; highlightAt?: number };
   takeaways?: { title: { kicker?: string; text: string; tone?: Tone; at?: number };
-    items: Array<{ text: string; icon: string; tone: Tone; at: number }>; note?: { text: string; at: number } };
+    items: Array<{ text: string; icon?: string; tone: Tone; at: number }>; note?: { text: string; at: number } };
   poses?: Array<{ image: string; at: number; focus?: { x: number; y: number }; move?: CameraMove; fx?: StoryEffect[] }>;
   move?: CameraMove;
   fx?: StoryEffect[];
@@ -285,14 +285,14 @@ function Takeaways({ title, items, note }: NonNullable<StoryProps['takeaways']>)
     </>
   );
 }
-function TakeawayRow({ text, icon, tone, at }: { text: string; icon: string; tone: Tone; at: number }) {
+function TakeawayRow({ text, icon, tone, at }: { text: string; icon?: string; tone: Tone; at: number }) {
   const on = usePop(at, 12);
   const color = toneColor(tone);
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '18px 22px', borderRadius: radius(22), background: panel(0.9),
       border: `${stroke(2)}px solid ${color}`, opacity: on, transform: `translateX(${(1 - on) * -40}px)`, boxShadow: glow(color, 26, '33'),
       fontFamily: sans, fontWeight: 800, fontSize: 32, color: C.ink }}>
-      <IconByName name={icon} size={44} color={color} />{text}
+      <IconByName name={icon ?? 'circle-check'} size={44} color={color} />{text}
     </div>
   );
 }
@@ -432,7 +432,7 @@ function NoteChip({ note, top, left, width }: { note: { text: string; tone: Tone
 }
 
 // ================================================================= CARDS
-export type CardsProps = { title: Title; items: Array<{ title: string; icon: string; tone: Tone; at: number; note?: string; doneAt?: number }> };
+export type CardsProps = { title: Title; items: Array<{ title: string; icon?: string; tone: Tone; at: number; note?: string; doneAt?: number }> };
 export function CardsScene({ scene }: { scene: CardsProps }) {
   const gap = scene.items.length > 3 ? 190 : 230;
   const height = scene.items.length > 3 ? 160 : 190;
@@ -458,7 +458,7 @@ function CardRow({ item, index, top, height }: { item: CardsProps['items'][numbe
       border: `${stroke(2)}px solid ${lit ? color : line(0.12)}`, boxShadow: done > 0.5 ? glow(color, 34, '44') : `0 20px 44px ${shade(0.4)}`,
       display: 'flex', alignItems: 'center', gap: 28 }}>
       <div style={{ fontFamily: mono, fontWeight: 800, fontSize: 40, color }}>0{index + 1}</div>
-      <IconByName name={item.icon} size={56} color={color} />
+      {item.icon && <IconByName name={item.icon} size={56} color={color} />}
       <div style={{ flex: 1 }}>
         <div style={{ fontFamily: sans, fontWeight: 900, fontSize: 40, color: C.ink }}>{item.title}</div>
         {item.note && <div style={{ fontFamily: sans, fontWeight: 700, fontSize: 30, color, opacity: item.doneAt === undefined ? appear : done, marginTop: 6 }}>{item.note}</div>}

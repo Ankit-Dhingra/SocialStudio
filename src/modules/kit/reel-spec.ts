@@ -39,7 +39,7 @@ const storyScene = z.strictObject({
   question: z.strictObject({ text: short(40), accent: short(20).optional(), at: cue, until: cue.optional() }).optional(),
   card: z.strictObject({ who: short(24), text: short(40), time: short(16), altTime: short(24).optional(), at: cue,
     highlightAt: cue.optional() }).optional(),
-  takeaways: z.strictObject({ title: title, items: z.array(z.strictObject({ text: short(40), icon, tone, at: cue })).min(2).max(5),
+  takeaways: z.strictObject({ title: title, items: z.array(z.strictObject({ text: short(40), icon: icon.optional(), tone, at: cue })).min(2).max(5),
     note: z.strictObject({ text: short(48), at: cue }).optional() }).optional(),
   shake: cue.optional(),
   // Motion comic: more poses of the same scene (same people, made from the character sheet), cut in on spoken words.
@@ -80,11 +80,12 @@ const phoneScene = z.strictObject({
 const cardsScene = z.strictObject({
   kind: z.literal('cards'),
   title,
-  items: z.array(z.strictObject({ title: short(28), icon, tone, at: cue, note: short(32).optional(), doneAt: cue.optional() })).min(2).max(4),
+  items: z.array(z.strictObject({ title: short(28), icon: icon.optional(), tone, at: cue, note: short(32).optional(), doneAt: cue.optional() })).min(2).max(4),
 });
 
 // ---------------------------------------------------------------- flow (nodes, routes, glowing packets, states, ledgers)
-const nodeKind = z.enum(['person', 'service', 'store', 'device']);
+export const nodeKinds = ['person', 'service', 'store', 'device'] as const;
+const nodeKind = z.enum(nodeKinds);
 /** How a "store" node is drawn: cylinder = database (tech); the others suit money, science, history and facts. */
 export const storeLooks = ['cylinder', 'jar', 'piggy', 'wallet', 'bank', 'vault', 'book', 'beaker', 'globe', 'box'] as const;
 const flowEvent = z.discriminatedUnion('type', [

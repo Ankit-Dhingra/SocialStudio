@@ -36,7 +36,7 @@ const cases: Case[] = [
   { name: 'phone-chat-1', scene: s => ({ kind: 'phone', title: { text: 'Message sent' }, app: { name: 'Chat' },
     screen: { type: 'chat', items: [{ who: 'Rahul', text: 'Paisa bhej diya', time: '9:41' }] } }) },
   { name: 'cards-2', scene: s => ({ kind: 'cards', title: { text: 'Two rules' },
-    items: [0, 1].map(i => ({ title: `Rule ${i + 1}: keep it short`, icon: icons[i], tone: tones[i], at: at(s, i, 2) })) }) },
+    items: [0, 1].map(i => ({ title: `Rule ${i + 1}: keep it short`, tone: tones[i], at: at(s, i, 2) })) }) },
   { name: 'cards-4', scene: s => ({ kind: 'cards', title: { text: 'Four rules' },
     items: [0, 1, 2, 3].map(i => ({ title: `Rule ${i + 1}: keep it short`, icon: icons[i], tone: tones[i], at: at(s, i, 4), note: 'A short note' })) }) },
   { name: 'flow-2', scene: s => ({ kind: 'flow', titles: [{ text: 'Two nodes' }],

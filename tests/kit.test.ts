@@ -5,7 +5,7 @@ import { cleanPastedText } from '../dashboard/src/lib/paste-clean.js';
 import { KitCueError, cueFrame, normalizeSpec, resolveReel, type NarrationSegment } from '../src/modules/kit/resolve.js';
 import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
 import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';
-import { autoFit, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
+import { autoFit, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
 import { reelBeat } from '../src/modules/kit/reel-spec.js';
 import { toHinglish } from '../src/modules/video/hinglish-text.js';
 
@@ -171,9 +171,11 @@ test('motion comic: poses must use known images, references must point at charac
   assert.throws(() => resolveReel(withSheet('nope'), segments), (error: KitCueError) => /unknown asset "nope"/.test(error.issues.join('\n')));
 });
 
-test('director repairs: invented icon names become real ones, unused pose images join the hook', () => {
-  const fixed = fixIcons({ items: [{ icon: 'fire-icon' }, { icon: 'bacteria' }, { icon: 'zzzz' }, { icon: 'piggy-bank' }] });
-  assert.deepEqual(fixed.items.map((item: { icon: string }) => item.icon), ['flame', 'bug', 'sparkles', 'piggy-bank']);
+test('director repairs: icons stay on the list, unused pose images join the hook', () => {
+  // On the list, aliases of a listed icon, and a listed word are kept; anything else is left out (the box shows its usual symbol); emoji stay.
+  const fixed = fixIcons({ items: [{ icon: 'piggy-bank' }, { icon: 'Piggy Bank' }, { icon: 'alert-triangle' }, { icon: 'fire-icon' }, { icon: 'zzzz' }, { icon: '🏦' }] });
+  assert.deepEqual(fixed.items.map((item: { icon?: string }) => item.icon), ['piggy-bank', 'piggy-bank', 'triangle-alert', undefined, undefined, '🏦']);
+  assert.ok(!('icon' in fixed.items[4]));
   const spec = reel([{ scenes: [0, 0], shots: [{ scene: { kind: 'story', image: 'story', focus: { x: 0.5, y: 0.5 } } }] }, ctaBeat], { assets: [
     { id: 'sheet', role: 'character', prompt: 'Rahul: 26, slim, short black hair, mustard-yellow hoodie.' },
     { id: 'story', reference: 'sheet', prompt: 'Rahul on a rooftop balcony at dusk tapping his phone.' },
@@ -232,4 +234,23 @@ test('new plans need at least 3 timeline points', () => {
   const beat = (items: unknown[]) => ({ scenes: [0, 0], shots: [{ scene: { kind: 'timeline', title: { text: 'x' }, items } }] }) as any;
   assert.equal(qualityIssues(beat([item('1'), item('2')])).length, 1);
   assert.deepEqual(qualityIssues(beat([item('1'), item('2'), item('3')])), []);
+});
+
+test('labels that only repeat the icon, shape, kind or label are dropped', () => {
+  const nodes = dropEchoLabels([
+    { id: 'a', kind: 'service', label: 'NPCI', sub: 'Server', icon: 'server' },
+    { id: 'b', kind: 'store', label: 'SBI', sub: 'cylinder', look: 'cylinder' },
+    { id: 'c', kind: 'device', label: 'Phone', sub: 'phone' },
+    { id: 'd', kind: 'service', label: 'NPCI', sub: 'device' },
+    { id: 'e', kind: 'service', label: 'NPCI', sub: 'Routes ₹ between banks' },
+  ]);
+  assert.deepEqual(nodes.map((node: { sub?: string }) => node.sub), [undefined, undefined, undefined, undefined, 'Routes ₹ between banks']);
+  assert.equal(dropEchoLabels({ title: 'Save first', note: 'save first' }).note, undefined);
+});
+
+test('every listed icon and genre icon exists', async () => {
+  const { iconSet, isKnownIcon } = await import('../src/modules/kit/icons.js');
+  const { genres } = await import('../src/modules/kit/genres.js');
+  assert.deepEqual([...iconSet].filter(name => !isKnownIcon(name)), []);
+  for (const genre of Object.values(genres)) assert.deepEqual(genre.icons.filter(name => !iconSet.has(name)), [], genre.id);
 });

@@ -87,7 +87,7 @@ export const genres: Record<GenreId, Genre> = {
     middle: 'FACT BUILD-UP: the shocking number (stat), the comparison that makes it real (compare, chart), why it happens (cards or diagram).',
     scenes: ['stat', 'compare', 'chart', 'cards', 'diagram', 'timeline', 'flow'],
     looks: 'store look: "box" (a pile or a collection), "globe" (world-scale numbers), "jar" (something filling up). Never "cylinder".',
-    icons: ['sparkles', 'trophy', 'globe', 'ruler', 'scale', 'timer', 'users', 'mountain', 'plane', 'train-front', 'star', 'flag', 'crown', 'lightbulb'],
+    icons: ['circle-help', 'trophy', 'globe', 'ruler', 'scale', 'timer', 'users', 'mountain', 'plane', 'train-front', 'star', 'flag', 'crown', 'lightbulb'],
     rules: [
       'Lead with the biggest number on screen ("stat") within the first explanation beat.',
       'Make every big number relatable with a "compare" ("Mount Everest × 3", "India ki aabadi se zyada").',
@@ -128,7 +128,7 @@ export function genreGuide(id: string | undefined): string {
     `Middle of the reel — ${genre.middle}`,
     `Preferred scene kinds (best first): ${genre.scenes.join(', ')}.`,
     genre.looks,
-    `Icons that fit: ${genre.icons.join(', ')} (any Lucide icon name works, kebab-case).`,
+    `Icons that fit best: ${genre.icons.join(', ')} (or any other name from the icon list).`,
     `Kicker style: ${genre.kickers}.`,
     `Header: "series": "${genre.series}". CTA kicker: "${genre.ctaKicker}".`,
     'Rules for this genre:',

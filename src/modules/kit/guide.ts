@@ -1,6 +1,7 @@
 // The Visual Director guide: how to turn ANY approved narration into a scene-kit reel spec.
 // Used three ways: the ChatGPT source pack, the copy-paste prompt, and the automatic director (in per-kind pieces).
 import { genreGuide, genreOf } from './genres.js';
+import { iconGroups } from './icons.js';
 
 /** The guide's opening for a genre: what the reel is, its shape, the rules and the genre's own vocabulary. */
 export function guideIntroFor(genre?: string) {
@@ -175,7 +176,9 @@ Use for anatomy (the heart and its parts), what an SIP is made of, the parts of 
 
 export const guideVocabulary = `## Allowed values
 tone: cyan (data moving / active), purple (processing), green (success / online / correct), amber (waiting / warning), red (error / wrong / offline), white.
-icon: any Lucide icon name in kebab-case ("piggy-bank", "trending-up", "landmark", "atom", "flask-conical", "scroll", "map-pin", "users"), or the short names server, db, phone, lock, clock, cpu, check, cross, wifi, wifi-off, gear, user. Pick the icon that shows the thing itself.
+icon: exactly one name from this list (no other names exist). Pick the one that shows the thing itself; if none fits, leave "icon" out and the box gets its usual symbol.
+${Object.entries(iconGroups).map(([group, names]) => `  ${group}: ${names.join(', ')}`).join('\n')}
+sub (under a label): one short fact the narration gives, such as a number, a role or a state ("₹50 per car", "Toll plaza", "Offline"). Never the icon, the shape or the box kind ("server", "database", "cylinder", "device"), and never the label again; leave it out rather than repeat.
 logo: the company/product name as people write it ("HDFC Bank", "Google Pay", "Apache Kafka"). Use it for every real brand; omit it for generic components (they get an icon).
 Kicker convention: follow the genre's kicker style above (e.g. "❌ PROBLEM", "✓ THE FIX", "01 · <IDEA>").`;
 
