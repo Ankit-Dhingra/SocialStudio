@@ -46,10 +46,10 @@ const form = (fields: Record<string, string>) => ({ method: 'POST', body: new UR
 export function instagramApi(config: InstagramConfig, fetcher: Fetch = fetch) {
   const { graph } = config;
   return {
-    /** Where the browser goes to log in to Instagram and approve publishing. */
+    /** Instagram's own login page, where the person logs in and allows publishing (enable_fb_login=0: no Facebook option). */
     authorizeUrl(state: string) {
       const query = new URLSearchParams({
-        client_id: config.appId, redirect_uri: config.redirectUri, response_type: 'code', scope: instagramScopes.join(','), state,
+        enable_fb_login: '0', client_id: config.appId, redirect_uri: config.redirectUri, response_type: 'code', scope: instagramScopes.join(','), state,
       });
       return `https://www.instagram.com/oauth/authorize?${query}`;
     },

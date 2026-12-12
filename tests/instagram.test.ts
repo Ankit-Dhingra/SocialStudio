@@ -67,7 +67,11 @@ describe('Instagram API client', () => {
     assert.equal(login.token, 'long');
     assert.ok(login.expiresAt.getTime() > Date.now() + 59 * 86_400_000);
     assert.equal(calls.length, 2);
-    assert.match(api.authorizeUrl('S'), /instagram_business_content_publish/);
+    const page = new URL(api.authorizeUrl('S'));
+    assert.equal(page.origin + page.pathname, 'https://www.instagram.com/oauth/authorize', "Instagram's own login page");
+    assert.equal(page.searchParams.get('enable_fb_login'), '0', 'no "Log in with Facebook" option');
+    assert.equal(page.searchParams.get('scope'), 'instagram_business_basic,instagram_business_content_publish');
+    assert.equal(page.searchParams.get('redirect_uri'), config.redirectUri);
   });
 
   test('a dead token is reported as expired; other refusals are not', async () => {
