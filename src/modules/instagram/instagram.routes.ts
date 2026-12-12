@@ -60,7 +60,8 @@ export function instagramRouter({ auth, frontendOrigin, fetcher, env = process.e
     const c = config();
     const who = c && readSignedRequest(req.body?.signed_request, c.appSecret);
     if (!who) return null;
-    const account = await InstagramAccount.findOneAndDelete({ igUserId: who.userId }).lean();
+    // Instagram login names the Instagram account; unified login names its own login id.
+    const account = await InstagramAccount.findOneAndDelete({ $or: [{ igUserId: who.userId }, { metaUserId: who.userId }] }).lean();
     if (account) {
       await InstagramPost.updateMany({ userId: account.userId, status: 'scheduled' }, { $set: { status: 'cancelled', error: 'Instagram was disconnected.' } });
     }
@@ -125,7 +126,7 @@ export function instagramRouter({ auth, frontendOrigin, fetcher, env = process.e
       await InstagramAccount.updateOne({ userId }, {
         $set: {
           igUserId: profile.igUserId, username: profile.username, name: profile.name, accountType: profile.accountType,
-          pictureUrl: profile.pictureUrl, tokenBox: sealToken(login.token), tokenExpiresAt: login.expiresAt, tokenRefreshedAt: now, status: 'active',
+          pictureUrl: profile.pictureUrl, ...(profile.metaUserId ? { metaUserId: profile.metaUserId } : {}), tokenBox: sealToken(login.token), tokenExpiresAt: login.expiresAt, tokenRefreshedAt: now, status: 'active',
         },
         $setOnInsert: { userId, connectedAt: now },
       }, { upsert: true });

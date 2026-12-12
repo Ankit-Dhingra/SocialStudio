@@ -74,6 +74,47 @@ describe('Instagram API client', () => {
     assert.equal(page.searchParams.get('redirect_uri'), config.redirectUri);
   });
 
+  test("unified login: Meta's login page with the config id, a lasting token, the shared Instagram account", async () => {
+    const unified: InstagramConfig = { ...config, configId: 'cfg9', graph: 'https://graph.facebook.com' };
+    const calls: string[] = [];
+    const api = instagramApi(unified, fakeFetch([
+      [/graph\.facebook\.com\/oauth\/access_token\?client_id/, url => { assert.match(url, /code=CODE/); return { body: { access_token: 'suat', token_type: 'bearer' } }; }],
+      [/debug_token/, url => {
+        assert.match(url, /access_token=app1%7Csecret1/);
+        return { body: { data: { is_valid: true, expires_at: 0, user_id: 'fb7', granular_scopes: [{ scope: 'instagram_basic', target_ids: ['ig55'] }, { scope: 'instagram_content_publish', target_ids: ['ig55'] }] } } };
+      }],
+      [/graph\.facebook\.com\/ig55\?/, () => ({ body: { id: 'ig55', username: 'behind', name: 'Behind' } })],
+    ], calls));
+    const page = new URL(api.authorizeUrl('S'));
+    assert.equal(page.origin + page.pathname, 'https://www.facebook.com/dialog/oauth');
+    assert.equal(page.searchParams.get('config_id'), 'cfg9');
+    assert.equal(page.searchParams.get('state'), 'S');
+    assert.equal(page.searchParams.get('scope'), null, 'the permissions come from the configuration');
+    const login = await api.exchangeCode('CODE');
+    assert.equal(login.token, 'suat');
+    assert.ok(login.expiresAt.getTime() > Date.now() + 365 * 86_400_000);
+    const profile = await api.profile('suat');
+    assert.deepEqual([profile.igUserId, profile.username, profile.accountType, profile.metaUserId], ['ig55', 'behind', 'PROFESSIONAL', 'fb7']);
+    assert.equal((await api.refresh('suat')).token, 'suat');
+    assert.ok(calls.every(call => !/graph\.instagram\.com|api\.instagram\.com/.test(call)), 'nothing goes to the Instagram-login hosts');
+  });
+
+  test('unified login: the shared account is found when the permissions do not name it; a removed login is expired', async () => {
+    const unified: InstagramConfig = { ...config, configId: 'cfg9', graph: 'https://graph.facebook.com' };
+    const api = instagramApi(unified, fakeFetch([
+      [/debug_token\?input_token=suat/, () => ({ body: { data: { is_valid: true, type: 'SYSTEM_USER', granular_scopes: [{ scope: 'instagram_basic' }] } } })],
+      [/debug_token\?input_token=gone/, () => ({ body: { data: { is_valid: false } } })],
+      [/me\/assigned_instagram_accounts/, () => ({ body: { data: [{ id: 'ig77', username: 'behind' }] } })],
+      [/graph\.facebook\.com\/ig77\?/, () => ({ body: { id: 'ig77', username: 'behind' } })],
+      [/fb_exchange_token/, () => ({ body: { access_token: 'long', expires_in: 5_184_000 } })],
+      [/oauth\/access_token/, () => ({ body: { access_token: 'short', expires_in: 3600 } })],
+    ]));
+    assert.equal((await api.profile('suat')).igUserId, 'ig77');
+    const login = await api.exchangeCode('CODE');
+    assert.equal(login.token, 'long', 'a short user token is made long-lived');
+    await assert.rejects(api.refresh('gone'), (error: InstagramError) => error.expired);
+  });
+
   test('a dead token is reported as expired; other refusals are not', async () => {
     const api = instagramApi(config, fakeFetch([
       [/\/me\?/, () => ({ status: 400, body: { error: { message: 'Error validating access token', type: 'OAuthException', code: 190 } } })],

@@ -98,7 +98,7 @@ export function InstagramPage({ onOpenReel }) {
             <span className="ig-badge"><InstagramIcon size={22} /></span>
             <div className="ig-stack">
               <h3>Connect your Instagram account</h3>
-              <p className="ig-muted">Log in with Instagram once. No Facebook account or page is needed. After that you can publish or schedule any reel in a click, for free.</p>
+              <p className="ig-muted">Log in with Instagram once. On Meta's login page, choose <strong>Continue with Instagram</strong>. No Facebook account or page is needed. After that you can publish or schedule any reel in a click, for free.</p>
               <ul className="ig-points">
                 <li>Your account must be a <strong>Creator</strong> or <strong>Business</strong> account. In the Instagram app: Settings → Account type and tools → Switch to professional account. It's free.</li>
                 <li>One Instagram account per SocialStudio account. The login stays connected and renews itself; disconnect any time.</li>
@@ -113,7 +113,7 @@ export function InstagramPage({ onOpenReel }) {
             {account.pictureUrl ? <img src={account.pictureUrl} alt="" referrerPolicy="no-referrer" /> : <span className="ig-badge"><InstagramIcon size={22} /></span>}
             <div className="ig-account-text">
               <h3>@{account.username}</h3>
-              <p className="ig-muted">{[account.name, account.accountType === 'BUSINESS' ? 'Business account' : 'Creator account'].filter(Boolean).join(' · ')}</p>
+              <p className="ig-muted">{[account.name, { BUSINESS: 'Business account', MEDIA_CREATOR: 'Creator account', CREATOR: 'Creator account' }[account.accountType] ?? 'Professional account'].filter(Boolean).join(' · ')}</p>
               {account.status === 'expired'
                 ? <p className="ig-error">The login has expired or was removed in Instagram. Connect again to keep publishing.</p>
                 : <p className="ig-ok"><Check size={13} /> Connected · the login renews automatically</p>}

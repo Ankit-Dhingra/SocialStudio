@@ -9,7 +9,9 @@ const accountSchema = new Schema({
   name: String,
   accountType: String,
   pictureUrl: String,
-  /** The 60-day token, encrypted (token-box.ts). */
+  /** Unified login only: the id Meta's deauthorize / data-deletion callbacks name. */
+  metaUserId: { type: String, index: true },
+  /** The login token, encrypted (token-box.ts). */
   tokenBox: { type: String, required: true },
   tokenExpiresAt: { type: Date, required: true },
   tokenRefreshedAt: { type: Date, required: true },
