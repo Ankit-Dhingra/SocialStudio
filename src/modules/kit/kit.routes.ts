@@ -5,6 +5,7 @@ import { masterScriptService, type ScriptSession } from '../ai-script/master-scr
 import { restoreRenderInputs } from '../storage/reel-store.js';
 import { assetPrompts, manualDirectorPrompt, planDraftKey, repairPrompt, sourcePack } from './director.js';
 import { activePlanJob, enqueuePlan, planJobView } from './plan-queue.js';
+import { notePictureFailure, picturesBusy, reactivated, reactivationKey, settlePictures } from './picture-retry.js';
 import { KitCueError, normalizeSpec } from './resolve.js';
 import {
   generateKitAsset, kitRevision, missingAssets, renderKitStills, renderRevision, resolveForSession, saveKitAsset, strippedJson, type KitVisuals,
@@ -45,8 +46,34 @@ async function kitState(session: ScriptSession) {
     warnings: kit ? (() => { try { return resolveForSession(session, kit.spec, kit.assets).warnings; } catch { return []; } })() : [],
     auto,
     draft: draftState(session),
-    busy: busy.has(session.id),
+    busy: busy.has(session.id) || picturesBusy.has(session.id),
+    // What each missing picture should show, so the creator can upload their own.
+    missingPictures: kit ? missingAssets(kit).map(id => ({ id, about: shortAbout(kit.spec.assets.find(asset => asset.id === id)?.prompt) })) : [],
+    pictures: session.pictureWait
+      ? { waiting: !session.pictureWait.refundedAt, refunded: Boolean(session.pictureWait.refundedAt), nextAt: session.pictureWait.nextAt, cost: creditCost.reel }
+      : null,
   };
+}
+
+function shortAbout(prompt = '') {
+  const first = prompt.split(/(?<=[.!?])\s/)[0] ?? '';
+  return first.length > 160 ? `${first.slice(0, 157).trimEnd()}…` : first;
+}
+
+/**
+ * A reel whose credit was put back (no pictures within a day) takes it again to be finished. Returns the charge key,
+ * undefined when nothing needs charging, or sends the confirm / not-enough-credits answer and returns false.
+ */
+async function reactivation(session: ScriptSession, req: express.Request, res: express.Response): Promise<string | null | undefined | false> {
+  if (!session.pictureWait?.refundedAt) return undefined;
+  if (req.query.confirm !== '1' && req.body?.confirm !== true) {
+    res.status(409).json({ error: `Your credit for this reel was put back. Finishing it uses ${creditCost.reel} credit.`, code: 'confirm', cost: creditCost.reel });
+    return false;
+  }
+  try { return await chargeAccount(res, creditCost.reel, 'reel', reactivationKey(session), session.id); } catch (error) {
+    if (error instanceof NotEnoughCredits) { res.status(402).json({ error: error.message, code: 'credits' }); return false; }
+    throw error;
+  }
 }
 
 /** Progress of a plan that stopped part-way, while it still matches the voice (survives a server restart, unlike the job). */
@@ -71,7 +98,7 @@ export function kitRouter({ persist, work }: Deps) {
   const image = express.raw({ type: ['image/png', 'image/jpeg', 'image/webp', 'application/octet-stream'], limit: '12mb' });
   const session = (id: string) => masterScriptService.getSession(id);
   const guard = async (id: string) => {
-    if (busy.has(id)) return 'Another visual step is running for this reel. Wait for it to finish.';
+    if (busy.has(id) || picturesBusy.has(id)) return 'Another visual step is running for this reel. Wait for it to finish.';
     if (await activePlanJob(id)) return 'The scenes for this reel are still being planned.';
     if (['queued', 'rendering'].includes(session(id)?.renderState?.status ?? '')) return 'Wait for the current video export to finish.';
     return undefined;
@@ -163,7 +190,14 @@ export function kitRouter({ persist, work }: Deps) {
     if (!current?.kitVisuals) return res.status(409).json({ error: 'Create the visual plan first.' });
     if (blocked) return res.status(409).json({ error: blocked });
     if (!Buffer.isBuffer(req.body)) return res.status(400).json({ error: 'Upload a PNG, JPEG or WebP image.' });
-    try { await saveKitAsset(current, req.params.assetId, req.body, 'upload'); } catch (error) { return res.status(400).json({ error: (error as Error).message }); }
+    const again = await reactivation(current, req, res);
+    if (again === false) return;
+    try { await saveKitAsset(current, req.params.assetId, req.body, 'upload'); } catch (error) {
+      await refundAccount(res, again ?? null, 'Picture upload failed');
+      return res.status(400).json({ error: (error as Error).message });
+    }
+    if (again !== undefined) reactivated(current, again);
+    settlePictures(current);
     await persist(current);
     res.json({ ok: true, ...(await kitState(current)) });
   }));
@@ -176,22 +210,30 @@ export function kitRouter({ persist, work }: Deps) {
     if (blocked) return res.status(409).json({ error: blocked });
     // A missing image is part of the reel's credit; replacing one that exists costs extra.
     const replacing = !missingAssets(current.kitVisuals).includes(req.params.assetId);
-    let charge: string | null;
-    try {
-      charge = await chargeAccount(res, replacing ? creditCost.image : 0, 'image', `image:${id}:${randomUUID()}`, id);
-    } catch (error) {
-      if (error instanceof NotEnoughCredits) return res.status(402).json({ error: error.message, code: 'credits' });
-      throw error;
+    // Finishing a refunded reel takes its credit again (put back if the picture still can't be made).
+    const again = replacing ? undefined : await reactivation(current, req, res);
+    if (again === false) return;
+    let charge: string | null = again ?? null;
+    if (again === undefined) {
+      try {
+        charge = await chargeAccount(res, replacing ? creditCost.image : 0, 'image', `image:${id}:${randomUUID()}`, id);
+      } catch (error) {
+        if (error instanceof NotEnoughCredits) return res.status(402).json({ error: error.message, code: 'credits' });
+        throw error;
+      }
     }
     busy.add(id);
     try { await generateKitAsset(current, req.params.assetId); } catch (error) {
       await refundAccount(res, charge, 'Image could not be generated');
       current.kitVisuals.imageError = (error as Error).message;
+      // A missing picture keeps the reel's credit; the background tries again (a refunded reel stays refunded).
+      if (!replacing) notePictureFailure(current);
       await persist(current);
       return res.status(502).json({ error: (error as Error).message, code: 'image' });
     }
     finally { busy.delete(id); }
-    if (!missingAssets(current.kitVisuals).length) delete current.kitVisuals.imageError;
+    if (again !== undefined) reactivated(current, again);
+    settlePictures(current);
     await persist(current);
     res.json({ ok: true, ...(await kitState(current)) });
   }));

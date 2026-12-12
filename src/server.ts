@@ -8,6 +8,7 @@ import { connectAccounts } from './modules/accounts/users.js';
 import { isStudioUserBusy } from './modules/pipeline/work-limit.js';
 import { startRenderWorker } from './modules/render/render-queue.js';
 import { startPlanWorker } from './modules/kit/plan-queue.js';
+import { startPictureRetry } from './modules/kit/picture-retry.js';
 import { initReelStorage, reelMedia } from './modules/storage/reel-store.js';
 
 const authConfig = studioAuthConfig(process.env);
@@ -21,7 +22,9 @@ if (reelMedia) {
 await seedPlans();
 // Render jobs run in this process unless RENDER_WORKER=off (then separate `npm run worker` processes render them).
 if (process.env.RENDER_WORKER !== 'off') startRenderWorker();
+// Plans and picture retries stay in this process: they change reels through its session cache.
 if (process.env.PLAN_WORKER !== 'off') startPlanWorker();
+if (process.env.PICTURE_RETRY !== 'off') startPictureRetry();
 
 const port = Number(process.env.PORT || process.env.API_PORT || 4000);
 createApp(authConfig).listen(port, () => console.log(`SocialStudio API running at http://localhost:${port}`));

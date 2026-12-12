@@ -39,6 +39,7 @@ export function summarizeReel(session: ScriptSession) {
     hasAudio: Boolean(session.audioResult), hasVideo: Boolean(shownVideo(session)),
     mediaUrl: shownVideo(session), renderStatus: session.renderState?.status || 'idle',
     versions: session.versions?.length ?? 0, genre: session.genre ?? null,
+    waitingForPictures: Boolean(session.pictureWait && !session.pictureWait.refundedAt), refunded: Boolean(session.pictureWait?.refundedAt),
     duration: Number.isFinite(session.renderState?.qa?.durationSec)
       ? `${Math.round(session.renderState?.qa?.durationSec)}s`
       : session.storyboard?.estimatedDurationSec ? `${session.storyboard.estimatedDurationSec}s` : undefined,

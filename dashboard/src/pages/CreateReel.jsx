@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, Check, Download, Pencil, Play, Pause, Plus, RefreshCw, Settings2, SlidersHorizontal, Sparkles, Wand2, X,
+  ArrowRight, Check, Download, Pencil, Play, Pause, Plus, RefreshCw, Settings2, SlidersHorizontal, Sparkles, Upload, Wand2, X,
 } from 'lucide-react';
 import { pipelineFetch } from '../lib/pipeline-api.js';
 import { KitVisualStage } from '../components/KitVisualStage.jsx';
@@ -20,7 +20,7 @@ const stepIndex = id => STEPS.findIndex(step => step.id === id);
 
 async function api(url, options = {}) {
   const init = { ...options };
-  if (options.body && typeof options.body !== 'string') {
+  if (options.body && typeof options.body !== 'string' && !(options.body instanceof Blob)) {
     init.body = JSON.stringify(options.body);
     init.headers = { 'Content-Type': 'application/json', ...options.headers };
   }
@@ -290,17 +290,38 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
       await loadKit();
     });
   }
+  /** A refunded reel takes its credit again to be finished: ask first. Returns the query to send, or null to stop. */
+  function finishRefunded() {
+    if (!kit?.pictures?.refunded) return '';
+    return window.confirm(`Your credit for this reel was put back. Finishing it uses ${kit.pictures.cost} credit. Continue?`) ? '?confirm=1' : null;
+  }
   async function retryImages() {
+    const confirm = finishRefunded();
+    if (confirm === null) return;
     await run('images', async () => {
       try {
-        for (const assetId of kit?.missingAssets ?? []) await api(`${kitBase}/assets/${encodeURIComponent(assetId)}/generate`, { method: 'POST' });
+        let query = confirm;
+        for (const assetId of kit?.missingAssets ?? []) {
+          await api(`${kitBase}/assets/${encodeURIComponent(assetId)}/generate${query}`, { method: 'POST' });
+          query = '';
+        }
       } catch (failure) {
-        // The note under the pictures shows the reason; an alert is only needed if it could not be loaded.
+        // The note under the pictures says what happened; an error line is only needed if it could not be loaded.
         const fresh = await loadKit().catch(() => null);
-        if (fresh?.kit?.imageError) return;
-        throw new Error(imageProblem(failure.message));
+        if (fresh?.kit?.imageError || failure.code === 'image') return;
+        throw failure;
       }
       await api(`${kitBase}/stills`, { method: 'POST' });
+      await loadKit();
+    });
+  }
+  async function uploadPicture(assetId, file) {
+    if (!file) return;
+    const confirm = finishRefunded();
+    if (confirm === null) return;
+    await run('images', async () => {
+      const state = await api(`${kitBase}/assets/${encodeURIComponent(assetId)}${confirm}`, { method: 'PUT', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream' } });
+      if (!state.missingAssets?.length) await api(`${kitBase}/stills`, { method: 'POST' });
       await loadKit();
     });
   }
@@ -543,14 +564,21 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
                 </div>
               )}
               {kit?.kit && !autoRunning && kit.missingAssets?.length > 0 && (
-                <div className="cr-note">
-                  <span>
-                    {kit.missingAssets.length} story picture{kit.missingAssets.length === 1 ? ' is' : 's are'} still missing.
-                    {kit.kit.imageError && <> {imageProblem(kit.kit.imageError)}</>}
-                  </span>
+                <div className="cr-note cr-pictures">
+                  <span>{picturesNote(kit)}</span>
                   {busy === 'images'
-                    ? <Busy text="Drawing the pictures…" />
-                    : <button type="button" className="cr-btn cr-btn-secondary" onClick={retryImages} disabled={!!busy}><RefreshCw size={14} /><span>Draw them</span></button>}
+                    ? <Busy text="Working on the pictures…" />
+                    : <button type="button" className="cr-btn cr-btn-secondary" onClick={retryImages} disabled={!!busy}>
+                        <RefreshCw size={14} /><span>{kit.kit.imageError || kit.pictures ? 'Try again' : 'Draw them'}</span>
+                      </button>}
+                  {busy !== 'images' && (kit.missingPictures ?? []).map(picture => (
+                    <label key={picture.id} className={`cr-upload${busy ? ' disabled' : ''}`}>
+                      <span className="cr-muted">{picture.about || picture.id}</span>
+                      <span className="cr-btn cr-btn-quiet"><Upload size={14} /><span>Upload your own</span></span>
+                      <input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={!!busy}
+                        onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; uploadPicture(picture.id, file); }} />
+                    </label>
+                  ))}
                 </div>
               )}
               {busy === 'look' && <Busy text="Updating the look…" />}
@@ -653,8 +681,10 @@ function VersionList({ versions, title, label = 'Versions' }) {
   );
 }
 
-/** The reason story pictures could not be drawn, in words a creator understands (no provider or billing terms). */
-function imageProblem(message = '') {
-  if (/quota|limit/i.test(message)) return "Today's picture limit is used up, so they could not be drawn. Try again later; no credit was used for them.";
-  return 'They could not be drawn this time. Try again; no credit was used for them.';
+/** What the creator needs to know about missing story pictures (no provider or billing terms). */
+function picturesNote(kit) {
+  const count = kit.missingAssets.length;
+  if (kit.pictures?.refunded) return "The pictures couldn't be made within a day, so your credit was put back. Your reel is still saved: try again or upload your own pictures to finish it.";
+  if (kit.kit.imageError || kit.pictures?.waiting) return "Pictures couldn't be made right now. Your reel is saved, and we'll keep trying in the background. You can also try again now or upload your own.";
+  return `${count} story picture${count === 1 ? ' is' : 's are'} still missing.`;
 }

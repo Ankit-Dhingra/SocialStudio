@@ -55,17 +55,25 @@ export function DraftsPage({ draftsList, handleDeleteSession, loadSessions, open
       ) : (
         <div className="reels-grid">
           {draftsList.map((sess) => {
-            const stageLabel = sess.hasAudio
+            const stageLabel = sess.refunded
+              ? 'Refunded · pictures missing'
+              : sess.waitingForPictures
+              ? 'Waiting for pictures'
+              : sess.hasAudio
               ? 'Stage 2: Voiceover Ready'
               : sess.hasStoryboard
               ? 'Stage 3: Storyboard Ready'
               : 'Stage 1: Script Draft';
-            const stageBg = sess.hasAudio
+            const stageBg = sess.refunded || sess.waitingForPictures
+              ? 'rgba(244, 63, 94, 0.12)'
+              : sess.hasAudio
               ? 'rgba(56, 189, 248, 0.12)'
               : sess.hasStoryboard
               ? 'rgba(168, 85, 247, 0.12)'
               : 'rgba(245, 158, 11, 0.12)';
-            const stageColor = sess.hasAudio
+            const stageColor = sess.refunded || sess.waitingForPictures
+              ? '#fb7185'
+              : sess.hasAudio
               ? '#38bdf8'
               : sess.hasStoryboard
               ? '#c084fc'

@@ -9,7 +9,7 @@
     "dev:dashboard": "npm --prefix dashboard run dev",
     "build:dashboard": "npm --prefix dashboard run build",
     "check": "tsc --noEmit",
-    "test": "tsx --test tests/kit.test.ts tests/voice.test.ts tests/theme-contrast.test.ts tests/script-versions.test.ts",
+    "test": "tsx --test tests/kit.test.ts tests/voice.test.ts tests/theme-contrast.test.ts tests/script-versions.test.ts tests/picture-retry.test.ts",
     "reel:render": "tsx scripts/kit/render-reel.ts"
   },
   "dependencies": {

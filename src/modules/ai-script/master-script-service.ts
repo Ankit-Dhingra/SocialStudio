@@ -81,6 +81,8 @@ export interface ScriptSession {
   /** Finished automatic plans and renders: the first of each is included in the reel's credit, later ones cost extra. */
   usage?: { plans?: number; renders?: number };
   versions?: ReelVersion[];
+  /** Story pictures could not be made: the background tries again (picture-retry.ts) until refundedAt (about a day). */
+  pictureWait?: { since: number; tries: number; nextAt: number; chargeKey?: string; refundedAt?: number; refunded?: boolean };
   /** The render job in the MongoDB queue while this reel waits or renders. */
   renderJobId?: string;
   /** Scenes whose text changed after the voice was made: they need a new voice. */

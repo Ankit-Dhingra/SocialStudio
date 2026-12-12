@@ -14,6 +14,7 @@ import { PlanIncomplete, runAutomaticDirector, type DirectorProgress } from './d
 import { KitCueError } from './resolve.js';
 import { generateKitAsset, kitRevision, missingAssets, renderKitStills, type KitVisuals } from './session-kit.js';
 import type { ReelSpec } from './reel-spec.js';
+import { notePictureFailure, picturesBusy, settlePictures } from './picture-retry.js';
 
 const HEARTBEAT_MS = 15_000;
 const STALE_MS = 2 * 60_000;
@@ -154,16 +155,18 @@ async function runJob(job: InstanceType<typeof PlanJob>, workerId: string) {
     planned = true;
     await persist(session);
     const kit = session.kitVisuals!;
-    for (const missing of missingAssets(kit)) {
-      setProgress({ message: `Generating story image "${missing}"…`, completed: 0, total: 1 });
-      try { await generateKitAsset(session, missing); } catch (error) {
-        const message = (error as Error).message;
-        kit.issues = [...kit.issues ?? [], message];
-        // The first failure is the cause; later ones are usually "make the character sheet first".
-        kit.imageError ??= message;
+    picturesBusy.add(session.id);
+    try {
+      for (const missing of missingAssets(kit)) {
+        setProgress({ message: `Drawing the story pictures…`, completed: 0, total: 1 });
+        try { await generateKitAsset(session, missing); } catch (error) {
+          // The first failure is the cause; later ones are usually "make the character sheet first".
+          kit.imageError ??= (error as Error).message;
+        }
       }
-    }
-    if (!missingAssets(kit).length) delete kit.imageError;
+    } finally { picturesBusy.delete(session.id); }
+    // Missing pictures keep the reel's credit and are tried again in the background (picture-retry.ts).
+    if (missingAssets(kit).length) notePictureFailure(session); else settlePictures(session);
     await persist(session);
     if (!missingAssets(kit).length) {
       setProgress({ message: 'Rendering preview stills…', completed: 0, total: 1 });
