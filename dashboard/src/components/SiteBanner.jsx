@@ -4,11 +4,12 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Megaphone, Sparkles, X } from 'lucide-react';
 import '../styles/site-banner.css';
 import { bannerVisible } from './banner-rule.js';
+import { siteOnly } from '../lib/site-mode.js';
 
 const CLOSED_KEY = 'ss-banner-closed';
 let request = null;
 /** One request per page load, shared by every place that shows the banner. */
-const loadBanner = () => request ??= fetch('/api/banner')
+const loadBanner = () => request ??= siteOnly ? Promise.resolve(null) : fetch('/api/banner')
   .then(response => (response.ok ? response.json() : { banner: null }))
   .then(body => body.banner ?? null)
   .catch(() => null);

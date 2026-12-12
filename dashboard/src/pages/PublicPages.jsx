@@ -6,6 +6,7 @@ import { Faq, Footer, Nav, Pricing } from './Landing.jsx';
 import { business } from '../lib/business.js';
 import '../styles/landing.css';
 import '../styles/public-pages.css';
+import { siteOnly } from '../lib/site-mode.js';
 
 export const publicPaths = ['/pricing', '/terms', '/privacy', '/refund-policy', '/data-deletion', '/contact'];
 
@@ -243,7 +244,7 @@ function ContactPage({ signedIn }) {
   const [form, setForm] = useState({ name: '', email: '', topic: 'General question', message: '', website: '' });
   const [state, setState] = useState({ busy: false, error: '', sent: false });
   useEffect(() => {
-    fetch('/api/contact/topics').then(r => (r.ok ? r.json() : null)).then(data => data?.topics && setTopics(data.topics)).catch(() => {});
+    if (!siteOnly) fetch('/api/contact/topics').then(r => (r.ok ? r.json() : null)).then(data => data?.topics && setTopics(data.topics)).catch(() => {});
     const preset = new URLSearchParams(window.location.search).get('topic');
     if (preset) setForm(value => ({ ...value, topic: preset }));
   }, []);
@@ -271,7 +272,14 @@ function ContactPage({ signedIn }) {
           </ul>
         </div>
         <div className="pp-form-card">
-          {state.sent ? (
+          {siteOnly ? (
+            <div className="pp-sent">
+              <span className="pp-sent-icon"><Mail size={22} strokeWidth={2.5} /></span>
+              <h2>Email us</h2>
+              <p>Write to <b>{business.email}</b> with your question — credits, billing, a reel, Instagram publishing or a business enquiry. We reply within 2 working days.</p>
+              <a href={`mailto:${business.email}`} className="lp-btn lp-btn-primary">Email {business.email} <ArrowRight size={15} /></a>
+            </div>
+          ) : state.sent ? (
             <div className="pp-sent">
               <span className="pp-sent-icon"><Check size={22} strokeWidth={3} /></span>
               <h2>Message sent</h2>
@@ -302,7 +310,25 @@ function ContactPage({ signedIn }) {
   );
 }
 
+// ─────────────────────────────── Opening soon (site-only build) ───────────────────────────────
+function OpeningSoonPage() {
+  return (
+    <Shell title="Opening soon">
+      <section className="lp-container pp-contact">
+        <div className="pp-contact-copy">
+          <span className="lp-eyebrow">Opening soon</span>
+          <h1>SocialStudio opens for sign-ups soon.</h1>
+          <p>We’re getting the studio ready for launch. Every new account will start with 2 free credits — enough for two finished reels — and paid credit packs from ₹599.</p>
+          <p>Questions, or want to know when we open? Email <a href={`mailto:${business.email}`}>{business.email}</a>.</p>
+          <p><a href="/pricing" className="lp-btn lp-btn-outline">See pricing <ArrowRight size={15} /></a></p>
+        </div>
+      </section>
+    </Shell>
+  );
+}
+
 const pages = {
+  '/opening-soon': OpeningSoonPage,
   '/pricing': PricingPage, '/terms': TermsPage, '/privacy': PrivacyPage,
   '/refund-policy': RefundPage, '/data-deletion': DataDeletionPage, '/contact': ContactPage,
 };

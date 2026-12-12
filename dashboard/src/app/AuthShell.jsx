@@ -129,6 +129,14 @@ function StudioAccess({ Studio }) {
   return <Landing />;
 }
 
+/** Site-only build: the public pages, with sign-in and the studio showing "opening soon" (no Clerk, no API). */
+export function SiteOnlyShell() {
+  const path = route();
+  if (publicPaths.includes(path)) return <PublicPage path={path} />;
+  if (path !== '/') return <PublicPage path="/opening-soon" />;
+  return <Landing />;
+}
+
 export function AuthShell({ Studio }) {
   const [key, setKey] = useState(import.meta.env.CLERK_PUBLISHABLE_KEY || null);
   useEffect(() => {

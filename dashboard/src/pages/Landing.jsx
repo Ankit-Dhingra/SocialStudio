@@ -6,6 +6,7 @@ import '../styles/landing.css';
 import { rememberPendingPlan } from '../lib/pending-plan.js';
 import { OfferTag } from '../components/OfferTag.jsx';
 import { SiteBanner } from '../components/SiteBanner.jsx';
+import { siteOnly, sitePlans } from '../lib/site-mode.js';
 
 const DEMOS = [
   { id: 'whatsapp', title: 'How WhatsApp delivers 1,000 messages after a week offline', topic: 'System design', tag: 'Tech' },
@@ -37,8 +38,9 @@ const TRIAL_PLAN = { name: 'Free trial', price: '₹0', note: 'to start', reels:
 const rupees = value => `₹${Number(value).toLocaleString('en-IN')}`;
 
 function usePlans() {
-  const [plans, setPlans] = useState([]);
+  const [plans, setPlans] = useState(siteOnly ? sitePlans : []);
   useEffect(() => {
+    if (siteOnly) return undefined;
     const controller = new AbortController();
     fetch('/api/plans', { signal: controller.signal })
       .then(response => (response.ok ? response.json() : { plans: [] }))
