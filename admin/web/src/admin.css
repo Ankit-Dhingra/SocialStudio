@@ -168,3 +168,10 @@ h1 .ad-badge { font-size: 12px; }
 .ad-section { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
 .ad-offer { display: grid; gap: 12px; }
 .ad-offer.is-off { opacity: .55; }
+
+/* Payments */
+.ad-dates { display: flex; align-items: center; gap: 8px; color: var(--dim); }
+.ad-dates input { height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--panel); color: var(--text); font: inherit; color-scheme: dark; }
+.ad-check { display: inline-flex; align-items: center; gap: 7px; color: var(--dim); font-size: 13px; cursor: pointer; white-space: nowrap; }
+.ad-check input { accent-color: var(--accent); }
+.ad-table td .ad-badge + .ad-badge { margin-left: 6px; }

@@ -7,6 +7,7 @@ import { activePlans } from '../../src/modules/accounts/plans.js';
 import { adminAccess } from './admin-auth.js';
 import { logAdmin } from './audit.js';
 import { adminOverview } from './overview.js';
+import { listPayments, paymentsCsv, paymentsQuery } from './payments.js';
 import { listPlans, planInput, savePlan } from './plans.js';
 import {
   AdminInputError, changeCredits, creditInput, listQuery, listUsers, recordSale, saleInput, saleMethods, setBlocked, userDetail,
@@ -87,6 +88,15 @@ export function adminRouter(auth: StudioAuth) {
     const result = await savePlan(req.params.id, planInput.parse(req.body));
     await logAdmin(req, res, 'plan.update', { type: 'plan', id: result.id }, { before: result.before, after: result.after });
     return { ok: true, id: result.id };
+  }));
+
+  // Payments
+  router.get('/payments', handle(req => listPayments(paymentsQuery.parse(req.query))));
+  router.get('/payments.csv', handle(async (req, res) => {
+    const csv = await paymentsCsv(paymentsQuery.parse(req.query));
+    const day = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="socialstudio-payments-${day}.csv"` });
+    res.send(csv);
   }));
 
   return router;

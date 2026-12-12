@@ -22,3 +22,15 @@ export const count = value => Number(value || 0).toLocaleString('en-IN', { maxim
 export const shortDate = value => value
   ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
   : '—';
+
+/** Downloads an admin file (e.g. the payments CSV) with the session token, under the server's file name. */
+export async function adminDownload(path) {
+  const token = await tokenGetter?.();
+  const response = await fetch(`/api/admin${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) throw new AdminError((await response.json().catch(() => ({}))).error || 'Download failed.', response.status);
+  const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '')?.[1] || 'download.csv';
+  const url = URL.createObjectURL(await response.blob());
+  const link = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

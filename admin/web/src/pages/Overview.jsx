@@ -35,7 +35,7 @@ export function Overview({ go }) {
             {data.paymentsMode === 'test' ? 'Razorpay is in test mode: these payments are not real money.' : 'Payments are switched off (no Razorpay keys).'}
           </div>
         )}
-        <Group title="Money">
+        <Group title="Money" action={<a href="/admin/payments" onClick={event => go('payments', event)}>Payments →</a>}>
           <Stat label="This month" value={rupees(data.revenue.month)} note={`${count(data.revenue.monthPayments)} payments`} tone="accent" />
           <Stat label="Today" value={rupees(data.revenue.today)} />
           <Stat label="All time" value={rupees(data.revenue.all)} note={`${count(data.revenue.payments)} payments`} />

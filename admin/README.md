@@ -34,4 +34,5 @@ server forwards `/admin` to the admin dev server, so sign-in runs on the same or
 | Overview | Done: users, money, reels, credits, contact messages (your own account left out) |
 | Users | Done: search, filters, user page (credits, history, payments, reels, Instagram), give or remove credits, manual sale, block |
 | Plans | Done: edit packs (name, credits, price, lines, order, show/hide, most popular), add packs, offer price with label, on/off switch and end date |
-| Payments, Contact us, Banner, API usage | Next |
+| Payments | Done: Razorpay + manual payments, date / status / source filters, search, totals, CSV export (India time) |
+| Contact us, Banner, API usage | Next |

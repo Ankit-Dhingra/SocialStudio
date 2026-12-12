@@ -93,3 +93,26 @@ test('the plan form rejects offers that make no sense', async () => {
   assert.equal(problem({ active: true, price: 899, endsAt: '2099-01-01T00:00:00Z' }), undefined);
   assert.match(planInput.safeParse({ ...base, price: 99.5 }).error!.issues[0].message, /whole rupees/);
 });
+
+test('payment date ranges follow Indian days', async () => {
+  const { rangeOf } = await import('../server/payments.js');
+  const now = new Date('2026-12-12T10:00:00Z');
+  const iso = (range: { start: Date | null; end: Date | null }) => [range.start?.toISOString() ?? null, range.end?.toISOString() ?? null];
+  assert.deepEqual(iso(rangeOf({ range: 'today' }, now)), ['2026-12-11T18:30:00.000Z', null]);
+  assert.deepEqual(iso(rangeOf({ range: 'lastmonth' }, now)), ['2026-10-31T18:30:00.000Z', '2026-11-30T18:30:00.000Z']);
+  assert.deepEqual(iso(rangeOf({ range: 'custom', from: '2026-12-01', to: '2026-12-05' }, now)), ['2026-11-30T18:30:00.000Z', '2026-12-05T18:30:00.000Z'],
+    'the "to" day is included in full');
+  assert.deepEqual(iso(rangeOf({ range: 'all' }, now)), [null, null]);
+  // January: last month is the previous December.
+  assert.deepEqual(iso(rangeOf({ range: 'lastmonth' }, new Date('2027-01-05T10:00:00Z'))), ['2026-11-30T18:30:00.000Z', '2026-12-31T18:30:00.000Z']);
+});
+
+test('CSV cells are quoted and never run as spreadsheet formulas', async () => {
+  const { csvCell } = await import('../server/payments.js');
+  assert.equal(csvCell('Creator'), '"Creator"');
+  assert.equal(csvCell('say "hi"'), '"say ""hi"""');
+  assert.equal(csvCell('=HYPERLINK("x")'), `"'=HYPERLINK(""x"")"`);
+  assert.equal(csvCell('+91 98'), `"'+91 98"`);
+  assert.equal(csvCell(1199), '1199');
+  assert.equal(csvCell(null), '');
+});
