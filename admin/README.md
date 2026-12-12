@@ -37,4 +37,4 @@ server forwards `/admin` to the admin dev server, so sign-in runs on the same or
 | Payments | Done: Razorpay + manual payments, date / status / source filters, search, totals, CSV export (India time) |
 | Contact us | Done: inbox with New / Answered / All, topic filter, search, reply by email, mark answered or new, open the sender's account |
 | Banner | Done: one announcement (offer or notice) on landing, studio or both, optional button, end date, show-again timing (1/4/12/24 h or can't be closed); any save shows it again |
-| API usage | Next |
+| API usage | Done: every paid AI call recorded (src/modules/usage/api-meter.ts) with its reel and user; cost from prices entered in admin; per day, service, reel and user; average cost per reel vs each pack's price per reel; calls list. Not counted: server, rendering, Cloudinary |

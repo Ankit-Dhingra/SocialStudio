@@ -157,3 +157,39 @@ test('a closed banner comes back after its hours, or at once after an edit', asy
   assert.equal(bannerVisible({ ...banner, reshowHours: 0 }, 'studio', { version: 3, at: now }, now), true, 'can\'t be closed');
   assert.equal(bannerVisible({ ...banner, endsAt: '2026-12-12T11:00:00Z' }, 'studio', null, now), false, 'ended');
 });
+
+test('the API meter recognises each paid AI call and only those', async () => {
+  const { identifyApiCall, usageFrom } = await import('../../src/modules/usage/api-meter.js');
+  const json = (body: object) => ({ method: 'POST', body: JSON.stringify(body) });
+  assert.deepEqual(identifyApiCall('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=x'),
+    { provider: 'gemini', kind: 'text', model: 'gemini-2.5-flash', units: {}, readUsage: 'gemini' });
+  assert.equal(identifyApiCall('https://api.groq.com/openai/v1/chat/completions', json({ model: 'openai/gpt-oss-120b' }))?.model, 'openai/gpt-oss-120b');
+  const form = new FormData(); form.append('model', 'whisper-large-v3');
+  assert.equal(identifyApiCall('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', body: form })?.kind, 'transcribe');
+  assert.deepEqual(identifyApiCall('https://api.sarvam.ai/text-to-speech', json({ text: 'नमस्ते दोस्तों', model: 'bulbul:v4-flash' }))?.units, { characters: 14 });
+  assert.equal(identifyApiCall('https://api.sarvam.ai/transliterate', json({ input: 'namaste' }))?.units.characters, 7);
+  assert.equal(identifyApiCall('https://api.elevenlabs.io/v1/text-to-speech/abc/with-timestamps', json({ text: 'hello', model_id: 'eleven_v3' }))?.model, 'eleven_v3');
+  assert.equal(identifyApiCall('https://api.cloudflare.com/client/v4/accounts/1/ai/run/@cf/black-forest-labs/flux-2-klein-9b')?.model, '@cf/black-forest-labs/flux-2-klein-9b');
+  assert.equal(identifyApiCall('https://api.razorpay.com/v1/orders'), null);
+  assert.equal(identifyApiCall('https://graph.instagram.com/me'), null);
+  assert.equal(identifyApiCall('not a url'), null);
+  assert.deepEqual(usageFrom('gemini', { usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 20, thoughtsTokenCount: 30 } }), { inputTokens: 100, outputTokens: 50 },
+    'thinking tokens are billed as output');
+  assert.deepEqual(usageFrom('openai', { usage: { prompt_tokens: 7, completion_tokens: 3 } }), { inputTokens: 7, outputTokens: 3 });
+  assert.deepEqual(usageFrom('whisper', { duration: 31.5 }), { seconds: 31.5 });
+});
+
+test('API cost comes from the entered prices, in rupees', async () => {
+  const { costOf, priceInput } = await import('../server/usage.js');
+  const units = { inputTokens: 2_000_000, outputTokens: 500_000, characters: 25_000, seconds: 1800, images: 3 };
+  const row = (over: object) => ({ provider: 'x', kind: 'text' as const, model: 'm', currency: 'USD' as const, input: null, output: null, characters: null, hours: null, image: null, ...over });
+  assert.equal(costOf('text', units, row({ input: 0.3, output: 2.5 }), 85), (2 * 0.3 + 0.5 * 2.5) * 85);
+  assert.equal(costOf('text', units, row({ input: 0.3 }), 85), null, 'an output price is missing');
+  assert.equal(costOf('text', units, row({ input: 0.3, output: 2.5 }), null), null, 'dollars need the rate');
+  assert.equal(costOf('voice', units, row({ kind: 'voice', currency: 'INR', characters: 15 }), null), 37.5, '25K characters at ₹15 per 10K');
+  assert.equal(costOf('transcribe', units, row({ kind: 'transcribe', hours: 0.111 }), 80), 0.5 * 0.111 * 80);
+  assert.equal(costOf('image', units, row({ kind: 'image', currency: 'INR', image: 0 }), null), 0, 'a free tier costs nothing');
+  assert.equal(costOf('image', units, undefined, 85), null);
+  assert.equal(priceInput.safeParse({ usdToInr: 85, rows: [row({ input: -1 })] }).success, false);
+  assert.equal(priceInput.safeParse({ usdToInr: null, rows: [row({ input: 0.3, output: 2.5 })] }).success, true);
+});

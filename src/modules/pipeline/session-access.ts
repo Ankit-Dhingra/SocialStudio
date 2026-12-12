@@ -3,6 +3,7 @@ import type { RequestHandler } from 'express';
 import { masterScriptService, type ScriptSession } from '../ai-script/master-script-service.js';
 import { accountId } from '../accounts/auth.js';
 import { readStoredReel, reelMedia, saveStoredReel } from '../storage/reel-store.js';
+import { withApiUsage } from '../usage/api-meter.js';
 import { sessionIdPattern } from './session-owner.js';
 
 /** Saves a reel in memory, on disk and (when configured) in cloud reel storage. */
@@ -18,7 +19,8 @@ export const requireOwnSession: RequestHandler = async (req, res, next) => {
   const bodySession = req.body?.sessionId;
   if (urlSession && bodySession && urlSession !== bodySession) return res.status(400).json({ error: 'Conflicting session IDs.' });
   const id = urlSession ?? bodySession;
-  if (id === undefined || id === null || id === '') return next();
+  // AI calls made for this request are recorded against the user, and the reel when one is named.
+  if (id === undefined || id === null || id === '') return withApiUsage({ userId: accountId(res) }, next);
   if (typeof id !== 'string' || !sessionIdPattern.test(id)) return res.status(400).json({ error: 'Invalid session ID.' });
   if (reelMedia && !masterScriptService.getCachedSession(id)) {
     try {
@@ -28,5 +30,5 @@ export const requireOwnSession: RequestHandler = async (req, res, next) => {
     } catch (error) { return next(error); }
   }
   if (masterScriptService.getSession(id)?.userId !== accountId(res)) return res.status(404).json({ error: 'Session not found.' });
-  next();
+  withApiUsage({ userId: accountId(res), reelId: id }, next);
 };

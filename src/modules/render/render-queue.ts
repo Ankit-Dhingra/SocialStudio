@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { withApiUsage } from '../usage/api-meter.js';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import mongoose, { Schema } from 'mongoose';
@@ -187,7 +188,7 @@ export function startRenderWorker(concurrency = Number(process.env.RENDER_CONCUR
         if (!job) break;
         running++;
         console.log(`[Render queue] ${workerId} rendering ${job.reelId} (try ${job.attempts}).`);
-        void runJob(job, workerId).finally(() => { running--; void tick(); });
+        void withApiUsage({ userId: job.userId, reelId: job.reelId }, () => runJob(job, workerId)).finally(() => { running--; void tick(); });
       }
     } catch (error) {
       console.error('[Render queue] Worker tick failed:', error);

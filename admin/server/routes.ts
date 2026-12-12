@@ -6,6 +6,7 @@ import { NotEnoughCredits } from '../../src/modules/accounts/credits.js';
 import { activePlans } from '../../src/modules/accounts/plans.js';
 import { adminAccess } from './admin-auth.js';
 import { logAdmin } from './audit.js';
+import { callsQuery, getPrices, listCalls, priceInput, savePrices, usageQuery, usageReport } from './usage.js';
 import { bannerInput, getBanner, saveBanner } from './banner.js';
 import { contactQuery, listMessages, setMessageStatus } from './contact.js';
 import { adminOverview } from './overview.js';
@@ -116,6 +117,16 @@ export function adminRouter(auth: StudioAuth) {
     const result = await saveBanner(bannerInput.parse(req.body));
     await logAdmin(req, res, 'banner.update', { type: 'banner', id: 'site' }, { before: result.before, after: result.after });
     return result.after;
+  }));
+
+  // API usage
+  router.get('/usage', handle(req => usageReport(usageQuery.parse(req.query))));
+  router.get('/usage/calls', handle(req => listCalls(callsQuery.parse(req.query))));
+  router.get('/usage/prices', handle(() => getPrices()));
+  router.put('/usage/prices', handle(async (req, res) => {
+    const result = await savePrices(priceInput.parse(req.body));
+    await logAdmin(req, res, 'prices.update', { type: 'prices', id: 'prices' }, { before: result.before, after: result.after });
+    return getPrices();
   }));
 
   return router;

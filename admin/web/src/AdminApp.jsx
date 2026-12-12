@@ -8,6 +8,7 @@ import { Plans } from './pages/Plans.jsx';
 import { Payments } from './pages/Payments.jsx';
 import { Contact } from './pages/Contact.jsx';
 import { Banner } from './pages/Banner.jsx';
+import { Usage } from './pages/Usage.jsx';
 
 const SECTIONS = [
   { id: 'overview', label: 'Overview', icon: Gauge, page: Overview },
@@ -16,7 +17,7 @@ const SECTIONS = [
   { id: 'payments', label: 'Payments', icon: CreditCard, page: Payments },
   { id: 'contact', label: 'Contact us', icon: Inbox, page: Contact },
   { id: 'banner', label: 'Banner', icon: Megaphone, page: Banner },
-  { id: 'usage', label: 'API usage', icon: Zap },
+  { id: 'usage', label: 'API usage', icon: Zap, page: Usage },
 ];
 
 /** /admin/<section>/<rest>: the open section and the rest of the path (e.g. a user id). */

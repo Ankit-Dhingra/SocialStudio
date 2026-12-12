@@ -1,5 +1,6 @@
 // /api/pipeline: the user's reels, setup choices, script steps and reel status.
 import { randomUUID } from 'node:crypto';
+import { tagApiUsageReel } from '../usage/api-meter.js';
 import express from 'express';
 import { masterScriptService } from '../ai-script/master-script-service.js';
 import { brandName } from '../ai-script/script-prompts.js';
@@ -78,6 +79,7 @@ export function scriptRouter() {
     if (!setup.brand) return res.status(400).json({ error: 'Add your channel name first; it is spoken in the reel\'s follow line.' });
     // A new reel costs 1 credit, taken before the script is written and put back if writing it fails.
     const id = `session_${randomUUID()}`;
+    tagApiUsageReel(id);
     let charge: string | null = null;
     try {
       charge = await chargeAccount(res, creditCost.reel, 'reel', `reel:${id}`, id);
@@ -101,6 +103,7 @@ export function scriptRouter() {
     }
     // A pasted script starts a new reel (1 credit); saving edits to an existing reel is free.
     const id = sessionId || `session_${randomUUID()}`;
+    tagApiUsageReel(id);
     let charge: string | null = null;
     try {
       if (!sessionId) charge = await chargeAccount(res, creditCost.reel, 'reel', `reel:${id}`, id);

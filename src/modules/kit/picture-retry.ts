@@ -4,6 +4,7 @@
 // (drawing or uploading the pictures) takes the credit again after a confirm.
 
 import { randomUUID } from 'node:crypto';
+import { withApiUsage } from '../usage/api-meter.js';
 import mongoose from 'mongoose';
 import { masterScriptService, type ScriptSession } from '../ai-script/master-script-service.js';
 import { refundCredits } from '../accounts/credits.js';
@@ -120,7 +121,7 @@ export function startPictureRetry() {
         if (session.pictureWait.nextAt > Date.now()) continue;
         picturesBusy.add(reelId);
         try {
-          const outcome = await retryPictures(session);
+          const outcome = await withApiUsage({ userId: session.userId ?? null, reelId }, () => retryPictures(session));
           console.log(`[Pictures] ${reelId}: ${outcome}.`);
         } catch (error) {
           console.error(`[Pictures] Retry failed for ${reelId}:`, error);

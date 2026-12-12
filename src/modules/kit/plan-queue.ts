@@ -5,6 +5,7 @@
 // (automatic for a stopped worker, "Finish scenes" for the user) plans only what is missing.
 
 import os from 'node:os';
+import { withApiUsage } from '../usage/api-meter.js';
 import { randomUUID } from 'node:crypto';
 import mongoose, { Schema } from 'mongoose';
 import { masterScriptService, type ScriptSession } from '../ai-script/master-script-service.js';
@@ -210,7 +211,7 @@ export function startPlanWorker(concurrency = planConcurrency()) {
         if (!job) break;
         running++;
         console.log(`[Plan queue] ${workerId} planning ${job.reelId} (try ${job.attempts}).`);
-        void runJob(job, workerId).finally(() => { running--; void tick(); });
+        void withApiUsage({ userId: job.userId, reelId: job.reelId }, () => runJob(job, workerId)).finally(() => { running--; void tick(); });
       }
     } catch (error) {
       console.error('[Plan queue] Worker tick failed:', error);

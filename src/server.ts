@@ -12,11 +12,14 @@ import { startPictureRetry } from './modules/kit/picture-retry.js';
 import { initReelStorage, reelMedia } from './modules/storage/reel-store.js';
 import { initInstagramStorage } from './modules/instagram/instagram-store.js';
 import { startPublishWorker } from './modules/instagram/publish-queue.js';
+import { installApiMeter } from './modules/usage/api-meter.js';
 
 const authConfig = studioAuthConfig(process.env);
 if (process.env.NODE_ENV === 'production' && !reelMedia) throw new Error('Hosted Studio requires private Cloudinary reel storage.');
 
 await connectAccounts(authConfig.mongodbUri);
+// Record every paid AI call (admin → API usage).
+installApiMeter();
 if (reelMedia) {
   await initReelStorage();
   setInterval(() => masterScriptService.pruneCachedSessions(isStudioUserBusy), 60_000).unref();
