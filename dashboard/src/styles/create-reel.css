@@ -130,6 +130,7 @@
 .cr-pictures { flex-wrap: wrap; }
 .cr-upload { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; cursor: pointer; }
 .cr-upload.disabled { opacity: .5; pointer-events: none; }
+.cr-upload-note { width: 100%; font-size: 12.5px; }
 .cr-done { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--status-emerald-text); }
 
 /* Preferences page */

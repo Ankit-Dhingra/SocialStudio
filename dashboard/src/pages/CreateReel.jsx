@@ -601,6 +601,9 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
                     : <button type="button" className="cr-btn cr-btn-secondary" onClick={retryImages} disabled={!!busy}>
                         <RefreshCw size={14} /><span>{kit.kit.imageError || kit.pictures ? 'Try again' : 'Draw them'}</span>
                       </button>}
+                  {busy !== 'images' && kit.missingPictures?.length > 0 && !kit.pictures?.refunded && (
+                    <span className="cr-muted cr-upload-note">Uploading your own pictures is free. Your reel's credit already covers the script, voice and animation.</span>
+                  )}
                   {busy !== 'images' && (kit.missingPictures ?? []).map(picture => (
                     <label key={picture.id} className={`cr-upload${busy ? ' disabled' : ''}`}>
                       <span className="cr-muted">{picture.about || picture.id}</span>
