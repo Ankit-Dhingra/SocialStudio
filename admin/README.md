@@ -36,4 +36,5 @@ server forwards `/admin` to the admin dev server, so sign-in runs on the same or
 | Plans | Done: edit packs (name, credits, price, lines, order, show/hide, most popular), add packs, offer price with label, on/off switch and end date |
 | Payments | Done: Razorpay + manual payments, date / status / source filters, search, totals, CSV export (India time) |
 | Contact us | Done: inbox with New / Answered / All, topic filter, search, reply by email, mark answered or new, open the sender's account |
-| Banner, API usage | Next |
+| Banner | Done: one announcement (offer or notice) on landing, studio or both, optional button, end date, show-again timing (1/4/12/24 h or can't be closed); any save shows it again |
+| API usage | Next |

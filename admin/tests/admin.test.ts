@@ -123,3 +123,37 @@ test('the contact inbox opens on new messages and only knows real topics', async
   assert.equal(contactQuery.safeParse({ topic: 'Delete my data' }).success, true);
   assert.equal(contactQuery.safeParse({ topic: 'Something else' }).success, false);
 });
+
+test('banner input: links, button pairs, end dates and close timing', async () => {
+  const { bannerInput, isBannerLink } = await import('../server/banner.js');
+  const base = { active: true, message: 'New Year offer: Creator at ₹899', buttonText: null, buttonLink: null, style: 'offer', where: 'both', endsAt: null, reshowHours: 4 };
+  assert.equal(bannerInput.safeParse(base).success, true);
+  assert.equal(isBannerLink('/pricing'), true);
+  assert.equal(isBannerLink('https://socialstudio.in/blog'), true);
+  assert.equal(isBannerLink('//evil.example'), false, 'no protocol-relative links');
+  assert.equal(isBannerLink('javascript:alert(1)'), false);
+  assert.equal(isBannerLink('http://insecure.example'), false);
+  assert.equal(bannerInput.safeParse({ ...base, buttonText: 'See packs' }).success, false, 'button text needs a link');
+  assert.equal(bannerInput.safeParse({ ...base, buttonText: 'See packs', buttonLink: '/pricing' }).success, true);
+  assert.equal(bannerInput.safeParse({ ...base, buttonText: '', buttonLink: '' }).success, true, 'empty button fields mean no button');
+  assert.equal(bannerInput.safeParse({ ...base, message: '' }).success, false, 'a live banner needs a message');
+  assert.equal(bannerInput.safeParse({ ...base, active: false, message: '' }).success, true, 'an off banner may be empty');
+  assert.equal(bannerInput.safeParse({ ...base, endsAt: '2020-01-01T00:00:00Z' }).success, false);
+  assert.equal(bannerInput.safeParse({ ...base, reshowHours: 0 }).success, true, '0 = can\'t be closed');
+  assert.equal(bannerInput.safeParse({ ...base, reshowHours: 3 }).success, false);
+});
+
+test('a closed banner comes back after its hours, or at once after an edit', async () => {
+  // The dashboard's rule, checked here so the admin choices behave as promised.
+  const rulePath: string = '../../dashboard/src/components/banner-rule.js';
+  const { bannerVisible } = await import(rulePath) as { bannerVisible: (banner: object, place: string, closed: object | null, now: number) => boolean };
+  const banner = { version: 3, where: 'both', endsAt: null, reshowHours: 4 };
+  const now = Date.parse('2026-12-12T12:00:00Z');
+  assert.equal(bannerVisible(banner, 'studio', null, now), true);
+  assert.equal(bannerVisible({ ...banner, where: 'landing' }, 'studio', null, now), false);
+  assert.equal(bannerVisible(banner, 'studio', { version: 3, at: now - 3 * 3_600_000 }, now), false, 'closed 3 h ago, comes back at 4 h');
+  assert.equal(bannerVisible(banner, 'studio', { version: 3, at: now - 4 * 3_600_000 }, now), true);
+  assert.equal(bannerVisible(banner, 'studio', { version: 2, at: now - 60_000 }, now), true, 'an edit shows it again');
+  assert.equal(bannerVisible({ ...banner, reshowHours: 0 }, 'studio', { version: 3, at: now }, now), true, 'can\'t be closed');
+  assert.equal(bannerVisible({ ...banner, endsAt: '2026-12-12T11:00:00Z' }, 'studio', null, now), false, 'ended');
+});

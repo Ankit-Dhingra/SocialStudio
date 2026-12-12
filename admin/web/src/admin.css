@@ -198,3 +198,25 @@ h1 .ad-badge { font-size: 12px; }
 .ad-inbox-read .ad-note { margin: 0; }
 .ad-hint { font-size: 12px; margin: 0; }
 @media (max-width: 1000px) { .ad-inbox { grid-template-columns: 1fr; } .ad-inbox-list { max-height: 360px; } }
+
+/* Banner */
+.ad-banner-stage { padding: 14px; display: grid; gap: 10px; margin-bottom: 12px; }
+.ad-banner-label { font-size: 12px; }
+.ad-banner-preview { position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 48px; border-radius: 8px; font-size: 13.5px; line-height: 1.4; color: #fafafa; }
+.ad-banner-preview.is-offer { background: linear-gradient(90deg, #6d28d9, #a21caf 55%, #db2777); }
+.ad-banner-preview.is-info { background: #18181b; border: 1px solid #27272a; color: #e4e4e7; }
+.ad-banner-preview.is-info svg:first-child { color: #a78bfa; }
+.ad-banner-inner { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; text-align: center; }
+.ad-banner-inner p { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.ad-banner-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.is-offer .ad-banner-btn { background: #fff; color: #18181b; }
+.is-info .ad-banner-btn { border: 1px solid #3f3f46; }
+.ad-banner-x { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: grid; opacity: .75; }
+.ad-banner-form { padding: 20px; display: grid; gap: 16px; max-width: 760px; }
+.ad-style-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ad-style-card { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; text-align: left; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg); color: var(--text); cursor: pointer; font: inherit; }
+.ad-style-card small { grid-column: 2; color: var(--faint); font-size: 12px; }
+.ad-style-card.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ad-style-swatch { grid-row: span 2; width: 34px; height: 22px; border-radius: 6px; }
+.ad-style-swatch.is-offer { background: linear-gradient(90deg, #6d28d9, #a21caf 55%, #db2777); }
+.ad-style-swatch.is-info { background: #18181b; border: 1px solid #3f3f46; }

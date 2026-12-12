@@ -54,13 +54,13 @@ export function Plans() {
   );
 }
 
-const toLocalInput = value => {
+export const toLocalInput = value => {
   if (!value) return '';
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-function Switch({ checked, onChange, label, hint }) {
+export function Switch({ checked, onChange, label, hint }) {
   return (
     <label className="ad-switch">
       <input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} />

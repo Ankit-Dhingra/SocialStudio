@@ -6,6 +6,7 @@ import { NotEnoughCredits } from '../../src/modules/accounts/credits.js';
 import { activePlans } from '../../src/modules/accounts/plans.js';
 import { adminAccess } from './admin-auth.js';
 import { logAdmin } from './audit.js';
+import { bannerInput, getBanner, saveBanner } from './banner.js';
 import { contactQuery, listMessages, setMessageStatus } from './contact.js';
 import { adminOverview } from './overview.js';
 import { listPayments, paymentsCsv, paymentsQuery } from './payments.js';
@@ -107,6 +108,14 @@ export function adminRouter(auth: StudioAuth) {
     const message = await setMessageStatus(req.params.id, status);
     await logAdmin(req, res, status === 'answered' ? 'contact.answered' : 'contact.reopened', { type: 'contact', id: req.params.id }, { topic: message.topic });
     return { ok: true };
+  }));
+
+  // Banner
+  router.get('/banner', handle(() => getBanner()));
+  router.put('/banner', handle(async (req, res) => {
+    const result = await saveBanner(bannerInput.parse(req.body));
+    await logAdmin(req, res, 'banner.update', { type: 'banner', id: 'site' }, { before: result.before, after: result.after });
+    return result.after;
   }));
 
   return router;

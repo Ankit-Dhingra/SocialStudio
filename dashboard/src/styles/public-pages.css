@@ -1,5 +1,5 @@
 /* Public pages (pricing, legal, contact) — built on the landing page's look (.lp, landing.css). */
-.pp-main { padding-top: 68px; min-height: 70vh; }
+.pp-main { padding-top: calc(68px + var(--site-banner-h, 0px)); min-height: 70vh; }
 /* Sections borrowed from the landing page fade in there on scroll; here they show at once. */
 .pp-main [data-reveal] { opacity: 1; transform: none; }
 .pp-main a:not(.lp-btn) { color: #c4b5fd; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(196,181,253,.4); }

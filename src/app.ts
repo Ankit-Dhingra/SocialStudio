@@ -6,6 +6,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import { adminRouter } from '../admin/server/routes.js';
 import { accountRouter } from './modules/accounts/account.routes.js';
+import { bannerRouter } from './modules/banner/banner.js';
 import { contactRouter } from './modules/contact/contact.routes.js';
 import { studioAuthConfig, studioAuthentication } from './modules/accounts/auth.js';
 import { instagramRouter } from './modules/instagram/instagram.routes.js';
@@ -48,6 +49,7 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
   });
 
   app.use('/api/contact', contactRouter());
+  app.use('/api/banner', bannerRouter());
 
   // Account (plans are public; the rest needs sign-in)
   app.use('/api', accountRouter(auth));

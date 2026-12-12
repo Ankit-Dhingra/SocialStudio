@@ -61,7 +61,7 @@
 .lp-nav-menu-signin { color: var(--lp-text) !important; font-weight: 600; }
 
 /* ---------- Hero ---------- */
-.lp-hero { position: relative; padding: 148px 0 96px; min-height: 100vh; display: flex; align-items: center; isolation: isolate; }
+.lp-hero { position: relative; padding: calc(148px + var(--site-banner-h, 0px)) 0 96px; min-height: 100vh; display: flex; align-items: center; isolation: isolate; }
 .lp-hero-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 .lp-grid {
   position: absolute; inset: -2px;
@@ -273,7 +273,7 @@
   .lp-chip-a, .lp-chip-c { left: 2%; } .lp-chip-b, .lp-chip-render { right: 2%; }
 }
 @media (max-width: 720px) {
-  .lp-hero { padding-top: 120px; }
+  .lp-hero { padding-top: calc(120px + var(--site-banner-h, 0px)); }
   .lp-hero-visual { min-height: 520px; }
   .lp-phone-hero { width: 240px; }
   .lp-chip-a, .lp-chip-c { left: 0; } .lp-chip-b, .lp-chip-render { right: 0; }

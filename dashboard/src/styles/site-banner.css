@@ -1,0 +1,16 @@
+/* Announcement banner (set in admin). Shared by the landing pages and the studio. */
+.site-banner { position: relative; flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 48px; font-size: 13.5px; line-height: 1.4; color: #fafafa; }
+.site-banner.is-offer { background: linear-gradient(90deg, #6d28d9, #a21caf 55%, #db2777); }
+.site-banner.is-info { background: #18181b; border-bottom: 1px solid #27272a; color: #e4e4e7; }
+.site-banner-inner { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; max-width: 980px; text-align: center; }
+.site-banner-icon { flex-shrink: 0; opacity: .9; }
+.site-banner.is-info .site-banner-icon { color: #a78bfa; }
+.site-banner-text { margin: 0; font-weight: 500; }
+.site-banner-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; text-decoration: none !important; transition: transform .15s ease, background .15s ease; }
+.site-banner.is-offer .site-banner-btn { background: #fff; color: #18181b !important; }
+.site-banner.is-info .site-banner-btn { border: 1px solid #3f3f46; color: #fafafa !important; }
+.site-banner-btn:hover { transform: translateX(2px); }
+.site-banner.is-info .site-banner-btn:hover { background: #27272a; }
+.site-banner-close { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: inherit; opacity: .75; cursor: pointer; }
+.site-banner-close:hover { opacity: 1; background: rgba(255,255,255,.12); }
+@media (max-width: 600px) { .site-banner { padding: 8px 40px 8px 14px; font-size: 13px; } .site-banner-inner { justify-content: flex-start; text-align: left; } .site-banner-icon { display: none; } }

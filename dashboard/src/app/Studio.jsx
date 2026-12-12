@@ -10,6 +10,7 @@ import { Preferences } from '../pages/Preferences.jsx';
 import { InstagramPage } from '../pages/Instagram.jsx';
 import { InstagramIcon, instagramLoginWaiting } from '../lib/instagram.jsx';
 import { OverviewPage } from '../pages/Overview.jsx';
+import { SiteBanner } from '../components/SiteBanner.jsx';
 import { DraftsPage } from '../pages/Drafts.jsx';
 import { LibraryPage } from '../pages/Library.jsx';
 import { Credits } from '../pages/credits/Credits.jsx';
@@ -877,6 +878,7 @@ export function Studio({ userId, account, accountControls }) {
           MAIN CONTENT VIEWPORT
           ========================================================================= */}
       <main className="main-content">
+        <SiteBanner place="studio" />
         {/* =====================================================================
             VIEW 1: OVERVIEW & ANALYTICS (Clean workspace overview)
             ===================================================================== */}

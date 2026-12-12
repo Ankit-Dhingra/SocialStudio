@@ -5,6 +5,7 @@ import { ArrowRight, Bookmark, Building2, CalendarClock, Captions, Check, Chevro
 import '../styles/landing.css';
 import { rememberPendingPlan } from '../lib/pending-plan.js';
 import { OfferTag } from '../components/OfferTag.jsx';
+import { SiteBanner } from '../components/SiteBanner.jsx';
 
 const DEMOS = [
   { id: 'whatsapp', title: 'How WhatsApp delivers 1,000 messages after a week offline', topic: 'System design', tag: 'Tech' },
@@ -101,6 +102,7 @@ export function Nav({ home = true, signedIn = false }) {
   const links = [[at('demos'), 'Demos'], [at('how'), 'How it works'], [at('instagram'), 'Instagram'], ['/pricing', 'Pricing'], [at('faq'), 'FAQ']];
   return (
     <header className={`lp-nav ${scrolled || open ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>
+      <SiteBanner place="landing" />
       <div className="lp-container lp-nav-inner">
         <Logo />
         <nav className="lp-nav-links">
