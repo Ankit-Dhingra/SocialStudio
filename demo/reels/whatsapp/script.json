@@ -1,0 +1,23 @@
+{
+  "theme": "dark",
+  "genre": "tech",
+  "brand": "Behind The Tech",
+  "script": {
+    "title": "How WhatsApp Delivers 1,000 Messages After a Week Offline",
+    "hook": "राहुल सात दिन trek पर offline रहा। नीचे आते ही internet on हुआ, और एक साथ 1,000 messages आ गए। फिर भी phone hang नहीं हुआ। कैसे?",
+    "problem": "अगर app सारे 1,000 messages एक साथ download और decrypt करे, तो memory full और phone freeze। और हर message पर आज का time लग जाए, तो पूरी chat गलत।",
+    "solution": "WhatsApp का जवाब है तीन चीज़ें: server पर safe storage, धीरे-धीरे processing, और original timestamp।",
+    "tech_explained": "जब तुम offline थे, हर message WhatsApp server पर encrypted होकर रखा गया, पूरे तीस दिन तक। Online आते ही phone उन्हें छोटे batches में लेता है, और हर batch के बाद server को ACK भेजता है। और हर message के साथ उसका असली time जाता है, इसलिए Monday का message Monday पर ही दिखता है।",
+    "conclusion": "यानी store करो, थोड़ा-थोड़ा deliver करो, और सही time रखो। इसलिए 1,000 messages भी smooth आते हैं।",
+    "cta": "ऐसी और tech stories के लिए follow करो Behind The Tech।",
+    "roman": {
+      "hook": "Rahul saat din trek par offline raha. Neeche aate hi internet on hua, aur ek saath 1,000 messages aa gaye. Phir bhi phone hang nahi hua. Kaise?",
+      "problem": "Agar app saare 1,000 messages ek saath download aur decrypt kare, to memory full aur phone freeze. Aur har message par aaj ka time lag jaaye, to poori chat galat.",
+      "solution": "WhatsApp ka jawab hai teen cheezein: server par safe storage, dheere-dheere processing, aur original timestamp.",
+      "tech_explained": "Jab tum offline the, har message WhatsApp server par encrypted hokar rakha gaya, poore tees din tak. Online aate hi phone unhe chhote batches mein leta hai, aur har batch ke baad server ko ACK bhejta hai. Aur har message ke saath uska asli time jaata hai, isliye Monday ka message Monday par hi dikhta hai.",
+      "conclusion": "Yaani store karo, thoda-thoda deliver karo, aur sahi time rakho. Isliye 1,000 messages bhi smooth aate hain.",
+      "cta": "Aisi aur tech stories ke liye follow karo Behind The Tech."
+    },
+    "caption": "A week offline. 1,000 WhatsApp messages land at once, and your phone doesn't even stutter.\nWhatsApp keeps every message on its server, sends them in small batches, and keeps the original time on each one.\n\nWhich app should we explain next?\nFollow Behind The Tech for more.\n\n#WhatsApp #SystemDesign #Tech #Engineering #Backend #TechExplained"
+  }
+}

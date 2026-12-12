@@ -1,0 +1,23 @@
+{
+  "theme": "light",
+  "genre": "finance",
+  "brand": "Behind The Tech",
+  "script": {
+    "title": "₹5,000 SIP for 20 Years",
+    "hook": "प्रिया हर महीने सिर्फ़ ₹5,000 की SIP करती है। बीस साल में उसका अपना पैसा लगेगा ₹12 लाख। पर उसके हाथ में होंगे करीब ₹50 लाख। ये extra ₹38 लाख आए कहाँ से?",
+    "problem": "ज़्यादातर लोग सोचते हैं कि पैसा सीधी line में बढ़ता है। हर साल थोड़ा-थोड़ा, बराबर। पर SIP ऐसे नहीं बढ़ती।",
+    "solution": "इसका राज़ है compounding: आपके return पर भी return मिलता है। 12% सालाना return मान के चलते हैं।",
+    "tech_explained": "पहले पाँच साल में ₹3 लाख बनते हैं ₹4 लाख। दस साल में ₹6 लाख बनते हैं करीब ₹12 लाख। पर असली जादू आखिरी पाँच साल में है, जब ₹25 लाख सीधे ₹50 लाख बन जाते हैं। यानी जितना पंद्रह साल में बना, उतना सिर्फ़ आखिरी पाँच साल में।",
+    "conclusion": "इसलिए compounding में सबसे बड़ा factor है time। जितना लंबा समय, उतना बड़ा असर।",
+    "cta": "पैसे के ऐसे और राज़ के लिए follow करो Behind The Tech।",
+    "roman": {
+      "hook": "Priya har mahine sirf ₹5,000 ki SIP karti hai. Bees saal mein uska apna paisa lagega ₹12 lakh. Par uske haath mein honge kareeb ₹50 lakh. Ye extra ₹38 lakh aaye kahan se?",
+      "problem": "Zyaadatar log sochte hain ki paisa seedhi line mein badhta hai. Har saal thoda-thoda, barabar. Par SIP aise nahi badhti.",
+      "solution": "Iska raaz hai compounding: aapke return par bhi return milta hai. 12% saalana return maan ke chalte hain.",
+      "tech_explained": "Pehle paanch saal mein ₹3 lakh bante hain ₹4 lakh. Das saal mein ₹6 lakh bante hain kareeb ₹12 lakh. Par asli jaadu aakhri paanch saal mein hai, jab ₹25 lakh seedhe ₹50 lakh ban jaate hain. Yaani jitna pandrah saal mein bana, utna sirf aakhri paanch saal mein.",
+      "conclusion": "Isliye compounding mein sabse bada factor hai time. Jitna lamba samay, utna bada asar.",
+      "cta": "Paise ke aise aur raaz ke liye follow karo Behind The Tech."
+    },
+    "caption": "₹5,000 a month for 20 years is ₹12 lakh of your own money. At an assumed 12% a year, it grows to about ₹50 lakh.\nThe surprise: the last 5 years add as much as the first 15 together. That is compounding.\n\nFor learning only, not investment advice.\nFollow Behind The Tech for more.\n\n#SIP #Compounding #PersonalFinance #MutualFunds #MoneyExplained"
+  }
+}

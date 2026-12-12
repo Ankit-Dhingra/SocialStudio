@@ -7,8 +7,9 @@ import { rememberPendingPlan } from '../lib/pending-plan.js';
 
 const DEMOS = [
   { id: 'whatsapp', title: 'How WhatsApp delivers 1,000 messages after a week offline', topic: 'System design', tag: 'Tech' },
-  { id: 'fastag', title: 'How FASTag deducts toll automatically', topic: 'Payments', tag: 'Fintech' },
-  { id: 'finance', title: 'SIP: ₹5,000 a month for 20 years', topic: 'Personal finance', tag: 'Finance' },
+  { id: 'fastag', title: 'How FASTag deducts toll automatically', topic: 'Payments', tag: 'Auto' },
+  { id: 'finance', title: '₹5,000 SIP for 20 years', topic: 'Personal finance', tag: 'Finance' },
+  { id: 'upi', title: 'How UPI sends money in 2 seconds', topic: 'Payments', tag: 'Fintech' },
 ];
 
 const TOPICS = ['WhatsApp offline sync', 'UPI payments', 'FASTag tolls', 'SIP compounding', 'Kafka queues', 'Zomato delivery ETA', 'Credit score', 'Uber surge pricing', 'GST invoices', 'Netflix streaming', 'Redis caching', 'Instagram likes'];

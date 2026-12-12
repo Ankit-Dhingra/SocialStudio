@@ -1,0 +1,105 @@
+{
+  "version": "kit/1",
+  "header": { "series": "Money explained", "topic": "SIP", "brand": "Behind The Tech" },
+  "assets": [
+    { "id": "priya-sheet", "role": "character",
+      "prompt": "Priya: 27-year-old Indian woman, slim, medium-brown skin, long black hair in a low ponytail, round thin-framed glasses, small gold stud earrings, mustard-yellow kurta top, blue jeans, a thin black watch." },
+    { "id": "desk", "reference": "priya-sheet",
+      "prompt": "Priya (27, slim, medium-brown skin, long black hair in a low ponytail, round glasses, mustard-yellow kurta top, blue jeans) sits at a small wooden desk by a big sunny window in a cosy city apartment, morning light. Medium shot. On the desk at the right of the frame stands a big clear glass jar, one third full of gold coins; she smiles and drops one more coin into it. A small money plant in a pot and a wall calendar behind her." },
+    { "id": "desk-full", "reference": "desk",
+      "prompt": "Same shot. Now the glass jar is overflowing with gold coins, a few spilling onto the desk; Priya leans back in amazement, hands on her cheeks." }
+  ],
+  "beats": [
+    {
+      "scenes": [0, 0],
+      "shots": [{ "scene": {
+        "kind": "story", "image": "desk", "focus": { "x": 0.72, "y": 0.55 }, "grade": "day", "move": "push", "fx": ["sparkle"],
+        "poses": [
+          { "image": "desk-full", "at": "0@22", "focus": { "x": 0.72, "y": 0.55 }, "move": "pan-right" }
+        ],
+        "zoomAt": "0@30",
+        "title": { "text": "₹5,000", "accent": "HAR MAHINE", "at": "0@3", "until": "0@9" },
+        "focusChip": [
+          { "text": "SIP · 20 saal", "tone": "cyan", "at": "0@6" },
+          { "text": "Lagaya: ₹12 lakh", "tone": "white", "at": "0@15" },
+          { "text": "Milega: ~₹50 lakh", "tone": "green", "at": "0@23" }
+        ],
+        "question": { "text": "Extra ₹38 lakh", "accent": "aaye kahan se?", "at": "0@26" }
+      } }]
+    },
+    {
+      "scenes": [1, 1],
+      "shots": [{ "scene": {
+        "kind": "chart",
+        "title": { "kicker": "❌ GALTI", "text": "Paisa seedhi line mein?" },
+        "type": "line", "unit": "₹", "suffix": " lakh",
+        "labels": ["Saal 0", "5", "10", "15", "20"],
+        "series": [ { "label": "Log sochte hain", "tone": "amber", "values": [0, 3, 6, 9, 12] } ],
+        "at": "1@5", "until": "1@14",
+        "note": { "text": "✕ SIP aise nahi badhti", "tone": "red", "at": "1@15" }
+      } }]
+    },
+    {
+      "scenes": [2, 2],
+      "shots": [{ "scene": {
+        "kind": "diagram",
+        "title": { "kicker": "✓ ASLI GAME", "text": "Compounding ka raaz" },
+        "center": { "label": "Compounding", "sub": "Return pe return", "icon": "repeat", "tone": "green", "at": "2@3" },
+        "parts": [
+          { "label": "Aapka paisa", "sub": "₹5,000 / mahina", "icon": "indian-rupee", "tone": "cyan", "at": "2@4" },
+          { "label": "Return", "sub": "Paise pe kamai", "icon": "trending-up", "tone": "green", "at": "2@5" },
+          { "label": "Return pe return", "sub": "Kamai pe kamai", "icon": "coins", "tone": "purple", "at": "2@8" },
+          { "label": "12% saalana", "sub": "Maan ke · example", "icon": "percent", "tone": "amber", "at": "2@11" }
+        ]
+      } }]
+    },
+    {
+      "scenes": [3, 4],
+      "shots": [
+        { "scene": {
+          "kind": "chart",
+          "title": { "kicker": "HISAAB", "text": "20 saal ka safar" },
+          "type": "line", "unit": "₹", "suffix": " lakh",
+          "labels": ["Saal 0", "5", "10", "15", "20"],
+          "series": [
+            { "label": "Aapka paisa", "tone": "amber", "values": [0, 3, 6, 9, 12] },
+            { "label": "SIP value", "tone": "green", "values": [0, 4.1, 11.6, 25.2, 50] }
+          ],
+          "at": "3@0", "until": "4@13",
+          "marks": [
+            { "index": 1, "series": 1, "text": "₹3L bane ₹4L", "tone": "cyan", "at": "3@8" },
+            { "index": 2, "series": 1, "text": "₹6L bane ~₹12L", "tone": "cyan", "at": "3@17" },
+            { "index": 3, "series": 1, "text": "₹25 lakh", "tone": "amber", "at": "4@9" }
+          ],
+          "note": { "text": "12% saalana maan ke · example", "tone": "white", "at": "3@2" }
+        } },
+        { "at": "4@17", "scene": {
+          "kind": "compare",
+          "title": { "text": "Jadoo aakhri 5 saal mein" },
+          "left": { "label": "Pehle 15 saal", "value": "~₹25 lakh", "sub": "Saal 0 → 15", "amount": 25, "icon": "hourglass", "tone": "cyan", "at": "4@19" },
+          "right": { "label": "Aakhri 5 saal", "value": "+₹25 lakh", "sub": "Saal 15 → 20", "amount": 25, "icon": "rocket", "tone": "green", "at": "4@24" },
+          "verdict": { "text": "Utna hi, sirf 5 saal mein 🤯", "tone": "green", "at": "4@26" }
+        } }
+      ]
+    },
+    {
+      "scenes": [5, 5],
+      "shots": [{ "scene": {
+        "kind": "story", "image": "desk-full", "focus": { "x": 0.72, "y": 0.55 }, "grade": "warm", "move": "pull",
+        "takeaways": {
+          "title": { "kicker": "✓ ASLI GAME", "text": "Sabse bada factor: time", "tone": "green", "at": "5@0" },
+          "items": [
+            { "text": "Return pe bhi return", "icon": "repeat", "tone": "purple", "at": "5@1" },
+            { "text": "Lamba samay = bada asar", "icon": "hourglass", "tone": "cyan", "at": "5@8" },
+            { "text": "Aakhri saal sabse bade", "icon": "trending-up", "tone": "green", "at": "5@11" }
+          ],
+          "note": { "text": "12% maan ke · sirf samjhane ke liye", "at": "5@12" }
+        }
+      } }]
+    },
+    {
+      "scenes": [6, 6],
+      "shots": [{ "scene": { "kind": "cta", "kicker": "MONEY · EXPLAINED", "line": "Paise ke peeche ka logic", "lineAt": "6@4", "followAt": "6@7" } }]
+    }
+  ]
+}

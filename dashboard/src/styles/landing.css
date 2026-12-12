@@ -155,9 +155,9 @@
 .lp-demo:hover::before, .lp-card:hover::before, .lp-plan:hover::before { opacity: 1; }
 
 /* ---------- Demos ---------- */
-.lp-demo-grid { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; }
+.lp-demo-grid { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
 .lp-demo {
-  width: 330px; padding: 22px 22px 24px; border-radius: 28px; text-align: left; color: inherit; font: inherit; cursor: pointer;
+  width: 272px; padding: 18px 18px 22px; border-radius: 26px; text-align: left; color: inherit; font: inherit; cursor: pointer;
   background: var(--lp-card); border: 1px solid var(--lp-line);
 }
 .lp-demo:hover { border-color: var(--lp-line-strong); }
