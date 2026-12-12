@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import express, { type RequestHandler } from 'express';
 import { masterScriptService, type ScriptSession } from '../ai-script/master-script-service.js';
 import { restoreRenderInputs } from '../storage/reel-store.js';
-import { assetPrompts, manualDirectorPrompt, PlanIncomplete, planDraftKey, repairPrompt, runAutomaticDirector, sourcePack, type DirectorProgress } from './director.js';
+import { assetPrompts, manualDirectorPrompt, planDraftKey, repairPrompt, sourcePack } from './director.js';
+import { activePlanJob, enqueuePlan, planJobView } from './plan-queue.js';
 import { KitCueError, normalizeSpec } from './resolve.js';
 import {
   generateKitAsset, kitRevision, missingAssets, renderKitStills, resolveForSession, saveKitAsset, strippedJson, type KitVisuals,
@@ -18,8 +19,6 @@ import { chargeAccount, creditCost, NotEnoughCredits, refundAccount } from '../a
 import { activeRenderJob, enqueueRender } from '../render/render-queue.js';
 
 type Deps = { persist: (session: ScriptSession) => Promise<void>; work: (handler: RequestHandler) => RequestHandler };
-type AutoJob = { status: 'running' | 'done' | 'failed'; progress: DirectorProgress; error?: string; missing?: number };
-const autoJobs = new Map<string, AutoJob>();
 const busy = new Set<string>();
 
 
@@ -30,8 +29,9 @@ function needsNarration(session: ScriptSession | undefined): string | undefined 
   return undefined;
 }
 
-function kitState(session: ScriptSession) {
+async function kitState(session: ScriptSession) {
   const kit = session.kitVisuals;
+  const auto = await planJobView(session.id).catch(() => null);
   return {
     kit: kit ?? null,
     revision: kit ? kitRevision(kit, session) : null,
@@ -43,7 +43,7 @@ function kitState(session: ScriptSession) {
     genres: genreIds.map(id => ({ id, label: genres[id].label, description: genres[id].description })),
     stillsCurrent: Boolean(kit?.stills?.length && kit.stillsRevision === kitRevision(kit, session)),
     warnings: kit ? (() => { try { return resolveForSession(session, kit.spec, kit.assets).warnings; } catch { return []; } })() : [],
-    auto: autoJobs.get(session.id) ?? null,
+    auto,
     draft: draftState(session),
     busy: busy.has(session.id),
   };
@@ -70,9 +70,9 @@ export function kitRouter({ persist, work }: Deps) {
   const text = express.text({ type: () => true, limit: '512kb' });
   const image = express.raw({ type: ['image/png', 'image/jpeg', 'image/webp', 'application/octet-stream'], limit: '12mb' });
   const session = (id: string) => masterScriptService.getSession(id);
-  const guard = (id: string) => {
+  const guard = async (id: string) => {
     if (busy.has(id)) return 'Another visual step is running for this reel. Wait for it to finish.';
-    if (autoJobs.get(id)?.status === 'running') return 'The automatic visual director is still running.';
+    if (await activePlanJob(id)) return 'The scenes for this reel are still being planned.';
     if (['queued', 'rendering'].includes(session(id)?.renderState?.status ?? '')) return 'Wait for the current video export to finish.';
     return undefined;
   };
@@ -106,17 +106,19 @@ export function kitRouter({ persist, work }: Deps) {
     try { res.json({ ok: true, title: saveLogoAlias(req.params.name, library) }); } catch (error) { res.status(400).json({ error: (error as Error).message }); }
   });
 
-  router.get('/:sessionId', (req, res) => {
-    const current = session(req.params.sessionId);
-    if (!current) return res.status(404).json({ error: 'Session not found.' });
-    const blocked = needsNarration(current);
-    res.json({ ...kitState(current), blocked: blocked ?? null,
-      prompts: blocked ? null : { short: manualDirectorPrompt(current, { withGuide: false }), full: manualDirectorPrompt(current, { withGuide: true }) } });
+  router.get('/:sessionId', async (req, res, next) => {
+    try {
+      const current = session(req.params.sessionId);
+      if (!current) return res.status(404).json({ error: 'Session not found.' });
+      const blocked = needsNarration(current);
+      res.json({ ...(await kitState(current)), blocked: blocked ?? null,
+        prompts: blocked ? null : { short: manualDirectorPrompt(current, { withGuide: false }), full: manualDirectorPrompt(current, { withGuide: true }) } });
+    } catch (error) { next(error); }
   });
 
   router.post('/:sessionId/spec', text, work(async (req, res) => {
     const current = session(req.params.sessionId);
-    const blocked = needsNarration(current) ?? guard(req.params.sessionId);
+    const blocked = needsNarration(current) ?? await guard(req.params.sessionId);
     if (blocked) return res.status(409).json({ error: blocked });
     let parsed: unknown;
     try { parsed = strippedJson(String(req.body ?? '')); } catch {
@@ -131,13 +133,13 @@ export function kitRouter({ persist, work }: Deps) {
     }
     acceptSpec(current!, normalizeSpec(parsed) as ReelSpec, 'manual');
     await persist(current!);
-    res.json({ ok: true, ...kitState(current!) });
+    res.json({ ok: true, ...(await kitState(current!)) });
   }));
 
   router.post('/:sessionId/auto', work(async (req, res) => {
     const id = req.params.sessionId;
     const current = session(id);
-    const blocked = needsNarration(current) ?? guard(id);
+    const blocked = needsNarration(current) ?? await guard(id);
     if (blocked) return res.status(409).json({ error: blocked });
     // The first automatic plan is part of the reel's credit; each new plan after it costs extra.
     let charge: string | null;
@@ -147,64 +149,29 @@ export function kitRouter({ persist, work }: Deps) {
       if (error instanceof NotEnoughCredits) return res.status(402).json({ error: error.message, code: 'credits' });
       throw error;
     }
-    const job: AutoJob = { status: 'running', progress: { message: 'Starting…', completed: 0, total: 1 } };
-    autoJobs.set(id, job);
-    res.status(202).json({ ok: true, auto: job });
-    let planned = false;
-    try {
-      const result = await runAutomaticDirector(current!, progress => { job.progress = progress; }, current!.kitDraft);
-      acceptSpec(current!, result.spec, 'automatic', { model: result.model, issues: result.issues });
-      current!.usage = { ...current!.usage, plans: (current!.usage?.plans ?? 0) + 1 };
-      planned = true;
-      await persist(current!);
-      for (const missing of missingAssets(current!.kitVisuals!)) {
-        job.progress = { message: `Generating story image "${missing}" (Cloudflare)…`, completed: 0, total: 1 };
-        try { await generateKitAsset(current!, missing); } catch (error) {
-          const message = (error as Error).message;
-          current!.kitVisuals!.issues = [...current!.kitVisuals!.issues ?? [], message];
-          // The first failure is the cause; later ones are usually "make the character sheet first".
-          current!.kitVisuals!.imageError ??= message;
-        }
-      }
-      if (!missingAssets(current!.kitVisuals!).length) delete current!.kitVisuals!.imageError;
-      await persist(current!);
-      if (!missingAssets(current!.kitVisuals!).length) {
-        job.progress = { message: 'Rendering preview stills…', completed: 0, total: 1 };
-        await restoreRenderInputs(current!);
-        current!.kitVisuals!.stills = await renderKitStills(current!);
-        current!.kitVisuals!.stillsRevision = kitRevision(current!.kitVisuals!, current!);
-        await persist(current!);
-      }
-      job.status = 'done';
-      job.progress = { message: 'Visual plan ready.', completed: 1, total: 1 };
-    } catch (error) {
-      job.status = 'failed';
-      job.error = error instanceof KitCueError ? error.issues.slice(0, 6).join(' · ') : (error as Error).message;
-      if (error instanceof PlanIncomplete) {
-        // Keep what was planned; Try again plans only the missing scenes.
-        job.missing = error.failed;
-        current!.kitDraft = error.draft;
-        await persist(current!).catch(saveError => console.warn(`[Director] Could not save the partial plan for ${id}: ${(saveError as Error).message}`));
-      }
-      if (!planned) await refundAccount(res, charge, 'Visual plan failed');
+    // The plan runs in the plan queue (plan-queue.ts): this answers at once and frees the studio for other work.
+    try { await enqueuePlan(current!, charge); } catch (error) {
+      await refundAccount(res, charge, 'Visual plan could not be queued');
+      throw error;
     }
+    res.status(202).json({ ok: true, ...(await kitState(current!)) });
   }));
 
   router.put('/:sessionId/assets/:assetId', image, work(async (req, res) => {
     const current = session(req.params.sessionId);
-    const blocked = guard(req.params.sessionId);
+    const blocked = await guard(req.params.sessionId);
     if (!current?.kitVisuals) return res.status(409).json({ error: 'Create the visual plan first.' });
     if (blocked) return res.status(409).json({ error: blocked });
     if (!Buffer.isBuffer(req.body)) return res.status(400).json({ error: 'Upload a PNG, JPEG or WebP image.' });
     try { await saveKitAsset(current, req.params.assetId, req.body, 'upload'); } catch (error) { return res.status(400).json({ error: (error as Error).message }); }
     await persist(current);
-    res.json({ ok: true, ...kitState(current) });
+    res.json({ ok: true, ...(await kitState(current)) });
   }));
 
   router.post('/:sessionId/assets/:assetId/generate', work(async (req, res) => {
     const id = req.params.sessionId;
     const current = session(id);
-    const blocked = guard(id);
+    const blocked = await guard(id);
     if (!current?.kitVisuals) return res.status(409).json({ error: 'Create the visual plan first.' });
     if (blocked) return res.status(409).json({ error: blocked });
     // A missing image is part of the reel's credit; replacing one that exists costs extra.
@@ -226,7 +193,7 @@ export function kitRouter({ persist, work }: Deps) {
     finally { busy.delete(id); }
     if (!missingAssets(current.kitVisuals).length) delete current.kitVisuals.imageError;
     await persist(current);
-    res.json({ ok: true, ...kitState(current) });
+    res.json({ ok: true, ...(await kitState(current)) });
   }));
 
   // The look of the reel. Stills and the render pick it up; story images already made keep their style until regenerated.
@@ -237,7 +204,7 @@ export function kitRouter({ persist, work }: Deps) {
     if (!(themeIds as readonly string[]).includes(theme)) return res.status(400).json({ error: `Theme must be one of: ${themeIds.join(', ')}.` });
     current.theme = theme as ThemeId;
     await persist(current);
-    res.json({ ok: true, ...kitState(current) });
+    res.json({ ok: true, ...(await kitState(current)) });
   }));
 
   // What the reel is about. The next visual plan (automatic or the copied director prompt) uses its scenes and vocabulary.
@@ -248,7 +215,7 @@ export function kitRouter({ persist, work }: Deps) {
     if (!(genreIds as readonly string[]).includes(genre)) return res.status(400).json({ error: `Genre must be one of: ${genreIds.join(', ')}.` });
     current.genre = genre as GenreId;
     await persist(current);
-    res.json({ ok: true, ...kitState(current) });
+    res.json({ ok: true, ...(await kitState(current)) });
   }));
 
   router.post('/:sessionId/assets/:assetId/focus', json, work(async (req, res) => {
@@ -261,13 +228,13 @@ export function kitRouter({ persist, work }: Deps) {
     asset.focus = { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 };
     current!.kitVisuals!.updatedAt = Date.now();
     await persist(current!);
-    res.json({ ok: true, ...kitState(current!) });
+    res.json({ ok: true, ...(await kitState(current!)) });
   }));
 
   router.post('/:sessionId/stills', work(async (req, res) => {
     const id = req.params.sessionId;
     const current = session(id);
-    const blocked = needsNarration(current) ?? guard(id);
+    const blocked = needsNarration(current) ?? await guard(id);
     if (blocked) return res.status(409).json({ error: blocked });
     if (!current!.kitVisuals) return res.status(409).json({ error: 'Create the visual plan first.' });
     const missing = missingAssets(current!.kitVisuals);
@@ -281,7 +248,7 @@ export function kitRouter({ persist, work }: Deps) {
       current!.kitVisuals.stillsRevision = revision;
       await persist(current!);
       busy.delete(id);
-      res.json({ ok: true, ...kitState(current!) });
+      res.json({ ok: true, ...(await kitState(current!)) });
     } catch (error) {
       res.status(error instanceof KitCueError ? 422 : 500).json({ error: error instanceof KitCueError ? error.issues.join(' · ') : (error as Error).message });
     } finally { busy.delete(id); }
@@ -290,7 +257,7 @@ export function kitRouter({ persist, work }: Deps) {
   router.post('/:sessionId/render', work(async (req, res) => {
     const id = req.params.sessionId;
     const current = session(id);
-    const blocked = needsNarration(current) ?? guard(id);
+    const blocked = needsNarration(current) ?? await guard(id);
     if (blocked) return res.status(409).json({ error: blocked });
     if (!current!.kitVisuals) return res.status(409).json({ error: 'Create the visual plan first.' });
     const missing = missingAssets(current!.kitVisuals);

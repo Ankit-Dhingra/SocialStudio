@@ -215,7 +215,7 @@ export function sourcePack(scriptPrompt: string) {
 }
 
 // ------------------------------------------------------------------ automatic director
-export type Provider = { name: string; json(prompt: string, system: string, maxTokens: number): Promise<string> };
+export type Provider = { name: string; json(prompt: string, system: string, maxTokens: number, onWait?: (ms: number) => void): Promise<string> };
 /** Optional second provider for scenes the main one keeps failing (REEL_KIT_DIRECTOR_BACKUP_PROVIDER=gemini or groq). */
 function backupProvider(): Provider | undefined {
   const choice = (process.env.REEL_KIT_DIRECTOR_BACKUP_PROVIDER || '').trim().toLowerCase();
@@ -239,13 +239,15 @@ function provider(override?: string, modelOverride?: string): Provider {
   const groq = new GroqProvider(keys, modelOverride || (override ? undefined : process.env.REEL_KIT_DIRECTOR_MODEL) || 'openai/gpt-oss-120b');
   return {
     name: `groq:${groq.modelName}`,
-    json: async (prompt, system, maxTokens) => {
+    json: async (prompt, system, maxTokens, onWait) => {
       for (let attempt = 0; ; attempt++) {
         try {
           return await groq.generateJSON(prompt, system, 180_000, undefined, { jsonObjectMode: true, maxCompletionTokens: maxTokens, reasoningEffort: 'low' });
         } catch (error) {
           if (!(error instanceof GroqRateLimitError) || attempt >= 5) throw error;
-          await sleep(Math.min(65_000, Math.max(5_000, error.retryAfterMs ?? 20_000)));
+          const wait = Math.min(65_000, Math.max(5_000, error.retryAfterMs ?? 20_000));
+          onWait?.(wait);
+          await sleep(wait);
         }
       }
     },
@@ -352,6 +354,54 @@ function beatSystem(kind: string, genre?: string) {
 Return JSON: { "scenes": [first,last], "shots": [ { "scene": { "kind": "${kind}", ... } } ] } — usually one shot. Every cue must use the numbered words of THIS beat's scenes only.`].join('\n\n');
 }
 
+/**
+ * Small slips in the outline's scene ranges are repaired instead of failing the outline: a scene left out joins the beat
+ * before (or after) it when that beat stays at 3 scenes or fewer, and overlaps are trimmed. A real hole is sent back.
+ */
+export function repairOutlineBeats(beats: Outline['beats'], sceneCount: number): Outline['beats'] {
+  const out: Outline['beats'] = [];
+  for (const beat of beats) {
+    // Models sometimes write a one-scene beat as 7 or [7]; it means [7, 7].
+    const scenes = beat.scenes as unknown;
+    if (typeof scenes === 'number' || typeof scenes === 'string') beat.scenes = [Number(scenes), Number(scenes)];
+    else if (Array.isArray(scenes)) beat.scenes = [Number(scenes[0]), Number(scenes[scenes.length > 1 ? 1 : 0])];
+    if (!Array.isArray(beat.scenes) || !beat.scenes.every(Number.isInteger)) throw new Error(`beat ${JSON.stringify(beat.scenes)}: "scenes" must be [first, last] scene numbers.`);
+    if (!kindGuides[beat.kind]) throw new Error(`beat ${JSON.stringify(beat.scenes)}: kind "${beat.kind}" is not a scene kind; use one of ${Object.keys(kindGuides).join(', ')}.`);
+  }
+  // Counted from 1 (first beat starts at 1, last ends at the scene count): shift everything down by one.
+  if (beats.length && beats[0].scenes[0] === 1 && Math.max(...beats.map(beat => beat.scenes[1])) === sceneCount) {
+    for (const beat of beats) beat.scenes = [beat.scenes[0] - 1, beat.scenes[1] - 1];
+  }
+  let next = 0;
+  for (const beat of beats) {
+    if (beat.scenes[0] > sceneCount - 1) continue;
+    beat.scenes[1] = Math.min(beat.scenes[1], sceneCount - 1);
+    if (beat.scenes[0] < next) beat.scenes[0] = next;
+    if (beat.scenes[1] < beat.scenes[0]) continue;
+    if (beat.scenes[0] > next) {
+      const prev = out.at(-1);
+      if (prev && beat.scenes[0] - 1 - prev.scenes[0] <= 2) prev.scenes[1] = beat.scenes[0] - 1;
+      else if (beat.scenes[1] - next <= 2) beat.scenes[0] = next;
+      else throw new Error(`scene${beat.scenes[0] - next > 1 ? `s ${next}–${beat.scenes[0] - 1} are` : ` ${next} is`} not covered by any beat; every scene from 0 to ${sceneCount - 1} needs exactly one beat.`);
+    }
+    out.push(beat);
+    next = beat.scenes[1] + 1;
+  }
+  const last = out.at(-1);
+  if (last && next < sceneCount && sceneCount - 1 - last.scenes[0] <= 2) { last.scenes[1] = sceneCount - 1; next = sceneCount; }
+  if (next !== sceneCount) throw new Error(`beats must cover every scene up to ${sceneCount - 1} (they stop at ${next - 1}).`);
+  // The reel opens on the story hook and closes on the follow line (the script's last scene is always the CTA).
+  if (out[0].kind !== 'story') { out[0].kind = 'story'; out[0].intent = `Story hook. ${out[0].intent ?? ''}`.trim(); }
+  const end = out.at(-1)!;
+  if (end.kind !== 'cta' && out.length > 1) {
+    if (end.scenes[0] < end.scenes[1]) {
+      end.scenes = [end.scenes[0], end.scenes[1] - 1];
+      out.push({ scenes: [sceneCount - 1, sceneCount - 1], kind: 'cta', intent: 'Closing: follow the channel.' });
+    } else end.kind = 'cta';
+  }
+  return out;
+}
+
 /** Plans the outline (beats, kinds, story images) and normalises the fields the beats depend on. */
 async function planOutline(ai: Provider, session: ScriptSession, segments: NarrationSegment[], job: string, onProgress: (p: DirectorProgress) => void): Promise<Outline> {
   onProgress({ message: `Planning the reel outline (${ai.name})…`, completed: 0, total: 1 });
@@ -360,16 +410,7 @@ async function planOutline(ai: Provider, session: ScriptSession, segments: Narra
   for (let attempt = 0; attempt < 3 && !outline; attempt++) {
     try {
       const candidate = parse(await ai.json(`${job}${outlineError ? `\n\nFix: ${outlineError}` : ''}`, outlineSystem(session.genre), 4000)) as Outline;
-      let next = 0;
-      for (const beat of candidate.beats ?? []) {
-        // Models sometimes write a one-scene beat as 7 or [7]; it means [7, 7].
-        const scenes = beat.scenes as unknown;
-        if (typeof scenes === 'number' || typeof scenes === 'string') beat.scenes = [Number(scenes), Number(scenes)];
-        else if (Array.isArray(scenes)) beat.scenes = [Number(scenes[0]), Number(scenes[scenes.length > 1 ? 1 : 0])];
-        if (beat.scenes?.[0] !== next || beat.scenes[1] < beat.scenes[0] || !kindGuides[beat.kind]) throw new Error(`beat ${JSON.stringify(beat.scenes)} kind ${beat.kind}: beats must cover scenes 0..${segments.length - 1} in order with a known kind.`);
-        next = beat.scenes[1] + 1;
-      }
-      if (next !== segments.length) throw new Error(`beats must end at scene ${segments.length - 1}.`);
+      candidate.beats = repairOutlineBeats(candidate.beats ?? [], segments.length);
       const beats = candidate.beats;
       const tooLong = beats.find(beat => beat.scenes[1] - beat.scenes[0] > 2);
       if (tooLong) throw new Error(`beat ${JSON.stringify(tooLong.scenes)} covers more than 3 scenes; split it (one idea per beat).`);
@@ -383,7 +424,7 @@ async function planOutline(ai: Provider, session: ScriptSession, segments: Narra
       }
       if (!candidate.assets?.some(asset => asset.role !== 'character')) throw new Error('add at least one story image asset (not only character sheets).');
       outline = candidate;
-    } catch (error) { outlineError = (error as Error).message; }
+    } catch (error) { outlineError = (error as Error).message; console.warn(`[Director] Outline try ${attempt + 1} failed: ${outlineError}`); }
   }
   if (!outline) throw new Error(`The visual director could not plan an outline: ${outlineError}`);
   // Normalise outline fields the beats depend on (header limits, file-safe asset ids, usable prompts).
@@ -420,8 +461,23 @@ export function planDraftKey(session: ScriptSession, segments = segmentsFromSess
 /** Kinds that have a real-content fallback (the story image, the closing line); every other kind is retried, never filled with filler. */
 const contentFallbackKinds = new Set(['story', 'cta']);
 
-export async function runAutomaticDirector(session: ScriptSession, onProgress: (p: DirectorProgress) => void, draft?: PlanDraft,
-  clients?: { ai: Provider; backup?: Provider }): Promise<{ spec: ReelSpec; model: string; issues: string[] }> {
+export type DirectorOptions = {
+  /** A plan that stopped part-way: only its missing scenes are planned. */
+  draft?: PlanDraft;
+  /** Called after each finished scene with the plan so far, so a stopped job can carry on from there. */
+  onDraft?: (draft: PlanDraft) => void | Promise<void>;
+  /** Stop starting new scenes after this time (ms since epoch); unfinished scenes stay missing in the draft. */
+  deadline?: number;
+  /** Stop retrying one scene after this long; it stays missing and Try again plans it. */
+  sceneBudgetMs?: number;
+  /** Scenes planned at the same time (they don't depend on each other's output). */
+  parallel?: number;
+  /** Test seam: AI clients to use instead of the configured providers. */
+  clients?: { ai: Provider; backup?: Provider };
+};
+
+export async function runAutomaticDirector(session: ScriptSession, onProgress: (p: DirectorProgress) => void, options: DirectorOptions = {}): Promise<{ spec: ReelSpec; model: string; issues: string[] }> {
+  const { draft, clients, onDraft, deadline = Infinity, sceneBudgetMs = Infinity } = options;
   const ai = clients?.ai ?? provider();
   const backup = clients ? clients.backup : backupProvider();
   const segments = segmentsFromSession(session as any);
@@ -435,9 +491,15 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
   const beats: Array<ReelBeat | null> = resume ? [...resume.beats] : outline.beats.map(() => null);
   const issues: string[] = [];
   const plan = outline.beats.map((beat, i) => `${i}. scenes ${beat.scenes.join('–')} · ${beat.kind}: ${beat.intent}`).join('\n');
-  for (const [index, item] of outline.beats.entries()) {
-    if (beats[index]) continue;
-    onProgress({ message: `Directing beat ${index + 1}/${outline.beats.length} (${item.kind})…`, completed: index, total: outline.beats.length });
+  const total = outline.beats.length;
+  const doneCount = () => beats.filter(Boolean).length;
+  const report = (message: string) => onProgress({ message, completed: doneCount(), total });
+  const directBeat = async (index: number) => {
+    const item = outline.beats[index];
+    const started = Date.now();
+    const outOfTime = () => Date.now() - started > sceneBudgetMs || Date.now() > deadline;
+    const onWait = (ms: number) => report(`Waiting for the AI service (busy), about ${Math.ceil(ms / 1000)} s…`);
+    report(`Directing beat ${index + 1}/${total} (${item.kind})…`);
     const words = item.scenes[0] === item.scenes[1] ? [item.scenes[0]] : Array.from({ length: item.scenes[1] - item.scenes[0] + 1 }, (_, k) => item.scenes[0] + k);
     const context = [
       `REEL: ${outline.header.topic} · story images (use these ids in image/poses): ${outline.assets.filter(a => a.role !== 'character').map(a => `${a.id} (${a.prompt.slice(0, 120)})`).join('; ')}`,
@@ -450,9 +512,9 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     // Four tries with fix-up notes, then a fresh round (clean prompt, the backup provider when one is set).
     for (const [round, client, tries] of [[0, ai, 4], [1, backup ?? ai, 2]] as const) {
       let feedback = '';
-      for (let attempt = 0; attempt < tries && !accepted; attempt++) {
+      for (let attempt = 0; attempt < tries && !accepted && !outOfTime(); attempt++) {
         try {
-          const raw = parse(await client.json(context + feedback, beatSystem(item.kind, session.genre), 6000));
+          const raw = parse(await client.json(context + feedback, beatSystem(item.kind, session.genre), 6000, onWait));
           const headings = devanagariHeadingIssues(raw);
           if (headings.length) { last = headings; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${headings.join('\n- ')}`; continue; }
           // Devanagari screen text is turned into Roman script before validation, so length limits apply to what is shown.
@@ -465,13 +527,24 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
       if (accepted && round === 1) issues.push(`Beat ${index} (scenes ${item.scenes.join('–')}) needed a fresh retry${backup ? ` on ${backup.name}` : ''}.`);
       if (accepted) break;
     }
+    if (!accepted && outOfTime()) last = [`ran out of time after ${Math.round((Date.now() - started) / 1000)} s`, ...last];
     if (!accepted && contentFallbackKinds.has(item.kind)) {
       issues.push(`Beat ${index} (scenes ${item.scenes.join('–')}) used the plain ${item.kind} layout: ${last.slice(0, 3).join(' | ')}`);
       accepted = fallbackBeat(item.scenes, item.kind, assetIds[0], segments, session.genre);
     }
     if (!accepted) console.warn(`[Director] Beat ${index} (${item.kind}, scenes ${item.scenes.join('–')}) failed: ${last.slice(0, 3).join(' | ')}`);
     beats[index] = accepted ?? null;
-  }
+    if (accepted) await onDraft?.({ key, outline, beats: [...beats] });
+  };
+  // A small pool: up to `parallel` scenes at once, none started after the deadline.
+  const todo = beats.flatMap((beat, index) => beat ? [] : [index]);
+  const lanes = Math.max(1, Math.min(options.parallel ?? 1, todo.length));
+  await Promise.all(Array.from({ length: lanes }, async () => {
+    for (let next = todo.shift(); next !== undefined; next = todo.shift()) {
+      if (Date.now() > deadline) { todo.length = 0; break; }
+      await directBeat(next);
+    }
+  }));
   const failed = beats.filter(beat => !beat).length;
   if (failed) throw new PlanIncomplete({ key, outline, beats }, failed);
   onProgress({ message: 'Visual plan ready.', completed: outline.beats.length, total: outline.beats.length });

@@ -5,7 +5,7 @@ import { cleanPastedText } from '../dashboard/src/lib/paste-clean.js';
 import { KitCueError, cueFrame, normalizeSpec, resolveReel, type NarrationSegment } from '../src/modules/kit/resolve.js';
 import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
 import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';
-import { autoFit, devanagariHeadingIssues, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
+import { autoFit, repairOutlineBeats, devanagariHeadingIssues, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
 import { reelBeat } from '../src/modules/kit/reel-spec.js';
 import { toHinglish } from '../src/modules/video/hinglish-text.js';
 
@@ -278,13 +278,13 @@ test('a scene that keeps failing stops the plan with a draft; Try again plans on
     } } };
   };
   const first = fake(false);
-  const failure = await runAutomaticDirector(session, () => {}, undefined, { ai: first.ai }).then(() => undefined, error => error);
+  const failure = await runAutomaticDirector(session, () => {}, { clients: { ai: first.ai } }).then(() => undefined, error => error);
   assert.ok(failure instanceof PlanIncomplete);
   assert.equal(failure.failed, 1);
   assert.equal(first.calls.filter(call => call === 'cards').length, 6, 'four tries with notes, then two fresh tries');
   assert.deepEqual(failure.draft.beats.map((beat: unknown) => Boolean(beat)), [true, false, true]);
   const second = fake(true);
-  const done = await runAutomaticDirector(session, () => {}, failure.draft, { ai: second.ai });
+  const done = await runAutomaticDirector(session, () => {}, { draft: failure.draft, clients: { ai: second.ai } });
   assert.deepEqual(second.calls, ['cards'], 'only the missing scene is planned again');
   assert.equal(done.spec.beats.length, 3);
   assert.equal((done.spec.beats[1].shots[0].scene as any).kind, 'cards');
@@ -295,4 +295,54 @@ test('one-word Devanagari headings go back to the model; phrases and Roman headi
   assert.equal(devanagariHeadingIssues({ shots: [{ scene: { kind: 'flow', titles: [{ text: 'OK' }, { text: 'नीली' }] } }] }).length, 1);
   assert.deepEqual(devanagariHeadingIssues({ shots: [{ scene: { kind: 'cards', title: { text: 'नीली रोशनी क्यों' } } }] }), []);
   assert.deepEqual(devanagariHeadingIssues({ shots: [{ scene: { kind: 'cards', title: { text: 'Toll' } } }] }), []);
+});
+
+test('the scene time limit keeps the plan so far instead of skipping or filling scenes', async () => {
+  const { runAutomaticDirector, PlanIncomplete } = await import('../src/modules/kit/director.js');
+  const session = {
+    id: 'session_test', genre: 'tech', topic: 'FASTag', brand: 'QA Tech', storyboard: { title: 'FASTag', scenes: ['ek do teen char', 'paanch chhe saat aath', 'follow karo abhi tum'].map(narration => ({ narration })) },
+    timeline: { segments: [0, 1, 2].map(i => ({ startFrame: i * 120, durationInFrames: 120, wordFrames: [0, 30, 60, 90] })) }, audioResult: { clips: [] },
+  } as any;
+  const outline = { header: { series: 'Tech', topic: 'FASTag', brand: 'QA Tech' }, assets: [{ id: 'hook', prompt: 'A driver at a toll plaza at night holding a phone.' }],
+    beats: [{ scenes: [0, 0], kind: 'story', intent: 'hook' }, { scenes: [1, 1], kind: 'cards', intent: 'rules' }, { scenes: [2, 2], kind: 'cta', intent: 'follow' }] };
+  const saved: number[] = [];
+  let cardCalls = 0;
+  const ai = { name: 'fake', json: async (prompt: string, system: string) => {
+    if (system.includes('OUTLINE only')) return JSON.stringify(outline);
+    const kind = /kind "(\w+)"/.exec(prompt.split('THIS BEAT')[1])![1];
+    if (kind === 'cards') { cardCalls++; await new Promise(resolve => setTimeout(resolve, 30)); return '{"shots": []}'; }
+    return JSON.stringify(kind === 'story' ? { shots: [{ scene: { kind: 'story', image: 'hook', focus: { x: 0.5, y: 0.5 } } }] } : { shots: [{ scene: { kind: 'cta', line: 'x', followAt: '2@1' } }] });
+  } };
+  const failure = await runAutomaticDirector(session, () => {}, { clients: { ai }, sceneBudgetMs: 50, parallel: 3,
+    onDraft: draft => { saved.push(draft.beats.filter(Boolean).length); } }).then(() => undefined, error => error);
+  assert.ok(failure instanceof PlanIncomplete);
+  assert.ok(cardCalls < 6, `stopped retrying at the time limit (${cardCalls} tries)`);
+  assert.deepEqual(failure.draft.beats.map((beat: unknown) => Boolean(beat)), [true, false, true]);
+  assert.deepEqual(saved.sort(), [1, 2], 'the plan so far is saved after each finished scene');
+});
+
+test('outline scene slips are repaired; real holes are sent back', () => {
+  const beat = (scenes: unknown, kind = 'cards') => ({ scenes, kind, intent: 'x' }) as any;
+  // Scene 11 left out: it joins the beat before.
+  assert.deepEqual(repairOutlineBeats([beat([0, 0], 'story'), beat([1, 3]), beat([4, 6]), beat([7, 9]), beat([10, 10]), beat([12, 12], 'cta')], 13).map(b => b.scenes),
+    [[0, 0], [1, 3], [4, 6], [7, 9], [10, 11], [12, 12]]);
+  assert.deepEqual(repairOutlineBeats([beat([0, 0], 'story'), beat([1, 2]), beat([4, 4], 'cta')], 5).map(b => b.scenes), [[0, 0], [1, 3], [4, 4]]);
+  // Overlap trimmed; a beat swallowed whole is dropped; a single number means one scene.
+  assert.deepEqual(repairOutlineBeats([beat([0, 1], 'story'), beat([1, 2]), beat(3, 'cta')], 4).map(b => b.scenes), [[0, 1], [2, 2], [3, 3]]);
+  assert.deepEqual(repairOutlineBeats([beat([0, 2], 'story'), beat([1, 2]), beat([3, 3], 'cta')], 4).map(b => b.scenes), [[0, 2], [3, 3]]);
+  assert.throws(() => repairOutlineBeats([beat([0, 0], 'story'), beat([5, 5], 'cta')], 6), /scenes 1–4 are not covered/);
+  assert.throws(() => repairOutlineBeats([beat([0, 0], 'diagramz')], 1), /not a scene kind/);
+});
+
+test('outlines counted from 1 or running past the end are repaired', () => {
+  const beat = (scenes: unknown, kind = 'cards') => ({ scenes, kind, intent: 'x' }) as any;
+  assert.deepEqual(repairOutlineBeats([beat([1, 1], 'story'), beat([2, 4]), beat([5, 5], 'cta')], 5).map(b => b.scenes), [[0, 0], [1, 3], [4, 4]]);
+  assert.deepEqual(repairOutlineBeats([beat([0, 0], 'story'), beat([1, 3]), beat([4, 5], 'cta'), beat([6, 6], 'cta')], 5).map(b => b.scenes), [[0, 0], [1, 3], [4, 4]]);
+});
+
+test('outlines always open on the story hook and close on the follow line', () => {
+  const beat = (scenes: unknown, kind = 'cards') => ({ scenes, kind, intent: 'x' }) as any;
+  assert.deepEqual(repairOutlineBeats([beat([0, 0], 'cards'), beat([1, 3]), beat([4, 5], 'stat')], 6).map(b => [b.kind, b.scenes]),
+    [['story', [0, 0]], ['cards', [1, 3]], ['stat', [4, 4]], ['cta', [5, 5]]]);
+  assert.deepEqual(repairOutlineBeats([beat([0, 0], 'story'), beat([1, 1], 'stat')], 2).map(b => b.kind), ['story', 'cta']);
 });
