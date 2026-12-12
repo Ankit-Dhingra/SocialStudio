@@ -1,4 +1,4 @@
-// Public pages anyone can open, signed in or not: /pricing, /terms, /privacy, /refund-policy, /data-deletion, /contact.
+// Public pages anyone can open, signed in or not: /pricing, /terms, /privacy, /refund-policy, /shipping-policy, /data-deletion, /contact.
 // Business details come from lib/business.js. Legal text is written for an Indian online service selling digital credits.
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, Mail, MapPin, Send } from 'lucide-react';
@@ -8,7 +8,7 @@ import '../styles/landing.css';
 import '../styles/public-pages.css';
 import { siteOnly } from '../lib/site-mode.js';
 
-export const publicPaths = ['/pricing', '/terms', '/privacy', '/refund-policy', '/data-deletion', '/contact'];
+export const publicPaths = ['/pricing', '/terms', '/privacy', '/refund-policy', '/shipping-policy', '/data-deletion', '/contact'];
 
 function Shell({ title, signedIn, children }) {
   useEffect(() => { document.title = `${title} — SocialStudio`; window.scrollTo(0, 0); }, [title]);
@@ -186,6 +186,26 @@ function PrivacyPage({ signedIn }) {
 }
 
 // ─────────────────────────────── Refunds ───────────────────────────────
+function ShippingPage({ signedIn }) {
+  return (
+    <LegalPage title="Shipping and delivery policy" signedIn={signedIn}
+      intro="SocialStudio is an online software service. Nothing physical is shipped.">
+      <h2>1. No physical shipping</h2>
+      <p>We sell digital credit packs for an online video tool. There are no physical goods, so there are no shipping charges, couriers or delivery addresses.</p>
+      <h2>2. How you receive what you buy</h2>
+      <ul>
+        <li><b>Credits</b> are added to your SocialStudio account as soon as your payment succeeds, usually within a few seconds. You can see them in the studio under <b>Credits</b>.</li>
+        <li><b>Reels</b> you make are delivered inside your account: you can download each finished reel as an MP4 file, or publish or schedule it to your connected Instagram account.</li>
+        <li>A payment receipt is shown in <b>Credits → Payments</b> and sent to your email by Razorpay.</li>
+      </ul>
+      <h2>3. Delivery timelines</h2>
+      <p>Credits are delivered instantly after a successful payment. A reel usually finishes within a few minutes of you starting it; at busy times it can take longer.</p>
+      <h2>4. If something doesn’t arrive</h2>
+      <p>If your payment succeeded but credits didn’t appear within 1 hour, write to <a href={`mailto:${business.email}`}>{business.email}</a> with the Razorpay payment ID. We’ll add the credits or refund the payment as described in our <a href="/refund-policy">refund policy</a>.</p>
+    </LegalPage>
+  );
+}
+
 function RefundPage({ signedIn }) {
   return (
     <LegalPage title="Refund and cancellation policy" signedIn={signedIn}
@@ -330,7 +350,7 @@ function OpeningSoonPage() {
 const pages = {
   '/opening-soon': OpeningSoonPage,
   '/pricing': PricingPage, '/terms': TermsPage, '/privacy': PrivacyPage,
-  '/refund-policy': RefundPage, '/data-deletion': DataDeletionPage, '/contact': ContactPage,
+  '/refund-policy': RefundPage, '/shipping-policy': ShippingPage, '/data-deletion': DataDeletionPage, '/contact': ContactPage,
 };
 
 export function PublicPage({ path, signedIn = false }) {

@@ -541,7 +541,7 @@ export function Footer() {
   const columns = [
     ['Product', [['Demos', '/#demos'], ['Instagram publishing', '/#instagram'], ['Pricing', '/pricing'], ['FAQ', '/#faq']]],
     ['Company', [['Contact us', '/contact'], ['Sign in', '/sign-in'], ['Start free trial', '/sign-up']]],
-    ['Legal', [['Terms of service', '/terms'], ['Privacy policy', '/privacy'], ['Refund policy', '/refund-policy'], ['Data deletion', '/data-deletion']]],
+    ['Legal', [['Terms of service', '/terms'], ['Privacy policy', '/privacy'], ['Refund policy', '/refund-policy'], ['Shipping & delivery', '/shipping-policy'], ['Data deletion', '/data-deletion']]],
   ];
   return (
     <footer className="lp-footer">
