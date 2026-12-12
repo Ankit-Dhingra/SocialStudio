@@ -510,14 +510,20 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
           ) : (
             <>
               {!kit && <Busy text="Loading…" />}
-              {kit && !kit.kit && !autoRunning && busy !== 'scenes' && (
+              {kit && !kit.kit && !kit.draft && !autoRunning && busy !== 'scenes' && (
                 <div className="cr-empty">
                   <p>Turn your script and voice into animated scenes.</p>
                   <button type="button" className="cr-btn cr-btn-primary" onClick={generateScenes} disabled={!!busy}><Sparkles size={14} /><span>Generate scenes</span></button>
                 </div>
               )}
               {(autoRunning || busy === 'scenes') && <Busy text={kit?.auto?.progress?.message ? kit.auto.progress.message.replace(/\s*\((Groq|Gemini|Cloudflare)[^)]*\)/gi, '') : 'Planning your scenes…'} />}
-              {kit?.auto?.status === 'failed' && !autoRunning && (
+              {!autoRunning && kit?.draft && (
+                <div className="cr-note error">
+                  <span>{kit.draft.done} of {kit.draft.total} scenes are ready. {kit.draft.total - kit.draft.done === 1 ? 'One scene' : `${kit.draft.total - kit.draft.done} scenes`} couldn't be made this time. Your credit was not used. Try again to finish only {kit.draft.total - kit.draft.done === 1 ? 'that scene' : 'those scenes'}.</span>
+                  <button type="button" className="cr-btn cr-btn-secondary" onClick={generateScenes} disabled={!!busy}><RefreshCw size={14} /><span>Finish scenes</span></button>
+                </div>
+              )}
+              {kit?.auto?.status === 'failed' && !autoRunning && !kit?.draft && (
                 <div className="cr-note error">
                   <span>The scenes could not be made this time. Your credit was not used. Try again.</span>
                   <button type="button" className="cr-btn cr-btn-secondary" onClick={generateScenes} disabled={!!busy}><RefreshCw size={14} /><span>Try again</span></button>

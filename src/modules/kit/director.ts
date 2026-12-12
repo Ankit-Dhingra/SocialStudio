@@ -1,4 +1,5 @@
 // Visual director for the scene kit: copy-paste prompts (manual / ChatGPT) and the automatic director (Groq or Gemini).
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { GeminiProvider } from '../ai-script/gemini-provider.js';
@@ -190,18 +191,28 @@ export function sourcePack(scriptPrompt: string) {
 }
 
 // ------------------------------------------------------------------ automatic director
-type Provider = { name: string; json(prompt: string, system: string, maxTokens: number): Promise<string> };
-function provider(): Provider {
-  const choice = (process.env.REEL_KIT_DIRECTOR_PROVIDER || process.env.REEL_DIRECTOR_PROVIDER || 'groq').toLowerCase();
+export type Provider = { name: string; json(prompt: string, system: string, maxTokens: number): Promise<string> };
+/** Optional second provider for scenes the main one keeps failing (REEL_KIT_DIRECTOR_BACKUP_PROVIDER=gemini or groq). */
+function backupProvider(): Provider | undefined {
+  const choice = (process.env.REEL_KIT_DIRECTOR_BACKUP_PROVIDER || '').trim().toLowerCase();
+  if (!choice) return undefined;
+  try { return provider(choice, process.env.REEL_KIT_DIRECTOR_BACKUP_MODEL); } catch (error) {
+    console.warn(`[Director] Backup provider "${choice}" is not usable: ${(error as Error).message}`);
+    return undefined;
+  }
+}
+
+function provider(override?: string, modelOverride?: string): Provider {
+  const choice = (override || process.env.REEL_KIT_DIRECTOR_PROVIDER || process.env.REEL_DIRECTOR_PROVIDER || 'groq').toLowerCase();
   if (choice === 'gemini') {
     const key = process.env.GEMINI_API_KEY;
     if (!key) throw new Error('Set GEMINI_API_KEY for the Gemini visual director.');
-    const gemini = new GeminiProvider(key, process.env.REEL_KIT_DIRECTOR_MODEL || 'gemini-2.5-flash');
+    const gemini = new GeminiProvider(key, modelOverride || (override ? undefined : process.env.REEL_KIT_DIRECTOR_MODEL) || 'gemini-2.5-flash');
     return { name: `gemini:${gemini.modelName}`, json: (prompt, system) => gemini.generateJSON(prompt, system, 180_000) };
   }
   const keys = (process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY || '').split(',').map(key => key.trim()).filter(Boolean);
   if (!keys.length) throw new Error('Set GROQ_API_KEY for the automatic visual director, or use Manual.');
-  const groq = new GroqProvider(keys, process.env.REEL_KIT_DIRECTOR_MODEL || 'openai/gpt-oss-120b');
+  const groq = new GroqProvider(keys, modelOverride || (override ? undefined : process.env.REEL_KIT_DIRECTOR_MODEL) || 'openai/gpt-oss-120b');
   return {
     name: `groq:${groq.modelName}`,
     json: async (prompt, system, maxTokens) => {
@@ -317,10 +328,8 @@ function beatSystem(kind: string, genre?: string) {
 Return JSON: { "scenes": [first,last], "shots": [ { "scene": { "kind": "${kind}", ... } } ] } — usually one shot. Every cue must use the numbered words of THIS beat's scenes only.`].join('\n\n');
 }
 
-export async function runAutomaticDirector(session: ScriptSession, onProgress: (p: DirectorProgress) => void): Promise<{ spec: ReelSpec; model: string; issues: string[] }> {
-  const ai = provider();
-  const segments = segmentsFromSession(session as any);
-  const job = directorJob(session, segments);
+/** Plans the outline (beats, kinds, story images) and normalises the fields the beats depend on. */
+async function planOutline(ai: Provider, session: ScriptSession, segments: NarrationSegment[], job: string, onProgress: (p: DirectorProgress) => void): Promise<Outline> {
   onProgress({ message: `Planning the reel outline (${ai.name})…`, completed: 0, total: 1 });
   let outline: Outline | undefined;
   let outlineError = '';
@@ -369,13 +378,41 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
   // A pose may only point at a sheet that exists; otherwise it is drawn without one.
   const sheetIds = new Set(outline.assets.filter(asset => asset.role === 'character').map(asset => asset.id));
   for (const asset of outline.assets) if (asset.reference && !sheetIds.has(asset.reference)) delete asset.reference;
+  return outline;
+}
+
+/** A partly planned reel: kept when some scenes fail, so Try again plans only the missing ones. */
+export type PlanDraft = { key: string; outline: Outline; beats: Array<ReelBeat | null> };
+/** Some scenes could not be planned even after retries; the draft keeps everything that was. */
+export class PlanIncomplete extends Error {
+  constructor(public draft: PlanDraft, public failed: number) {
+    super(`${failed} of ${draft.beats.length} scenes could not be planned.`);
+  }
+}
+/** Ties a draft to the voice it was planned for: a new voice or genre means a fresh plan. */
+export function planDraftKey(session: ScriptSession, segments = segmentsFromSession(session as any)) {
+  return createHash('sha256').update(JSON.stringify([session.genre ?? '', segments.map(segment => segment.words)])).digest('hex').slice(0, 24);
+}
+/** Kinds that have a real-content fallback (the story image, the closing line); every other kind is retried, never filled with filler. */
+const contentFallbackKinds = new Set(['story', 'cta']);
+
+export async function runAutomaticDirector(session: ScriptSession, onProgress: (p: DirectorProgress) => void, draft?: PlanDraft,
+  clients?: { ai: Provider; backup?: Provider }): Promise<{ spec: ReelSpec; model: string; issues: string[] }> {
+  const ai = clients?.ai ?? provider();
+  const backup = clients ? clients.backup : backupProvider();
+  const segments = segmentsFromSession(session as any);
+  const job = directorJob(session, segments);
+  const key = planDraftKey(session, segments);
+  const resume = draft?.key === key && draft.beats.length === draft.outline.beats.length ? draft : undefined;
+  const outline = resume?.outline ?? await planOutline(ai, session, segments, job, onProgress);
 
   // Character sheets are references only; beats show the scene images.
   const assetIds = outline.assets.filter(asset => asset.role !== 'character').map(asset => asset.id);
-  const beats: ReelBeat[] = [];
+  const beats: Array<ReelBeat | null> = resume ? [...resume.beats] : outline.beats.map(() => null);
   const issues: string[] = [];
   const plan = outline.beats.map((beat, i) => `${i}. scenes ${beat.scenes.join('–')} · ${beat.kind}: ${beat.intent}`).join('\n');
   for (const [index, item] of outline.beats.entries()) {
+    if (beats[index]) continue;
     onProgress({ message: `Directing beat ${index + 1}/${outline.beats.length} (${item.kind})…`, completed: index, total: outline.beats.length });
     const words = item.scenes[0] === item.scenes[1] ? [item.scenes[0]] : Array.from({ length: item.scenes[1] - item.scenes[0] + 1 }, (_, k) => item.scenes[0] + k);
     const context = [
@@ -384,41 +421,46 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
       `THIS BEAT (#${index}): scenes [${item.scenes.join(', ')}], kind "${item.kind}". Intent: ${item.intent}`,
       ...words.map(scene => `SCENE ${scene} words: ${segments[scene].words.map((word, i) => `${i}:${word}`).join(' ')}`),
     ].join('\n\n');
-    let feedback = '';
     let accepted: ReelBeat | undefined;
     let last: string[] = [];
-    for (let attempt = 0; attempt < 4 && !accepted; attempt++) {
-      try {
-        const raw = parse(await ai.json(context + feedback, beatSystem(item.kind, session.genre), 6000));
-        // Devanagari screen text is turned into Roman script before validation, so length limits apply to what is shown.
-        const result = validateBeat(autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(dropEchoLabels(fixIcons(wrapFlatShots({ ...raw, scenes: item.scenes })))), segments), segments), assetIds)), assetIds, segments, item.scenes);
-        if (result.beat) result.issues.push(...qualityIssues(result.beat));
-        if (result.beat && !result.issues.length) accepted = result.beat;
-        else { last = result.issues; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${result.issues.slice(0, 12).join('\n- ')}`; }
-      } catch (error) { last = [(error as Error).message]; feedback = `\n\nReturn valid JSON for the beat. Error: ${(error as Error).message}`; }
+    // Four tries with fix-up notes, then a fresh round (clean prompt, the backup provider when one is set).
+    for (const [round, client, tries] of [[0, ai, 4], [1, backup ?? ai, 2]] as const) {
+      let feedback = '';
+      for (let attempt = 0; attempt < tries && !accepted; attempt++) {
+        try {
+          const raw = parse(await client.json(context + feedback, beatSystem(item.kind, session.genre), 6000));
+          // Devanagari screen text is turned into Roman script before validation, so length limits apply to what is shown.
+          const result = validateBeat(autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(dropEchoLabels(fixIcons(wrapFlatShots({ ...raw, scenes: item.scenes })))), segments), segments), assetIds)), assetIds, segments, item.scenes);
+          if (result.beat) result.issues.push(...qualityIssues(result.beat));
+          if (result.beat && !result.issues.length) accepted = result.beat;
+          else { last = result.issues; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${result.issues.slice(0, 12).join('\n- ')}`; }
+        } catch (error) { last = [(error as Error).message]; feedback = `\n\nReturn valid JSON for the beat. Error: ${(error as Error).message}`; }
+      }
+      if (accepted && round === 1) issues.push(`Beat ${index} (scenes ${item.scenes.join('–')}) needed a fresh retry${backup ? ` on ${backup.name}` : ''}.`);
+      if (accepted) break;
     }
-    if (!accepted) {
-      issues.push(`Beat ${index} (scenes ${item.scenes.join('–')}) used a fallback: ${last.slice(0, 3).join(' | ')}`);
+    if (!accepted && contentFallbackKinds.has(item.kind)) {
+      issues.push(`Beat ${index} (scenes ${item.scenes.join('–')}) used the plain ${item.kind} layout: ${last.slice(0, 3).join(' | ')}`);
       accepted = fallbackBeat(item.scenes, item.kind, assetIds[0], segments, session.genre);
     }
-    beats.push(accepted);
+    if (!accepted) console.warn(`[Director] Beat ${index} (${item.kind}, scenes ${item.scenes.join('–')}) failed: ${last.slice(0, 3).join(' | ')}`);
+    beats[index] = accepted ?? null;
   }
+  const failed = beats.filter(beat => !beat).length;
+  if (failed) throw new PlanIncomplete({ key, outline, beats }, failed);
   onProgress({ message: 'Visual plan ready.', completed: outline.beats.length, total: outline.beats.length });
   // The CTA line must say what the viewer gets; models often echo the kicker or the channel name instead.
-  for (const beat of beats) for (const shot of beat.shots) {
+  for (const beat of beats as ReelBeat[]) for (const shot of beat.shots) {
     const scene = shot.scene;
     if (scene.kind === 'cta' && (/behind\s*the\b/i.test(scene.line) || (scene.kicker && scene.line.toUpperCase().includes(scene.kicker.toUpperCase())))) {
       scene.line = genreOf(session.genre).ctaLine;
     }
   }
-  return { spec: useSparePoses({ version: 'kit/1', header: outline.header, assets: outline.assets, beats }, segments), model: ai.name, issues };
+  return { spec: useSparePoses({ version: 'kit/1', header: outline.header, assets: outline.assets, beats: beats as ReelBeat[] }, segments), model: ai.name, issues };
 }
 
-/** A safe minimal beat when the model cannot produce a valid one; flagged so the user can revise it. */
+/** The plain story or closing layout, used only when the model cannot produce a valid one of these two kinds. */
 function fallbackBeat(scenes: [number, number], kind: string, image: string, segments: NarrationSegment[], genre?: string): ReelBeat {
-  const first = scenes[0];
-  if (kind === 'story') return { scenes, shots: [{ scene: { kind: 'story', image, focus: { x: 0.5, y: 0.45 }, grade: first === 0 ? 'night' : 'warm' } }] };
   if (kind === 'cta') return { scenes, shots: [{ scene: { kind: 'cta', kicker: genreOf(genre).ctaKicker, line: genreOf(genre).ctaLine, followAt: `${scenes[1]}@${Math.max(0, segments[scenes[1]].words.length - 3)}` } }] };
-  return { scenes, shots: [{ scene: { kind: 'cards', title: { text: 'Samjho step by step' },
-    items: [{ title: 'Step 1', icon: 'circle-dot', tone: 'cyan', at: `${first}@0` }, { title: 'Step 2', icon: 'circle-dot', tone: 'purple', at: `${first}@${Math.floor(segments[first].words.length / 2)}` }] } }] };
+  return { scenes, shots: [{ scene: { kind: 'story', image, focus: { x: 0.5, y: 0.45 }, grade: scenes[0] === 0 ? 'night' : 'warm' } }] };
 }

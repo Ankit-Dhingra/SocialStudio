@@ -59,6 +59,8 @@ export interface ScriptSession {
   timeline?: any;
   stillPreviews?: any[];
   kitVisuals?: import('../kit/session-kit.js').KitVisuals;
+  /** Scenes planned so far when a plan stopped part-way; Try again plans only the missing ones. */
+  kitDraft?: import('../kit/director.js').PlanDraft;
   /** Look of the reel (scenes, captions, story image style), chosen by the user; default Dark. */
   theme?: import('../kit/themes.js').ThemeId;
   /** What the reel is about (Tech, Finance, Science, Facts, History): decides the director's scenes and vocabulary; default Tech. */

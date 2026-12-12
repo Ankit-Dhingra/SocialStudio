@@ -254,3 +254,38 @@ test('every listed icon and genre icon exists', async () => {
   assert.deepEqual([...iconSet].filter(name => !isKnownIcon(name)), []);
   for (const genre of Object.values(genres)) assert.deepEqual(genre.icons.filter(name => !iconSet.has(name)), [], genre.id);
 });
+
+test('a scene that keeps failing stops the plan with a draft; Try again plans only that scene', async () => {
+  const { runAutomaticDirector, PlanIncomplete } = await import('../src/modules/kit/director.js');
+  const session = {
+    id: 'session_test', genre: 'tech', topic: 'FASTag', brand: 'QA Tech', storyboard: { title: 'FASTag', scenes: ['ek do teen char', 'paanch chhe saat aath', 'follow karo abhi tum'].map(narration => ({ narration })) },
+    timeline: { segments: [0, 1, 2].map(i => ({ startFrame: i * 120, durationInFrames: 120, wordFrames: [0, 30, 60, 90] })) }, audioResult: { clips: [] },
+  } as any;
+  const outline = { header: { series: 'Tech', topic: 'FASTag', brand: 'QA Tech' }, assets: [{ id: 'hook', prompt: 'A driver at a toll plaza at night holding a phone.' }],
+    beats: [{ scenes: [0, 0], kind: 'story', intent: 'hook' }, { scenes: [1, 1], kind: 'cards', intent: 'rules' }, { scenes: [2, 2], kind: 'cta', intent: 'follow' }] };
+  const beats: Record<string, unknown> = {
+    story: { shots: [{ scene: { kind: 'story', image: 'hook', focus: { x: 0.5, y: 0.5 } } }] },
+    cards: { shots: [{ scene: { kind: 'cards', title: { text: 'Two rules' }, items: [{ title: 'One', tone: 'cyan', at: '1@0' }, { title: 'Two', tone: 'green', at: '1@2' }] } }] },
+    cta: { shots: [{ scene: { kind: 'cta', line: 'Follow QA Tech', followAt: '2@1' } }] },
+  };
+  const fake = (cardsWork: boolean) => {
+    const calls: string[] = [];
+    return { calls, ai: { name: 'fake', json: async (prompt: string, system: string) => {
+      if (system.includes('OUTLINE only')) { calls.push('outline'); return JSON.stringify(outline); }
+      const kind = /THIS BEAT \(#\d+\): scenes \[[^\]]+\], kind "(\w+)"/.exec(prompt)![1];
+      calls.push(kind);
+      return JSON.stringify(kind === 'cards' && !cardsWork ? { shots: [{ scene: { kind: 'cards', items: [] } }] } : beats[kind]);
+    } } };
+  };
+  const first = fake(false);
+  const failure = await runAutomaticDirector(session, () => {}, undefined, { ai: first.ai }).then(() => undefined, error => error);
+  assert.ok(failure instanceof PlanIncomplete);
+  assert.equal(failure.failed, 1);
+  assert.equal(first.calls.filter(call => call === 'cards').length, 6, 'four tries with notes, then two fresh tries');
+  assert.deepEqual(failure.draft.beats.map((beat: unknown) => Boolean(beat)), [true, false, true]);
+  const second = fake(true);
+  const done = await runAutomaticDirector(session, () => {}, failure.draft, { ai: second.ai });
+  assert.deepEqual(second.calls, ['cards'], 'only the missing scene is planned again');
+  assert.equal(done.spec.beats.length, 3);
+  assert.equal((done.spec.beats[1].shots[0].scene as any).kind, 'cards');
+});

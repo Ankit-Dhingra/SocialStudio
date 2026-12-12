@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import express, { type RequestHandler } from 'express';
 import { masterScriptService, type ScriptSession } from '../ai-script/master-script-service.js';
 import { restoreRenderInputs } from '../storage/reel-store.js';
-import { assetPrompts, manualDirectorPrompt, repairPrompt, runAutomaticDirector, sourcePack, type DirectorProgress } from './director.js';
+import { assetPrompts, manualDirectorPrompt, PlanIncomplete, planDraftKey, repairPrompt, runAutomaticDirector, sourcePack, type DirectorProgress } from './director.js';
 import { KitCueError, normalizeSpec } from './resolve.js';
 import {
   generateKitAsset, kitRevision, missingAssets, renderKitStills, resolveForSession, saveKitAsset, strippedJson, type KitVisuals,
@@ -18,7 +18,7 @@ import { chargeAccount, creditCost, NotEnoughCredits, refundAccount } from '../a
 import { activeRenderJob, enqueueRender } from '../render/render-queue.js';
 
 type Deps = { persist: (session: ScriptSession) => Promise<void>; work: (handler: RequestHandler) => RequestHandler };
-type AutoJob = { status: 'running' | 'done' | 'failed'; progress: DirectorProgress; error?: string };
+type AutoJob = { status: 'running' | 'done' | 'failed'; progress: DirectorProgress; error?: string; missing?: number };
 const autoJobs = new Map<string, AutoJob>();
 const busy = new Set<string>();
 
@@ -44,14 +44,24 @@ function kitState(session: ScriptSession) {
     stillsCurrent: Boolean(kit?.stills?.length && kit.stillsRevision === kitRevision(kit, session)),
     warnings: kit ? (() => { try { return resolveForSession(session, kit.spec, kit.assets).warnings; } catch { return []; } })() : [],
     auto: autoJobs.get(session.id) ?? null,
+    draft: draftState(session),
     busy: busy.has(session.id),
   };
+}
+
+/** Progress of a plan that stopped part-way, while it still matches the voice (survives a server restart, unlike the job). */
+function draftState(session: ScriptSession) {
+  const draft = session.kitDraft;
+  if (!draft || !session.timeline?.segments?.length) return null;
+  try { if (draft.key !== planDraftKey(session)) return null; } catch { return null; }
+  return { done: draft.beats.filter(Boolean).length, total: draft.beats.length };
 }
 
 function acceptSpec(session: ScriptSession, spec: ReelSpec, source: KitVisuals['source'], extra: Partial<KitVisuals> = {}) {
   const previous = session.kitVisuals?.assets ?? {};
   const assets = Object.fromEntries(spec.assets.filter(asset => previous[asset.id]).map(asset => [asset.id, previous[asset.id]]));
   session.kitVisuals = { source, spec, assets, updatedAt: Date.now(), ...extra };
+  delete session.kitDraft;
 }
 
 export function kitRouter({ persist, work }: Deps) {
@@ -142,7 +152,7 @@ export function kitRouter({ persist, work }: Deps) {
     res.status(202).json({ ok: true, auto: job });
     let planned = false;
     try {
-      const result = await runAutomaticDirector(current!, progress => { job.progress = progress; });
+      const result = await runAutomaticDirector(current!, progress => { job.progress = progress; }, current!.kitDraft);
       acceptSpec(current!, result.spec, 'automatic', { model: result.model, issues: result.issues });
       current!.usage = { ...current!.usage, plans: (current!.usage?.plans ?? 0) + 1 };
       planned = true;
@@ -170,6 +180,12 @@ export function kitRouter({ persist, work }: Deps) {
     } catch (error) {
       job.status = 'failed';
       job.error = error instanceof KitCueError ? error.issues.slice(0, 6).join(' · ') : (error as Error).message;
+      if (error instanceof PlanIncomplete) {
+        // Keep what was planned; Try again plans only the missing scenes.
+        job.missing = error.failed;
+        current!.kitDraft = error.draft;
+        await persist(current!).catch(saveError => console.warn(`[Director] Could not save the partial plan for ${id}: ${(saveError as Error).message}`));
+      }
       if (!planned) await refundAccount(res, charge, 'Visual plan failed');
     }
   }));
