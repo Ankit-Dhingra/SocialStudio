@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { pipelineFetch } from '../lib/pipeline-api.js';
 import { KitVisualStage } from '../components/KitVisualStage.jsx';
+import { useDialog } from '../components/AppDialog.jsx';
 import '../styles/create-reel.css';
 
 // Create reel, the simple flow: Script → Voice → Visuals → Render.
@@ -30,6 +31,7 @@ async function api(url, options = {}) {
     const error = new Error(data.error || `Request failed (HTTP ${response.status}).`);
     error.code = data.code;
     error.cost = data.cost;
+    error.reelId = data.reelId;
     throw error;
   }
   return data;
@@ -185,7 +187,7 @@ function Busy({ text }) {
   return <div className="cr-busy"><RefreshCw size={15} className="cr-spin" /><span>{text}</span></div>;
 }
 
-export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSavePreferences, reelOptions, onCreditsChange, onBuyCredits, onOpenAdvanced, onDone }) {
+export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, preferences, onSavePreferences, reelOptions, onCreditsChange, onBuyCredits, onOpenAdvanced, onDone }) {
   const [view, setView] = useState(null);
   const [step, setStep] = useState('script');
   const [setup, setSetup] = useState({ genre: preferences.genre, theme: preferences.theme, brand: preferences.channelName || '' });
@@ -193,6 +195,9 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
   const [angle, setAngle] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  // When another task of yours is running: the reel it is for, so the message can link to it.
+  const [busyReel, setBusyReel] = useState(null);
+  const { confirm } = useDialog();
   const [kit, setKit] = useState(null);
   const [render, setRender] = useState(null);
   const [manualVisuals, setManualVisuals] = useState(false);
@@ -213,7 +218,11 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
     setKit(null);
     setRender(null);
     if (!reelId) { setView(null); setStep('script'); return; }
-    loadView().then(data => { if (data) setStep(data.step); }).catch(failure => {
+    loadView().then(data => {
+      if (!data) return;
+      // From the Library's Edit visuals: open at Visuals when the reel has its voice.
+      setStep(initialStep === 'visuals' && data.voiced ? 'visuals' : data.step);
+    }).catch(failure => {
       if (/not found/i.test(failure.message)) onReelChange(null); else setError(failure.message);
     });
   }, [reelId, loadView]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -229,8 +238,12 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
   async function run(label, task) {
     setBusy(label);
     setError('');
-    try { return await task(); }
-    catch (failure) { setError(failure.message); return undefined; }
+    try { setBusyReel(null); return await task(); }
+    catch (failure) {
+      setError(failure.message);
+      if (failure.code === 'busy' && failure.reelId && failure.reelId !== reelId) setBusyReel(failure.reelId);
+      return undefined;
+    }
     finally { setBusy(''); onCreditsChange?.(); }
   }
 
@@ -285,22 +298,32 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
   }, [kit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function generateScenes() {
+    const cost = kit?.costs?.plan ?? 0;
+    if (cost > 0 && !(await confirm({
+      title: kit?.draft ? 'Finish the scenes?' : 'Plan the scenes again?',
+      message: `A new plan uses ${cost} credit. Your current scenes are replaced when it is ready. If it fails, the credit is put back.`,
+      confirmLabel: `Plan for ${cost} credit`,
+    }))) return;
     await run('scenes', async () => {
       await api(`${kitBase}/auto`, { method: 'POST' });
       await loadKit();
     });
   }
   /** A refunded reel takes its credit again to be finished: ask first. Returns the query to send, or null to stop. */
-  function finishRefunded() {
+  async function finishRefunded() {
     if (!kit?.pictures?.refunded) return '';
-    return window.confirm(`Your credit for this reel was put back. Finishing it uses ${kit.pictures.cost} credit. Continue?`) ? '?confirm=1' : null;
+    return (await confirm({
+      title: 'Finish this reel?',
+      message: `Your credit for this reel was put back because its pictures couldn't be made. Finishing it now uses ${kit.pictures.cost} credit (put back if the pictures still can't be made).`,
+      confirmLabel: `Use ${kit.pictures.cost} credit`,
+    })) ? '?confirm=1' : null;
   }
   async function retryImages() {
-    const confirm = finishRefunded();
-    if (confirm === null) return;
+    const again = await finishRefunded();
+    if (again === null) return;
     await run('images', async () => {
       try {
-        let query = confirm;
+        let query = again;
         for (const assetId of kit?.missingAssets ?? []) {
           await api(`${kitBase}/assets/${encodeURIComponent(assetId)}/generate${query}`, { method: 'POST' });
           query = '';
@@ -317,10 +340,10 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
   }
   async function uploadPicture(assetId, file) {
     if (!file) return;
-    const confirm = finishRefunded();
-    if (confirm === null) return;
+    const again = await finishRefunded();
+    if (again === null) return;
     await run('images', async () => {
-      const state = await api(`${kitBase}/assets/${encodeURIComponent(assetId)}${confirm}`, { method: 'PUT', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream' } });
+      const state = await api(`${kitBase}/assets/${encodeURIComponent(assetId)}${again}`, { method: 'PUT', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream' } });
       if (!state.missingAssets?.length) await api(`${kitBase}/stills`, { method: 'POST' });
       await loadKit();
     });
@@ -359,7 +382,11 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
       try { return await api(`${kitBase}/render`, { method: 'POST', body: {} }); } catch (failure) {
         if (failure.code !== 'confirm') throw failure;
         // Something changed since the last version: a new one is a paid extra.
-        if (!window.confirm(`Something changed since your last version, so this makes a new one for ${failure.cost} credit. Continue?`)) return undefined;
+        if (!(await confirm({
+          title: 'Make a new version?',
+          message: `Something changed since your last version, so this makes a new one for ${failure.cost} credit. Your earlier versions stay in the Library (the newest 3 are kept). If the render fails, the credit is put back.`,
+          confirmLabel: `Render for ${failure.cost} credit`,
+        }))) return undefined;
         return api(`${kitBase}/render`, { method: 'POST', body: { confirm: true } });
       }
     });
@@ -402,6 +429,9 @@ export function CreateReel({ reelId, onReelChange, isAdmin, preferences, onSaveP
         <div className="cr-alert" role="alert">
           <span>{/Buy more credits/.test(error) ? "You're out of credits. " + error.replace(' Buy more credits to continue.', '') : error}</span>
           <span className="cr-alert-actions">
+            {busyReel && (
+              <button type="button" className="cr-btn cr-btn-secondary" onClick={() => { setError(''); onReelChange(busyReel); }}>Open that reel</button>
+            )}
             {/Buy more credits/.test(error) && onBuyCredits && (
               <button type="button" className="cr-btn cr-btn-primary" onClick={onBuyCredits}>Buy credits</button>
             )}

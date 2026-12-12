@@ -47,6 +47,8 @@ async function kitState(session: ScriptSession) {
     auto,
     draft: draftState(session),
     busy: busy.has(session.id) || picturesBusy.has(session.id),
+    // What the paid extras cost now, so the page can ask first (the first plan is part of the reel's credit).
+    costs: { plan: (session.usage?.plans ?? 0) >= 1 ? creditCost.plan : 0 },
     // What each missing picture should show, so the creator can upload their own.
     missingPictures: kit ? missingAssets(kit).map(id => ({ id, about: shortAbout(kit.spec.assets.find(asset => asset.id === id)?.prompt) })) : [],
     pictures: session.pictureWait

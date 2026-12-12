@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { KitVisualStage } from '../components/KitVisualStage.jsx';
+import { useDialog } from '../components/AppDialog.jsx';
 import { cleanPastedText } from '../lib/paste-clean.js';
 import { PronunciationPanel } from '../components/PronunciationPanel.jsx';
 import { pipelineFetch } from '../lib/pipeline-api.js';
@@ -239,6 +240,7 @@ export function Studio({ userId, account, accountControls }) {
   const activeSessionKey = `socialstudio_active_session:${userId}`;
   // The user's defaults for every new reel (genre, look, channel name), saved per user in MongoDB.
   const isAdmin = !!account?.isAdmin;
+  const { confirm, toast } = useDialog();
   const [preferences, setPreferences] = useState(account?.preferences ?? { genre: 'tech', theme: 'dark', channelName: '' });
   const reelSetup = { genre: preferences.genre, theme: preferences.theme };
   const [reelOptions, setReelOptions] = useState(null);
@@ -255,8 +257,11 @@ export function Studio({ userId, account, accountControls }) {
   // The reel open in the simple Create reel flow (kept across reloads).
   const simpleReelKey = `socialstudio_reel:${userId}`;
   const [simpleReelId, setSimpleReelId] = useState(() => localStorage.getItem(simpleReelKey) || null);
-  function openSimpleReel(id) {
+  // The step to open a reel at (e.g. Visuals from the Library), instead of where it stands.
+  const [simpleReelStep, setSimpleReelStep] = useState(null);
+  function openSimpleReel(id, step = null) {
     setSimpleReelId(id);
+    setSimpleReelStep(step);
     if (id) localStorage.setItem(simpleReelKey, id); else localStorage.removeItem(simpleReelKey);
     setActiveNav('create');
   }
@@ -274,6 +279,11 @@ export function Studio({ userId, account, accountControls }) {
   // Sidebar navigation. A plan picked on the landing page before sign-in opens Buy credits with it selected.
   const [pendingPlan] = useState(takePendingPlan);
   const [activeNav, setActiveNav] = useState(pendingPlan ? 'credits' : 'overview');
+  // The tab title follows the page (it said "Sign in" after signing in until a reload).
+  useEffect(() => {
+    const names = { overview: 'Home', create: 'Create reel', drafts: 'Drafts', library: 'Library', preferences: 'Preferences', credits: 'Credits', 'payment-success': 'Payment received', advanced: 'Advanced studio' };
+    document.title = `${names[activeNav] ?? 'Studio'} — SocialStudio`;
+  }, [activeNav]);
   const [buyPlanId, setBuyPlanId] = useState(pendingPlan);
   const [creditsTab, setCreditsTab] = useState('buy');
   const [purchase, setPurchase] = useState(null);
@@ -419,7 +429,13 @@ export function Studio({ userId, account, accountControls }) {
   // Handle Delete Session (Draft or Library Reel)
   async function handleDeleteSession(sessionId, e) {
     if (e) e.stopPropagation();
-    if (!window.confirm('Delete this reel?\n\nThe credit used to write its script will not be returned, and the reel cannot be brought back.')) return;
+    const reel = sessionsList.find(item => item.id === sessionId);
+    const ok = await confirm({
+      title: `Delete ${reel?.title ? `"${reel.title}"` : 'this reel'}?`,
+      message: 'Its videos and files are deleted too. The credit used for it is not returned, and the reel cannot be brought back.',
+      confirmLabel: 'Delete reel', danger: true,
+    });
+    if (!ok) return false;
     try {
       const res = await pipelineFetch(toApiUrl(`/api/pipeline/session/${sessionId}`), {
         method: 'DELETE',
@@ -434,10 +450,15 @@ export function Studio({ userId, account, accountControls }) {
           localStorage.removeItem(activeStageKey);
         }
         await loadSessions();
+        toast('Reel deleted.');
+        return true;
       }
+      const data = await res.json().catch(() => ({}));
+      toast(data.error || 'The reel could not be deleted.', { error: true });
     } catch (err) {
-      console.error('Failed to delete session:', err);
+      toast(`The reel could not be deleted: ${err.message}`, { error: true });
     }
+    return false;
   }
 
   // Load Session into Studio for Editing / Remixing
@@ -491,8 +512,8 @@ export function Studio({ userId, account, accountControls }) {
   }
 
   // Start fresh reel
-  function handleStartNewReel() {
-    if (session && !window.confirm('Start a fresh reel? Your current work is saved in Drafts/Library.')) {
+  async function handleStartNewReel() {
+    if (session && !(await confirm({ title: 'Start a fresh reel?', message: 'Your current work stays saved in Drafts or Library.', confirmLabel: 'Start fresh' }))) {
       return;
     }
     setSession(null);
@@ -577,7 +598,7 @@ export function Studio({ userId, account, accountControls }) {
       loadSessions();
       return data;
     } catch (err) {
-      alert(`Script Generation Error: ${err.message}`);
+      toast(`Script failed: ${err.message}`, { error: true });
     } finally {
       setStudioLoading(false);
     }
@@ -611,7 +632,7 @@ export function Studio({ userId, account, accountControls }) {
       loadSessions();
       return data;
     } catch (err) {
-      alert(`Script Parsing Error: ${err.message}`);
+      toast(`Reading the script failed: ${err.message}`, { error: true });
     } finally {
       setStudioLoading(false);
     }
@@ -639,7 +660,7 @@ export function Studio({ userId, account, accountControls }) {
       setIsEditingScript(false);
       loadSessions();
     } catch (err) {
-      alert(`Save Error: ${err.message}`);
+      toast(`Save failed: ${err.message}`, { error: true });
     } finally {
       setSavingEdits(false);
     }
@@ -665,7 +686,7 @@ export function Studio({ userId, account, accountControls }) {
       setAiRefinePrompt('');
       loadSessions();
     } catch (err) {
-      alert(`Refine Error: ${err.message}`);
+      toast(`Refine failed: ${err.message}`, { error: true });
     } finally {
       setRefiningAi(false);
     }
@@ -688,7 +709,7 @@ export function Studio({ userId, account, accountControls }) {
       const sessRes = await pipelineFetch(toApiUrl(`/api/pipeline/script/${session.id}`));
       if (sessRes.ok) setSession(await sessRes.json());
     } catch (err) {
-      alert(`Audio Synthesis Error: ${err.message}`);
+      toast(`Making the voice failed: ${err.message}`, { error: true });
     } finally {
       setAudioSynthesizing(false);
     }
@@ -709,7 +730,7 @@ export function Studio({ userId, account, accountControls }) {
     } catch (err) {
       setRendering(false);
       setRenderError(err.message);
-      alert(`Render Trigger Error: ${err.message}`);
+      toast(`Starting the render failed: ${err.message}`, { error: true });
     }
   }
 
@@ -717,7 +738,7 @@ export function Studio({ userId, account, accountControls }) {
 
   const libraryReels = sessionsList.filter((s) => Boolean(s.hasVideo || s.mediaUrl));
   const draftsList = sessionsList.filter((s) => !s.hasVideo && !s.mediaUrl);
-  const pageProps = { account, credits, creditsText, draftsList, libraryReels, openSimpleReel, setActiveNav, setPreviewModalUrl, openBuyCredits,
+  const pageProps = { account, credits, creditsText, draftsList, libraryReels, openSimpleReel, setActiveNav, setPreviewModalUrl, openBuyCredits, reelOptions,
     handleDeleteSession, loadSessions };
 
   return (
@@ -853,6 +874,7 @@ export function Studio({ userId, account, accountControls }) {
           <CreateReel
             key={simpleReelId || 'new'}
             reelId={simpleReelId}
+            initialStep={simpleReelStep}
             onReelChange={openSimpleReel}
             isAdmin={isAdmin}
             preferences={preferences}
@@ -1170,7 +1192,7 @@ export function Studio({ userId, account, accountControls }) {
                                   await navigator.clipboard.writeText(data.prompt);
                                   setCopiedScriptPrompt(true);
                                   setTimeout(() => setCopiedScriptPrompt(false), 2000);
-                                } catch (err) { alert(err.message); }
+                                } catch (err) { toast(err.message, { error: true }); }
                               }}>
                               {copiedScriptPrompt ? <Check size={13} /> : <Copy size={13} />}
                               <span>{copiedScriptPrompt ? 'Copied — paste in ChatGPT' : 'Copy ChatGPT script prompt'}</span>

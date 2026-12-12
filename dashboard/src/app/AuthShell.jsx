@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Zap } from 'lucide-react';
 import { pipelineFetch, registerPipelineTokenGetter } from '../lib/pipeline-api.js';
 import { Landing, Logo, PhoneVideo } from '../pages/Landing.jsx';
 import { peekPendingPlan } from '../lib/pending-plan.js';
+import { DialogProvider } from '../components/AppDialog.jsx';
 
 const appearance = {
   variables: {
@@ -107,7 +108,7 @@ function SignedInStudio({ Studio, getToken }) {
     </div>
   </section></AccessScreen>;
   if (!account) return <AccessScreen><p role="status">Opening your workspace…</p></AccessScreen>;
-  return <Studio key={account.id} userId={account.id} account={account} accountControls={<UserButton />} />;
+  return <DialogProvider><Studio key={account.id} userId={account.id} account={account} accountControls={<UserButton />} /></DialogProvider>;
 }
 
 function StudioAccess({ Studio }) {

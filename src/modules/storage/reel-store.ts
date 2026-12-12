@@ -32,8 +32,24 @@ export function shownVideo(session: ScriptSession) {
   return session.renderState?.mediaUrl || session.versions?.at(-1)?.mediaUrl || null;
 }
 
+/** Where a reel stands, for the Drafts list. */
+export function reelStage(session: ScriptSession) {
+  const kit = session.kitVisuals;
+  const status = session.renderState?.status;
+  if (session.pictureWait?.refundedAt) return 'refunded';
+  if (status === 'queued' || status === 'rendering') return 'rendering';
+  if (status === 'failed') return 'render-failed';
+  if (session.pictureWait || (kit && kit.spec.assets.some(asset => !kit.assets[asset.id]?.url))) return 'pictures';
+  if (kit) return 'scenes';
+  if (session.kitDraft) return 'scenes-partial';
+  if (session.audioResult) return 'voice';
+  if (session.storyboard?.scenes?.length) return 'script';
+  return 'started';
+}
+
 export function summarizeReel(session: ScriptSession) {
   return {
+    stage: reelStage(session),
     id: session.id, jobId: session.jobId || session.job?.id, topic: session.topic, angle: session.angle,
     title: session.storyboard?.title || session.topic, finalized: session.finalized || false,
     hasAudio: Boolean(session.audioResult), hasVideo: Boolean(shownVideo(session)),
@@ -53,6 +69,18 @@ const filter = (userId: string) => ({ userId: new Types.ObjectId(userId), delete
 
 export async function listStoredReels(userId: string) {
   const records = await collection().find(filter(userId), { projection: { summary: 1 } }).sort({ updatedAt: -1 }).toArray();
+  // Summaries saved before a field existed are rebuilt from the stored reel (and saved, so this happens once).
+  const stale = records.filter(record => !(record.summary as any)?.stage).map(record => record._id);
+  if (stale.length) {
+    const fresh = await collection().find({ ...filter(userId), _id: { $in: stale } }, { projection: { session: 1 } }).toArray();
+    for (const record of fresh) {
+      if (!record.session) continue;
+      const summary = summarizeReel(record.session);
+      const target = records.find(item => item._id === record._id);
+      if (target) target.summary = summary;
+      await collection().updateOne({ _id: record._id }, { $set: { summary } });
+    }
+  }
   return records.map(record => record.summary);
 }
 

@@ -2,7 +2,26 @@ import React from 'react';
 import { FileText, PlusCircle, RefreshCw, Trash2, Wand2 } from 'lucide-react';
 
 // Reels in progress (no video yet).
-export function DraftsPage({ draftsList, handleDeleteSession, loadSessions, openSimpleReel }) {
+// Where a draft stands, from the summary's stage (older summaries fall back to the voice/script flags).
+const stages = {
+  started: ['Writing the script', '#fbbf24'],
+  script: ['Script ready', '#fbbf24'],
+  voice: ['Voice ready', '#38bdf8'],
+  'scenes-partial': ['Scenes part-done', '#c084fc'],
+  scenes: ['Scenes ready', '#c084fc'],
+  pictures: ['Waiting for pictures', '#fb923c'],
+  rendering: ['Rendering', '#4ade80'],
+  'render-failed': ['Render failed', '#fb7185'],
+  refunded: ['Refunded · pictures missing', '#fb7185'],
+};
+function stageOf(sess) {
+  const key = sess.stage ?? (sess.hasAudio ? 'voice' : sess.hasStoryboard ? 'script' : 'started');
+  const [label, color] = stages[key] ?? stages.started;
+  return { label, color };
+}
+
+export function DraftsPage({ draftsList, handleDeleteSession, loadSessions, openSimpleReel, reelOptions }) {
+  const genreLabel = id => reelOptions?.genres?.find(genre => genre.id === id)?.label;
   return (
     <div className="overview-container">
       <div className="overview-header">
@@ -11,7 +30,7 @@ export function DraftsPage({ draftsList, handleDeleteSession, loadSessions, open
             Saved Drafts ({draftsList.length})
           </h1>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-            Resume your unfinished scripts, voiceovers, or storyboard cuts anytime.
+            Reels you haven't finished yet. Pick one up where you left it.
           </p>
         </div>
 
@@ -40,7 +59,7 @@ export function DraftsPage({ draftsList, handleDeleteSession, loadSessions, open
             No Saved Drafts
           </h4>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, maxWidth: 420 }}>
-            When creating a reel, click "Save as Draft" to preserve your script and audio progress here.
+            Every reel you start is saved here automatically until its video is ready.
           </p>
           <button
             type="button"
@@ -55,29 +74,10 @@ export function DraftsPage({ draftsList, handleDeleteSession, loadSessions, open
       ) : (
         <div className="reels-grid">
           {draftsList.map((sess) => {
-            const stageLabel = sess.refunded
-              ? 'Refunded · pictures missing'
-              : sess.waitingForPictures
-              ? 'Waiting for pictures'
-              : sess.hasAudio
-              ? 'Stage 2: Voiceover Ready'
-              : sess.hasStoryboard
-              ? 'Stage 3: Storyboard Ready'
-              : 'Stage 1: Script Draft';
-            const stageBg = sess.refunded || sess.waitingForPictures
-              ? 'rgba(244, 63, 94, 0.12)'
-              : sess.hasAudio
-              ? 'rgba(56, 189, 248, 0.12)'
-              : sess.hasStoryboard
-              ? 'rgba(168, 85, 247, 0.12)'
-              : 'rgba(245, 158, 11, 0.12)';
-            const stageColor = sess.refunded || sess.waitingForPictures
-              ? '#fb7185'
-              : sess.hasAudio
-              ? '#38bdf8'
-              : sess.hasStoryboard
-              ? '#c084fc'
-              : '#fbbf24';
+            const stage = stageOf(sess);
+            const stageLabel = stage.label;
+            const stageColor = stage.color;
+            const stageBg = `${stage.color}1f`;
 
             return (
               <div key={sess.id} className="reel-card">
@@ -102,12 +102,12 @@ export function DraftsPage({ draftsList, handleDeleteSession, loadSessions, open
                     {sess.title || sess.topic}
                   </h4>
                   <p title={sess.angle} style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
-                    {sess.angle || 'System Design Reel'}
+                    {genreLabel(sess.genre) || sess.angle || 'Reel'}
                   </p>
                 </div>
 
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                  {sess.scenesCount ? `${sess.scenesCount} Cuts` : 'Script In Progress'} • {sess.hasAudio ? 'Voiceover Synthesized' : 'Awaiting Audio'}
+                  {sess.scenesCount ? `${sess.scenesCount} scenes` : 'No script yet'}{sess.duration ? ` · about ${sess.duration}` : ''}
                 </div>
 
                 <div className="reel-card-actions">
@@ -118,7 +118,7 @@ export function DraftsPage({ draftsList, handleDeleteSession, loadSessions, open
                     style={{ flex: 1, gap: 6 }}
                   >
                     <Wand2 size={12} />
-                    <span>Resume & Edit</span>
+                    <span>Continue</span>
                   </button>
                   <button
                     type="button"
