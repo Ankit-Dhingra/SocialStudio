@@ -39,3 +39,31 @@ test('payments mode comes from the Razorpay key', () => {
   assert.equal(paymentsMode('rzp_test_abc'), 'test');
   assert.equal(paymentsMode('rzp_live_abc'), 'live');
 });
+
+test('credit changes need a positive amount in quarters, a known reason and a request id', async () => {
+  const { creditInput, creditReasons } = await import('../server/users.js');
+  const id = '6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+  const ok = creditInput.safeParse({ direction: 'add', credits: 2.5, reason: 'gift', requestId: id });
+  assert.ok(ok.success);
+  assert.equal(creditReasons.gift, 'Gift from SocialStudio', 'the user sees friendly wording');
+  for (const [input, problem] of [
+    [{ direction: 'add', credits: 0, reason: 'gift', requestId: id }, /more than 0/],
+    [{ direction: 'add', credits: 1.1, reason: 'gift', requestId: id }, /quarters/],
+    [{ direction: 'add', credits: 1, reason: 'bribe', requestId: id }, /./],
+    [{ direction: 'add', credits: 1, reason: 'gift', requestId: 'x' }, /./],
+  ] as const) {
+    const result = creditInput.safeParse(input);
+    assert.equal(result.success, false);
+    assert.match(result.error!.issues[0].message, problem);
+  }
+});
+
+test('a manual sale needs credits, an amount and how they paid', async () => {
+  const { saleInput } = await import('../server/users.js');
+  const id = '6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+  const ok = saleInput.safeParse({ planId: 'custom', credits: 500, amount: 10000, method: 'Bank transfer', reference: ' UTR123 ', requestId: id });
+  assert.ok(ok.success);
+  assert.equal(ok.data.reference, 'UTR123');
+  assert.equal(saleInput.safeParse({ planId: 'custom', credits: 5, amount: -1, method: 'UPI', requestId: id }).success, false);
+  assert.equal(saleInput.safeParse({ planId: 'custom', credits: 5, amount: 100, method: 'Cheque', requestId: id }).success, false);
+});

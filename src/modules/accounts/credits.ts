@@ -55,6 +55,14 @@ const subscriptionSchema = new Schema({
   paidAt: { type: Date, default: null },
   /** Why a purchase failed (checkout closed, card declined), for support. */
   failureReason: { type: String, default: null },
+  /** 'manual': a sale recorded from admin (paid by UPI, bank transfer, cash…); it counts in revenue like a Razorpay one. */
+  source: { type: String, enum: ['razorpay', 'manual'], default: 'razorpay' },
+  method: { type: String, default: null },
+  /** Manual sales: the UPI / bank transaction number, shown where the Razorpay payment id usually is. */
+  reference: { type: String, default: null },
+  note: { type: String, default: null },
+  /** Manual sales: the admin form's request id, so a double click records one sale. */
+  requestId: { type: String, default: null, index: { unique: true, sparse: true } },
 }, { timestamps: true, versionKey: false, collection: 'subscriptions' });
 
 export const Subscription = mongoose.model('Subscription', subscriptionSchema);
@@ -91,7 +99,7 @@ export async function purchaseHistory(userId: string, limit = 100) {
     status: purchase.status === 'failed' && purchase.failureReason === 'Checkout closed' ? 'cancelled'
       : purchase.status === 'created' ? 'incomplete' : purchase.status,
     reason: purchase.status === 'failed' && purchase.failureReason !== 'Checkout closed' ? purchase.failureReason : null,
-    orderId: purchase.razorpayOrderId, paymentId: purchase.razorpayPaymentId, creditsGiven: purchase.creditsGiven,
+    orderId: purchase.razorpayOrderId, paymentId: purchase.razorpayPaymentId ?? purchase.reference ?? null, creditsGiven: purchase.creditsGiven,
   }));
 }
 

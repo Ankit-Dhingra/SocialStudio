@@ -1,21 +1,79 @@
 // /api/admin/*: owner-only (see admin-auth.ts). Plugged into the main API by src/app.ts.
-import { Router } from 'express';
+import express, { Router, type NextFunction, type Request, type Response } from 'express';
+import { ZodError } from 'zod';
 import type { StudioAuth } from '../../src/modules/accounts/auth.js';
+import { NotEnoughCredits } from '../../src/modules/accounts/credits.js';
+import { activePlans } from '../../src/modules/accounts/plans.js';
 import { adminAccess } from './admin-auth.js';
+import { logAdmin } from './audit.js';
 import { adminOverview } from './overview.js';
+import {
+  AdminInputError, changeCredits, creditInput, listQuery, listUsers, recordSale, saleInput, saleMethods, setBlocked, userDetail,
+} from './users.js';
+
+type Handler = (req: Request, res: Response) => Promise<unknown>;
+
+/** Runs a handler; bad input answers 400 with the first problem in plain words. */
+const handle = (fn: Handler) => async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const body = await fn(req, res);
+    if (!res.headersSent) res.json(body);
+  } catch (error) {
+    if (error instanceof ZodError) return void res.status(400).json({ error: error.issues[0]?.message ?? 'Check the form.' });
+    if (error instanceof AdminInputError || error instanceof NotEnoughCredits) return void res.status(400).json({ error: error.message });
+    next(error);
+  }
+};
 
 export function adminRouter(auth: StudioAuth) {
   const router = Router();
   router.use(...adminAccess(auth));
+  router.use(express.json({ limit: '20kb' }));
 
   router.get('/me', (_req, res) => {
     const { email, firstName } = res.locals.studioAccount;
     res.json({ email, firstName });
   });
 
-  router.get('/overview', async (_req, res, next) => {
-    try { res.json(await adminOverview()); } catch (error) { next(error); }
-  });
+  router.get('/overview', handle(() => adminOverview()));
+
+  // Users
+  router.get('/users', handle(req => listUsers(listQuery.parse(req.query))));
+  router.get('/users/:id', handle(async (req, res) => {
+    const detail = await userDetail(req.params.id);
+    if (!detail) return res.status(404).json({ error: 'User not found.' });
+    return detail;
+  }));
+  router.get('/sale-options', handle(async () => ({ plans: await activePlans(), methods: saleMethods })));
+
+  router.post('/users/:id/credits', handle(async (req, res) => {
+    const input = creditInput.parse(req.body);
+    const result = await changeCredits(req.params.id, input);
+    if (result.applied) {
+      await logAdmin(req, res, input.direction === 'add' ? 'credits.give' : 'credits.remove', { type: 'user', id: req.params.id },
+        { credits: input.credits, reason: input.reason, note: input.note || null });
+    }
+    return { ok: true, repeated: !result.applied };
+  }));
+
+  router.post('/users/:id/sale', handle(async (req, res) => {
+    const input = saleInput.parse(req.body);
+    const result = await recordSale(req.params.id, input);
+    if (result.applied) {
+      await logAdmin(req, res, 'sale.manual', { type: 'user', id: req.params.id }, {
+        subscriptionId: result.subscriptionId, plan: result.name, credits: input.credits, amount: input.amount,
+        method: input.method, reference: input.reference || null, note: input.note || null,
+      });
+    }
+    return { ok: true, repeated: !result.applied };
+  }));
+
+  router.post('/users/:id/block', handle(async (req, res) => {
+    const blocked = req.body?.blocked === true;
+    const result = await setBlocked(req.params.id, blocked);
+    await logAdmin(req, res, blocked ? 'user.block' : 'user.unblock', { type: 'user', id: req.params.id }, result);
+    return { ok: true };
+  }));
 
   return router;
 }

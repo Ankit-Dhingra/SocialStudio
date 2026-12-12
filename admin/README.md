@@ -32,4 +32,5 @@ server forwards `/admin` to the admin dev server, so sign-in runs on the same or
 | Section | State |
 |---|---|
 | Overview | Done: users, money, reels, credits, contact messages (your own account left out) |
-| Users, Plans, Payments, Contact us, Banner, API usage | Next |
+| Users | Done: search, filters, user page (credits, history, payments, reels, Instagram), give or remove credits, manual sale, block |
+| Plans, Payments, Contact us, Banner, API usage | Next |
