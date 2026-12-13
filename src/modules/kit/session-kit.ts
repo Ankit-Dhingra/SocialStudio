@@ -80,9 +80,29 @@ export async function saveKitAsset(session: ScriptSession, assetId: string, byte
   fs.mkdirSync(assetDir(session.id), { recursive: true });
   const file = `${assetId}-${createHash('sha256').update(bytes).digest('hex').slice(0, 12)}.${extension}`;
   fs.writeFileSync(path.join(assetDir(session.id), file), bytes);
+  // A new picture 1 makes picture 2 (drawn from it) stale: it is cleared so it is drawn again from the new one.
+  if (kit.assets[assetId]?.url) for (const dependent of dependentsOf(kit, assetId)) if (kit.assets[dependent]) delete kit.assets[dependent].url;
   kit.assets[assetId] = { ...kit.assets[assetId], url: assetUrl(session.id, file), source, updatedAt: Date.now() };
   delete kit.stills;
   kit.updatedAt = Date.now();
+}
+
+/** Story pictures drawn from this one (picture 2 is drawn from picture 1). */
+export function dependentsOf(kit: KitVisuals, assetId: string) {
+  return kit.spec.assets.filter(asset => asset.reference === assetId).map(asset => asset.id);
+}
+
+/** Draws a picture, then every picture drawn from it again, in order (they would no longer match). */
+export async function generateWithDependents(session: ScriptSession, assetId: string, draw = generateKitAsset) {
+  await draw(session, assetId);
+  for (const dependent of dependentsOf(session.kitVisuals!, assetId)) await generateWithDependents(session, dependent, draw);
+}
+
+/** Draws every story picture again: the first ones, then those drawn from them. */
+export async function redrawPictures(session: ScriptSession, draw = generateKitAsset) {
+  const kit = session.kitVisuals!;
+  const ids = new Set(kit.spec.assets.map(asset => asset.id));
+  for (const root of kit.spec.assets.filter(asset => !asset.reference || !ids.has(asset.reference))) await generateWithDependents(session, root.id, draw);
 }
 
 export async function generateKitAsset(session: ScriptSession, assetId: string) {
@@ -100,7 +120,7 @@ export async function generateKitAsset(session: ScriptSession, assetId: string) 
   // Without a named sheet, fall back to any image already made (older plans).
   const reference = sheet ?? Object.values(kit.assets).find(item => item.url && item !== kit.assets[assetId]);
   const form = new FormData();
-  form.set('prompt', storyImagePrompt(asset.prompt, session.theme, { role: asset.role, reference: Boolean(reference?.url && /klein/.test(model)), variant }));
+  form.set('prompt', storyImagePrompt(asset.prompt, session.theme, { role: asset.role, reference: Boolean(reference?.url && /klein/.test(model)), variant, newPlace: asset.place === 'new' }));
   form.set('width', '1088');
   form.set('height', '1920');
   if (reference?.url && /klein/.test(model)) {

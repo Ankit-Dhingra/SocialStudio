@@ -341,6 +341,26 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
       await loadKit();
     });
   }
+  /** Draws both story pictures again: free the first time for each reel, then a paid extra (asked first). */
+  async function redrawPictures() {
+    const cost = kit?.costs?.redraw ?? 0;
+    if (!(await confirm({
+      title: 'Draw the pictures again?',
+      message: cost > 0
+        ? `New story pictures use ${cost} credit. Your scenes, voice and text stay the same. If the pictures can't be drawn, the credit is put back.`
+        : 'You get one free redraw for this reel. Your scenes, voice and text stay the same; only the story pictures are drawn again.',
+      confirmLabel: cost > 0 ? `Draw for ${cost} credit` : 'Draw again (free)',
+    }))) return;
+    await run('images', async () => {
+      try { await api(`${kitBase}/pictures/redraw`, { method: 'POST', body: cost > 0 ? { confirm: true } : {} }); } catch (failure) {
+        const fresh = await loadKit().catch(() => null);
+        if (fresh?.kit?.imageError || failure.code === 'image') return;
+        throw failure;
+      }
+      await api(`${kitBase}/stills`, { method: 'POST' });
+      await loadKit();
+    });
+  }
   async function uploadPicture(assetId, file) {
     if (!file) return;
     const again = await finishRefunded();
@@ -618,6 +638,7 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
                 </div>
               )}
               {busy === 'look' && <Busy text="Updating the look…" />}
+              {busy === 'images' && !kit?.missingAssets?.length && <Busy text="Drawing new pictures…" />}
               {busy === 'stills' && <Busy text="Drawing the preview…" />}
               {stills.length > 0 && !autoRunning && (
                 <div className="cr-stills">
@@ -631,6 +652,11 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
               )}
               {kit?.kit && !autoRunning && (
                 <div className="cr-actions">
+                  {!kit.missingAssets?.length && (
+                    <button type="button" className="cr-btn cr-btn-quiet" onClick={redrawPictures} disabled={!!busy}>
+                      {kit.costs?.redraw ? 'Draw the pictures again' : 'Draw the pictures again · free'}
+                    </button>
+                  )}
                   <button type="button" className="cr-btn cr-btn-quiet" onClick={generateScenes} disabled={!!busy}>Plan the scenes again</button>
                   <button type="button" className="cr-btn cr-btn-primary" onClick={generateReel} disabled={!!busy || !stills.length || kit.missingAssets?.length > 0}>
                     <Sparkles size={14} /><span>Generate reel</span>

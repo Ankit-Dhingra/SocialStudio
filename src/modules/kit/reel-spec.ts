@@ -218,6 +218,7 @@ export const reelSpec = z.strictObject({
     file: z.string().optional(),
     role: z.enum(['character', 'scene']).optional().describe('character = a character sheet (never shown), used as the reference for scene images'),
     reference: z.string().optional().describe('Asset id this image is drawn from: a character sheet (new pose), or another story image (same frame, only the action changes)'),
+    place: z.literal('new').optional().describe('Drawn from the reference for the people and style only: the moment happens somewhere else (or years later)'),
   })).max(10)
     .describe('Story images. prompt = image-generation prompt (scene only; the channel style is added automatically)'),
   chapters: z.strictObject({ labels: z.array(short(14)).min(2).max(4), until: cue.optional(),

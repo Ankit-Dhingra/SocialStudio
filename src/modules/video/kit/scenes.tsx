@@ -106,8 +106,14 @@ export type StoryProps = {
 type CameraMove = 'push' | 'pull' | 'pan-left' | 'pan-right' | 'still';
 type ShotFrame = 'wide' | 'medium' | 'close';
 type Pose = { image: string; at: number; focus: { x: number; y: number }; move?: CameraMove; frame?: ShotFrame; fx?: StoryEffect[] };
-/** A medium or close shot is the same drawing with the camera moved in on the focus point. */
-const frameScale: Record<ShotFrame, number> = { wide: 1, medium: 1.45, close: 1.9 };
+/**
+ * A medium or close shot is the same drawing with the camera moved in on the focus point. Kept gentle (1.6× at most) so
+ * the drawing stays sharp, and the camera aims between the focus point and the centre: the focus point is the director's
+ * guess, made without seeing the picture, and the subject of a drawing is usually near its middle.
+ */
+const frameScale: Record<ShotFrame, number> = { wide: 1, medium: 1.3, close: 1.6 };
+const aimFor = (focus: { x: number; y: number }, frame: ShotFrame = 'wide') => frame === 'wide' ? focus
+  : { x: 0.5 + (focus.x - 0.5) * 0.5, y: 0.5 + (focus.y - 0.5) * 0.5 };
 
 /** Camera transform for one pose: scale and horizontal shift over the time it is on screen. */
 function camera(move: CameraMove, p: number) {
@@ -133,7 +139,7 @@ function PoseLayer({ pose, src, end, f, zoom, filter, opacity }: { pose: Pose; s
   const driftY = Math.cos(f / 61) * 4;
   return <Img src={staticFile(src)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity,
     transform: `translate(${cam.x}%, 0) translate(${driftX}px, ${driftY}px) scale(${(cam.scale + punch) * breathe + zoom * 0.55})`,
-    transformOrigin: `${pose.focus.x * 100}% ${pose.focus.y * 100}%`, filter }} />;
+    transformOrigin: `${aimFor(pose.focus, pose.frame).x * 100}% ${aimFor(pose.focus, pose.frame).y * 100}%`, filter }} />;
 }
 
 // Text on a story image must read against the photo, so its fade follows the theme's story text, not the page colour.

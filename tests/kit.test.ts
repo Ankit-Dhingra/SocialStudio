@@ -4,6 +4,7 @@ import test from 'node:test';
 import { cleanPastedText } from '../dashboard/src/lib/paste-clean.js';
 import { KitCueError, cueFrame, normalizeSpec, resolveReel, addCameraCuts, longestFraming, type NarrationSegment, type ResolvedShot } from '../src/modules/kit/resolve.js';
 import { storyImagePrompt } from '../src/modules/kit/style.js';
+import { generateWithDependents, redrawPictures } from '../src/modules/kit/session-kit.js';
 import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
 import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';
 import { autoFit, repairOutlineBeats, devanagariHeadingIssues, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses, storyShots } from '../src/modules/kit/director.js';
@@ -204,6 +205,19 @@ test('story pictures: 2 pictures make a 4-shot hook with the camera', () => {
   assert.doesNotThrow(() => resolveReel(spec, hookSegments));
   // The second picture is drawn from the first: same people and place, only the framing and action change.
   assert.match(storyImagePrompt('He scans the QR.', 'dark', { reference: true, variant: true }), /same people .* same place/);
+});
+
+test('story pictures: a redraw draws picture 1, then picture 2 from it; a new place keeps only the people', async () => {
+  const kit = { spec: { assets: [{ id: 'story-2', reference: 'story' }, { id: 'story' }] }, assets: {} } as any;
+  const drawn: string[] = [];
+  await redrawPictures({ kitVisuals: kit } as any, async (_session, id) => { drawn.push(id); });
+  assert.deepEqual(drawn, ['story', 'story-2']);
+  drawn.length = 0;
+  await generateWithDependents({ kitVisuals: kit } as any, 'story', async (_session, id) => { drawn.push(id); });
+  assert.deepEqual(drawn, ['story', 'story-2'], 'redrawing picture 1 also redraws picture 2');
+  const moved = storyImagePrompt('Rahul at 46 in a Mumbai office.', 'dark', { reference: true, variant: true, newPlace: true });
+  assert.match(moved, /same people/);
+  assert.match(moved, /do not copy the reference background/);
 });
 
 test('story pictures: no framing stays longer than 4 s; the payoff stays calm', () => {

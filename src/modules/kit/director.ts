@@ -363,7 +363,7 @@ function fitLimits(raw: any, issues: any[]) {
 }
 
 export type DirectorProgress = { message: string; completed: number; total: number };
-type Outline = { header: ReelSpec['header']; assets: Array<{ id: string; prompt: string; role?: 'character' | 'scene'; reference?: string }>; chapters?: { labels: string[] };
+type Outline = { header: ReelSpec['header']; assets: Array<{ id: string; prompt: string; role?: 'character' | 'scene'; reference?: string; place?: 'new' }>; chapters?: { labels: string[] };
   beats: Array<{ scenes: [number, number]; kind: string; intent: string }> };
 
 const outlineSystem = (genre?: string) => [guideIntroFor(genre), guideStructure, '## Scene kinds (summary)',
@@ -474,7 +474,11 @@ async function planOutline(ai: Provider, session: ScriptSession, segments: Narra
     ids.add(id);
     return { id, prompt: cut(asset.prompt, 1200, `A real-life Indian scene that shows: ${session.storyboard.title}`).padEnd(20, '.') };
   });
-  if (outline.assets[1]) outline.assets[1].reference = outline.assets[0].id;
+  if (outline.assets[1]) {
+    outline.assets[1].reference = outline.assets[0].id;
+    // The key moment may happen somewhere else (or years later): picture 1 then only gives the people and the style.
+    if ((pictures[1] as any).place === 'new') outline.assets[1].place = 'new';
+  }
   return outline;
 }
 

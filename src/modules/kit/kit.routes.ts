@@ -8,7 +8,7 @@ import { activePlanJob, enqueuePlan, planJobView } from './plan-queue.js';
 import { notePictureFailure, picturesBusy, reactivated, reactivationKey, settlePictures } from './picture-retry.js';
 import { KitCueError, normalizeSpec } from './resolve.js';
 import {
-  generateKitAsset, kitRevision, missingAssets, renderKitStills, renderRevision, resolveForSession, saveKitAsset, strippedJson, type KitVisuals,
+  generateWithDependents, redrawPictures, kitRevision, missingAssets, renderKitStills, renderRevision, resolveForSession, saveKitAsset, strippedJson, type KitVisuals,
 } from './session-kit.js';
 import type { ReelSpec } from './reel-spec.js';
 import { logoNames, resolveLogo, saveCustomLogo, saveLogoAlias } from './logos.js';
@@ -48,7 +48,8 @@ async function kitState(session: ScriptSession) {
     draft: draftState(session),
     busy: busy.has(session.id) || picturesBusy.has(session.id),
     // What the paid extras cost now, so the page can ask first (the first plan is part of the reel's credit).
-    costs: { plan: (session.usage?.plans ?? 0) >= 1 ? creditCost.plan : 0 },
+    // Drawing the story pictures again is free the first time for each reel (2 pictures cost us little; a bad one costs the creator a reel).
+    costs: { plan: (session.usage?.plans ?? 0) >= 1 ? creditCost.plan : 0, redraw: redrawCost(session) },
     // What each missing picture should show, so the creator can upload their own.
     missingPictures: kit ? missingAssets(kit).map(id => ({ id, about: shortAbout(kit.spec.assets.find(asset => asset.id === id)?.prompt) })) : [],
     pictures: session.pictureWait
@@ -56,6 +57,8 @@ async function kitState(session: ScriptSession) {
       : null,
   };
 }
+
+const redrawCost = (session: ScriptSession) => (session.usage?.redraws ?? 0) >= 1 ? creditCost.image : 0;
 
 function shortAbout(prompt = '') {
   const first = prompt.split(/(?<=[.!?])\s/)[0] ?? '';
@@ -225,16 +228,52 @@ export function kitRouter({ persist, work }: Deps) {
       }
     }
     busy.add(id);
-    try { await generateKitAsset(current, req.params.assetId); } catch (error) {
+    // A picture drawn from this one (picture 2 from picture 1) is drawn again too, at no extra cost.
+    try { await generateWithDependents(current, req.params.assetId); } catch (error) {
       await refundAccount(res, charge, 'Image could not be generated');
       current.kitVisuals.imageError = (error as Error).message;
       // A missing picture keeps the reel's credit; the background tries again (a refunded reel stays refunded).
-      if (!replacing) notePictureFailure(current);
+      if (!replacing || missingAssets(current.kitVisuals).length) notePictureFailure(current);
       await persist(current);
       return res.status(502).json({ error: (error as Error).message, code: 'image' });
     }
     finally { busy.delete(id); }
     if (again !== undefined) reactivated(current, again);
+    settlePictures(current);
+    await persist(current);
+    res.json({ ok: true, ...(await kitState(current)) });
+  }));
+
+  // Draw all story pictures again (picture 1, then picture 2 from it). The first time per reel is free; then it costs an image.
+  router.post('/:sessionId/pictures/redraw', json, work(async (req, res) => {
+    const id = req.params.sessionId;
+    const current = session(id);
+    const blocked = await guard(id);
+    if (!current?.kitVisuals) return res.status(409).json({ error: 'Create the visual plan first.' });
+    if (blocked) return res.status(409).json({ error: blocked });
+    if (missingAssets(current.kitVisuals).length) return res.status(409).json({ error: 'Draw the missing pictures first (that is free).' });
+    const cost = redrawCost(current);
+    if (cost > 0 && req.body?.confirm !== true) return res.status(409).json({ error: `Drawing the pictures again costs ${cost} credit.`, code: 'confirm', cost });
+    let charge: string | null;
+    try {
+      charge = await chargeAccount(res, cost, 'image', `image:${id}:${randomUUID()}`, id);
+    } catch (error) {
+      if (error instanceof NotEnoughCredits) return res.status(402).json({ error: error.message, code: 'credits' });
+      throw error;
+    }
+    const before = JSON.stringify(current.kitVisuals.assets);
+    busy.add(id);
+    try { await redrawPictures(current); } catch (error) {
+      current.kitVisuals.imageError = (error as Error).message;
+      // Nothing new was drawn: the credit goes back. A picture left missing is drawn again in the background (free).
+      if (JSON.stringify(current.kitVisuals.assets) === before) await refundAccount(res, charge, 'Pictures could not be drawn again');
+      else current.usage = { ...current.usage, redraws: (current.usage?.redraws ?? 0) + 1 };
+      if (missingAssets(current.kitVisuals).length) notePictureFailure(current);
+      await persist(current);
+      return res.status(502).json({ error: (error as Error).message, code: 'image' });
+    }
+    finally { busy.delete(id); }
+    current.usage = { ...current.usage, redraws: (current.usage?.redraws ?? 0) + 1 };
     settlePictures(current);
     await persist(current);
     res.json({ ok: true, ...(await kitState(current)) });

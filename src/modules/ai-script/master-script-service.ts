@@ -80,7 +80,7 @@ export interface ScriptSession {
   /** Channel name spoken in the CTA and shown in the reel header; default Behind The Tech. */
   brand?: string;
   /** Finished automatic plans and renders: the first of each is included in the reel's credit, later ones cost extra. */
-  usage?: { plans?: number; renders?: number };
+  usage?: { plans?: number; renders?: number; redraws?: number };
   versions?: ReelVersion[];
   /** The Instagram caption (English): written with the script, editable after the render. */
   postCaption?: string;
