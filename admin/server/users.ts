@@ -26,7 +26,7 @@ const sortKeyStages = (sort: 'reels' | 'spent') => sort === 'reels'
   ? [{ $lookup: { from: 'videos', let: { uid: '$_id' }, as: '_sortRows', pipeline: [
       { $match: { $expr: { $eq: ['$userId', '$$uid'] }, deletedAt: { $exists: false } } }, { $count: 'value' }] } }]
   : [{ $lookup: { from: Subscription.collection.name, let: { uid: { $toString: '$_id' } }, as: '_sortRows', pipeline: [
-      { $match: { $expr: { $eq: ['$userId', '$$uid'] }, status: 'paid' } }, { $group: { _id: null, value: { $sum: '$plan.price' } } }] } }];
+      { $match: { $expr: { $eq: ['$userId', '$$uid'] }, status: 'paid', mode: { $ne: 'test' } } }, { $group: { _id: null, value: { $sum: '$plan.price' } } }] } }];
 
 export async function listUsers(input: z.infer<typeof listQuery>, pageSize = 25) {
   const match: Record<string, unknown> = {};
@@ -37,7 +37,7 @@ export async function listUsers(input: z.infer<typeof listQuery>, pageSize = 25)
   }
   if (input.filter === 'blocked') match.isActive = false;
   if (input.filter === 'paying') {
-    const paying = await Subscription.distinct('userId', { status: 'paid' as const });
+    const paying = await Subscription.distinct('userId', { status: 'paid' as const, mode: { $ne: 'test' as const } });
     match._id = { $in: paying.filter(id => Types.ObjectId.isValid(id)).map(id => new Types.ObjectId(id)) };
   }
   const [total, users] = await Promise.all([
@@ -55,7 +55,7 @@ export async function listUsers(input: z.infer<typeof listQuery>, pageSize = 25)
   const textIds = ids.map(String);
   const [reelCounts, spent, instagram] = await Promise.all([
     reels().aggregate([{ $match: { userId: { $in: ids }, deletedAt: { $exists: false } } }, { $group: { _id: '$userId', count: { $sum: 1 } } }]).toArray(),
-    Subscription.aggregate([{ $match: { userId: { $in: textIds }, status: 'paid' } }, { $group: { _id: '$userId', total: { $sum: '$plan.price' } } }]),
+    Subscription.aggregate([{ $match: { userId: { $in: textIds }, status: 'paid', mode: { $ne: 'test' } } }, { $group: { _id: '$userId', total: { $sum: '$plan.price' } } }]),
     InstagramAccount.find({ userId: { $in: textIds } }, { userId: 1, username: 1 }).lean(),
   ]);
   const reelsBy = new Map(reelCounts.map(row => [String(row._id), row.count as number]));
@@ -95,16 +95,17 @@ export async function userDetail(id: string) {
       id, name: fullName(user), email: user.email, mobile: user.mobile ?? null, credits: user.credits ?? 0,
       blocked: user.isActive === false, owner: user.role === 'admin', joinedAt: user.createdAt,
     },
-    spent: purchases.filter(p => p.status === 'paid').reduce((sum, p) => sum + (p.plan?.price ?? 0), 0),
+    spent: purchases.filter(p => p.status === 'paid' && p.mode !== 'test').reduce((sum, p) => sum + (p.plan?.price ?? 0), 0),
     reels: { total: reelCount, latest: reelRows.map(row => ({
       id: String(row._id), title: row.summary?.title ?? 'Untitled reel', stage: row.summary?.stage ?? null,
       hasVideo: Boolean(row.summary?.hasVideo), createdAt: row.session?.createdAt ?? row.updatedAt,
     })) },
     history: history.lines,
     payments: purchases.map(p => ({
-      id: String(p._id), source: p.source ?? 'razorpay', status: p.status, plan: p.plan?.name ?? 'Credit pack',
-      credits: p.plan?.credits ?? 0, amount: p.plan?.price ?? 0, method: p.method ?? null,
-      reference: p.razorpayPaymentId ?? p.reference ?? null, orderId: p.razorpayOrderId ?? null, note: p.note ?? null,
+      id: String(p._id), source: p.source === 'manual' ? 'manual' : 'online', test: p.mode === 'test', status: p.status, plan: p.plan?.name ?? 'Credit pack',
+      credits: p.plan?.credits ?? 0, amount: p.plan?.price ?? 0,
+      method: p.source === 'manual' ? p.method ?? 'Other' : p.source === 'razorpay' ? 'Razorpay' : 'Cashfree',
+      reference: p.gatewayPaymentId ?? p.razorpayPaymentId ?? p.reference ?? null, orderId: p.gatewayOrderId ?? p.razorpayOrderId ?? null, note: p.note ?? null,
       failureReason: p.failureReason ?? null, createdAt: p.createdAt, paidAt: p.paidAt,
     })),
     instagram: account ? { username: account.username, status: account.status, connectedAt: account.connectedAt,
@@ -157,7 +158,7 @@ export const saleInput = z.object({
   requestId,
 });
 
-/** Records a sale paid outside Razorpay: a paid purchase (counts in revenue) and its credits, in one transaction. */
+/** Records a sale paid outside the payment gateway: a paid purchase (counts in revenue) and its credits, in one transaction. */
 export async function recordSale(userId: string, input: z.infer<typeof saleInput>) {
   const user = await StudioUser.findById(userId, { isActive: 1 }).lean();
   if (!user) throw new AdminInputError('User not found.');

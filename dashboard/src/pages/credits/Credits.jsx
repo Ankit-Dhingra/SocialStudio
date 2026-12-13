@@ -13,7 +13,7 @@ const TABS = [
 ];
 
 // Studio / Credits: the balance on top of every tab; buy packs, see every credit change, see every payment.
-export function Credits({ credits, tab, onTabChange, selectedPlanId, onPurchased, onOpenReel }) {
+export function Credits({ credits, tab, onTabChange, selectedPlanId, onPurchased, onOpenReel, returnedOrder }) {
   return (
     <div className="cr bc">
       <header className="cr-header">
@@ -40,7 +40,7 @@ export function Credits({ credits, tab, onTabChange, selectedPlanId, onPurchased
         ))}
       </div>
 
-      {tab === 'buy' && <BuyTab key={selectedPlanId || 'all'} selectedPlanId={selectedPlanId} onPurchased={onPurchased} />}
+      {tab === 'buy' && <BuyTab key={selectedPlanId || 'all'} selectedPlanId={selectedPlanId} onPurchased={onPurchased} returnedOrder={returnedOrder} />}
       {tab === 'history' && <HistoryTab credits={credits} onOpenReel={onOpenReel} />}
       {tab === 'payments' && <PaymentsTab credits={credits} onBuy={() => onTabChange('buy')} />}
     </div>

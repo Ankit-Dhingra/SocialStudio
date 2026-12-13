@@ -21,7 +21,7 @@ src/                      API and render worker (Node, TypeScript, Express)
     tts/                  Voice providers (Sarvam, Edge, ElevenLabs), pronunciations
     video/                Remotion compositions and scenes
     storage/              Reel storage (local disk or private Cloudinary)
-    payments/             Razorpay: orders, payment check, webhook
+    payments/             Cashfree: orders, payment check, webhook, test/live mode
     contracts/ qa/        Storyboard schema, media checks
 remotion/                 Remotion entry for the scene kit
 dashboard/                React + Vite web app

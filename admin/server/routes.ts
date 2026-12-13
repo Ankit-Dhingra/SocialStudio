@@ -4,6 +4,7 @@ import { ZodError } from 'zod';
 import type { StudioAuth } from '../../src/modules/accounts/auth.js';
 import { NotEnoughCredits } from '../../src/modules/accounts/credits.js';
 import { activePlans } from '../../src/modules/accounts/plans.js';
+import { paymentStatus, setMode } from '../../src/modules/payments/cashfree.js';
 import { adminAccess } from './admin-auth.js';
 import { logAdmin } from './audit.js';
 import { callsQuery, getPrices, listCalls, priceInput, savePrices, usageQuery, usageReport } from './usage.js';
@@ -100,6 +101,19 @@ export function adminRouter(auth: StudioAuth) {
     const day = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
     res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="socialstudio-payments-${day}.csv"` });
     res.send(csv);
+  }));
+
+  // Payment gateway mode: test (Cashfree sandbox) or live. "env" goes back to CASHFREE_MODE in .env.
+  router.get('/payments/settings', handle(() => paymentStatus()));
+  router.put('/payments/settings', handle(async (req, res) => {
+    const wanted = req.body?.mode;
+    if (!['test', 'live', 'env'].includes(wanted)) throw new AdminInputError('Choose test, live or env.');
+    const before = await paymentStatus();
+    try { await setMode(wanted === 'env' ? null : wanted, res.locals.studioAccount?.email ?? null); }
+    catch (error) { throw new AdminInputError(error instanceof Error ? error.message : 'Could not switch.'); }
+    const after = await paymentStatus();
+    await logAdmin(req, res, 'payments.mode', { type: 'payments', id: 'payments' }, { before: before.mode, after: after.mode, source: after.source });
+    return after;
   }));
 
   // Contact us

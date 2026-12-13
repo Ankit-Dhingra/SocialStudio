@@ -4,7 +4,7 @@ import { CreditLedger, Subscription } from '../../src/modules/accounts/credits.j
 import { StudioUser } from '../../src/modules/accounts/users.js';
 import { ContactMessage } from '../../src/modules/contact/contact.routes.js';
 import { PlanJob } from '../../src/modules/kit/plan-queue.js';
-import { razorpayKeyId } from '../../src/modules/payments/razorpay.js';
+import { paymentStatus } from '../../src/modules/payments/cashfree.js';
 import { RenderJob } from '../../src/modules/render/render-queue.js';
 
 const IST = 330 * 60_000;
@@ -17,10 +17,8 @@ export function istBoundaries(now: Date) {
   return { day, week: new Date(day.getTime() - 6 * 86_400_000), month };
 }
 
-export function paymentsMode(keyId = razorpayKeyId()) {
-  if (!keyId) return 'off';
-  return keyId.startsWith('rzp_live_') ? 'live' : 'test';
-}
+/** 'off' when the current mode has no keys, otherwise 'test' or 'live'. */
+export const paymentsMode = (status: { mode: 'test' | 'live'; enabled: boolean }) => (status.enabled ? status.mode : 'off');
 
 const sumBy = (rows: { _id: string; total: number }[]) => Object.fromEntries(rows.map(row => [row._id, row.total]));
 
@@ -29,7 +27,8 @@ export async function adminOverview(now = new Date()) {
   const owners = await StudioUser.find({ role: 'admin' }, { _id: 1 }).lean();
   const ownerIds = owners.map(user => String(user._id));
   const customer = { role: { $ne: 'admin' as const } };
-  const paid = { status: 'paid' as const, userId: { $nin: ownerIds } };
+  // Test-mode (sandbox) payments are not real money, so they stay out of revenue.
+  const paid = { status: 'paid' as const, userId: { $nin: ownerIds }, mode: { $ne: 'test' as const } };
   const reels = mongoose.connection.db!.collection('videos');
   const reelFilter = { deletedAt: { $exists: false }, userId: { $nin: owners.map(user => user._id as Types.ObjectId) } };
 
@@ -70,7 +69,7 @@ export async function adminOverview(now = new Date()) {
     .map(user => [String(user._id), user.email]));
 
   return {
-    paymentsMode: paymentsMode(),
+    paymentsMode: paymentsMode(await paymentStatus()),
     users: { total: users, newToday, newWeek, paying: payingIds.length, blocked },
     revenue: { today: money.today, month: money.month, monthPayments: money.monthCount, all: money.all, payments: money.count },
     reels: { created: reel.created, finished: reel.finished, today: reel.today, failed: reel.failed, refunded: reel.refunded, planning, rendering },

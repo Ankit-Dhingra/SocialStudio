@@ -34,7 +34,7 @@ server forwards `/admin` to the admin dev server, so sign-in runs on the same or
 | Overview | Done: users, money, reels, credits, contact messages (your own account left out) |
 | Users | Done: search, filters, user page (credits, history, payments, reels, Instagram), give or remove credits, manual sale, block |
 | Plans | Done: edit packs (name, credits, price, lines, order, show/hide, most popular), add packs, offer price with label, on/off switch and end date |
-| Payments | Done: Razorpay + manual payments, date / status / source filters, search, totals, CSV export (India time) |
+| Payments | Done: Cashfree test/live switch, Cashfree + manual payments (test payments left out of totals), date / status / source filters, search, totals, CSV export (India time) |
 | Contact us | Done: inbox with New / Answered / All, topic filter, search, reply by email, mark answered or new, open the sender's account |
 | Banner | Done: one announcement (offer or notice) on landing, studio or both, optional button, end date, show-again timing (1/4/12/24 h or can't be closed); any save shows it again |
 | API usage | Done: every paid AI call recorded (src/modules/usage/api-meter.ts) with its reel and user; cost from prices entered in admin; per day, service, reel and user; average cost per reel vs each pack's price per reel; calls list. Not counted: server, rendering, Cloudinary |

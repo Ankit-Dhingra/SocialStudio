@@ -1,17 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Loader2, ShieldCheck, X } from 'lucide-react';
-import { buyPlan } from '../../lib/checkout.js';
+import { buyPlan, finishPayment } from '../../lib/checkout.js';
 import { OfferTag } from '../../components/OfferTag.jsx';
 import { rupees } from './format.js';
 
 
-// Credits → Buy credits: the plan master's packs, Razorpay checkout on Pay.
-export function BuyTab({ selectedPlanId, onPurchased }) {
+// Orders already finished after a return from Cashfree's page, so a remount doesn't ask again.
+const finishedReturns = new Set();
+
+// Credits → Buy credits: the plan master's packs, Cashfree checkout (a pop-up) on Pay.
+export function BuyTab({ selectedPlanId, onPurchased, returnedOrder }) {
   const [plans, setPlans] = useState(null);
   const [paymentsOn, setPaymentsOn] = useState(true);
   const [selected, setSelected] = useState(selectedPlanId || null);
   const [busyPlan, setBusyPlan] = useState(null);
   const [notice, setNotice] = useState(null);
+  // Cashfree needs a mobile number; accounts without one are asked once, before the pop-up.
+  const [phonePlan, setPhonePlan] = useState(null);
+  const [phone, setPhone] = useState('');
+  const [phoneError, setPhoneError] = useState('');
+
+  useEffect(() => {
+    if (!returnedOrder || finishedReturns.has(returnedOrder)) return;
+    finishedReturns.add(returnedOrder);
+    setNotice({ tone: 'info', text: 'Checking your payment…' });
+    finishPayment(returnedOrder)
+      .then(receipt => { if (receipt) onPurchased(receipt); else setNotice({ tone: 'info', text: 'Payment cancelled. No money was taken.' }); })
+      .catch(failure => setNotice({ tone: 'error', text: failure.message }));
+  }, [returnedOrder, onPurchased]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -22,16 +38,22 @@ export function BuyTab({ selectedPlanId, onPurchased }) {
     return () => controller.abort();
   }, []);
 
-  async function buy(plan) {
+  async function buy(plan, mobile) {
     setSelected(plan.id);
     setNotice(null);
     setBusyPlan(plan.id);
     try {
-      const receipt = await buyPlan(plan.id);
+      const receipt = await buyPlan(plan.id, mobile);
+      setPhonePlan(null);
       if (receipt) onPurchased(receipt);
       else setNotice({ tone: 'info', text: 'Payment cancelled. No money was taken.' });
     } catch (failure) {
-      setNotice({ tone: 'error', text: failure.message });
+      if (failure.code === 'phone') {
+        setPhonePlan(plan);
+        setPhoneError(mobile ? failure.message : '');
+      } else {
+        setNotice({ tone: 'error', text: failure.message });
+      }
     } finally {
       setBusyPlan(null);
     }
@@ -46,6 +68,23 @@ export function BuyTab({ selectedPlanId, onPurchased }) {
         </div>
       )}
       {!paymentsOn && <div className="cr-alert" role="alert"><span>Payments are not available right now. Please try again later.</span></div>}
+
+      {phonePlan && (
+        <form className="bc-phone" onSubmit={event => { event.preventDefault(); void buy(phonePlan, phone); }}>
+          <label htmlFor="bc-phone-input">Mobile number for the payment</label>
+          <p className="cr-muted">Cashfree needs a mobile number to process your payment for {phonePlan.name}. We use it only for this payment.</p>
+          <div className="bc-phone-row">
+            <span className="bc-phone-prefix">+91</span>
+            <input id="bc-phone-input" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={14} placeholder="98765 43210"
+              value={phone} onChange={event => { setPhone(event.target.value); setPhoneError(''); }} autoFocus />
+            <button type="submit" className="cr-btn cr-btn-primary" disabled={!!busyPlan || phone.replace(/\D/g, '').length < 10}>
+              {busyPlan ? <><Loader2 size={15} className="cr-spin" /> Opening payment…</> : `Continue to pay ${rupees(phonePlan.price)}`}
+            </button>
+            <button type="button" className="cr-btn cr-btn-secondary" onClick={() => { setPhonePlan(null); setPhoneError(''); }} disabled={!!busyPlan}>Cancel</button>
+          </div>
+          {phoneError && <p className="bc-phone-error" role="alert">{phoneError}</p>}
+        </form>
+      )}
 
       {plans === null && <p className="cr-muted">Loading plans…</p>}
       {plans?.length === 0 && <p className="cr-muted">No credit packs are on sale right now.</p>}
@@ -75,8 +114,8 @@ export function BuyTab({ selectedPlanId, onPurchased }) {
       </div>
 
       <footer className="bc-footer">
-        <p><ShieldCheck size={14} /> Secure payment by Razorpay: UPI, cards, netbanking and wallets. Prices include GST.</p>
-        <p>Credits are added as soon as the payment goes through. Purchased credits are not refundable once used; if a payment fails, no money is taken, and anything debited by mistake is returned by Razorpay automatically.</p>
+        <p><ShieldCheck size={14} /> Secure payment by Cashfree Payments: UPI, cards, netbanking and wallets. Prices include GST.</p>
+        <p>Credits are added as soon as the payment goes through. Purchased credits are not refundable once used; if a payment fails, no money is taken, and anything debited by mistake is returned automatically by Cashfree or your bank.</p>
       </footer>
     </>
   );

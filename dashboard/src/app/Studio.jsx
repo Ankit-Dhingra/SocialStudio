@@ -16,6 +16,7 @@ import { LibraryPage } from '../pages/Library.jsx';
 import { Credits } from '../pages/credits/Credits.jsx';
 import { PaymentSuccess } from '../pages/PaymentSuccess.jsx';
 import { takePendingPlan } from '../lib/pending-plan.js';
+import { takeReturnedOrder } from '../lib/checkout.js';
 import { creditLevel } from '../lib/credit-level.js';
 import {
   Coins,
@@ -281,7 +282,9 @@ export function Studio({ userId, account, accountControls }) {
   const setupBody = () => ({ genre: preferences.genre, theme: preferences.theme, brand: preferences.channelName || undefined });
   // Sidebar navigation. A plan picked on the landing page before sign-in opens Buy credits with it selected.
   const [pendingPlan] = useState(takePendingPlan);
-  const [activeNav, setActiveNav] = useState(instagramLoginWaiting() ? 'instagram' : pendingPlan ? 'credits' : 'overview');
+  // Back from Cashfree's payment page (in-app browsers can't show the pop-up): Buy credits finishes that order.
+  const [returnedOrder] = useState(takeReturnedOrder);
+  const [activeNav, setActiveNav] = useState(instagramLoginWaiting() ? 'instagram' : pendingPlan || returnedOrder ? 'credits' : 'overview');
   // The tab title follows the page (it said "Sign in" after signing in until a reload).
   useEffect(() => {
     const names = { overview: 'Home', create: 'Create reel', drafts: 'Drafts', library: 'Library', preferences: 'Preferences', instagram: 'Instagram', credits: 'Credits', 'payment-success': 'Payment received', advanced: 'Advanced studio' };
@@ -919,7 +922,7 @@ export function Studio({ userId, account, accountControls }) {
 
         {activeNav === 'credits' && (
           <Credits credits={credits} tab={creditsTab} onTabChange={setCreditsTab} selectedPlanId={buyPlanId}
-            onPurchased={handlePurchased} onOpenReel={openSimpleReel} />
+            onPurchased={handlePurchased} onOpenReel={openSimpleReel} returnedOrder={returnedOrder} />
         )}
         {activeNav === 'payment-success' && purchase && (
           <PaymentSuccess receipt={purchase} onCreateReel={() => openSimpleReel(null)} onDashboard={() => setActiveNav('overview')}

@@ -86,7 +86,7 @@ function TermsPage({ signedIn }) {
       <h2>3. Credits and payments</h2>
       <ul>
         <li>Reels are made with credits. One credit makes one finished reel. New accounts get 2 free credits, which have no cash value.</li>
-        <li>Credit packs are one-time purchases at the price shown at checkout, including GST. Payments are processed by Razorpay; we never see or store your card or bank details.</li>
+        <li>Credit packs are one-time purchases at the price shown at checkout, including GST. Payments are processed by Cashfree Payments; we never see or store your card or bank details.</li>
         <li>Credits never expire and can’t be exchanged for cash or transferred to another account.</li>
         <li>A credit is used when the script for a reel is created. Deleting a reel doesn’t return its credit. Refunds are covered by our <a href="/refund-policy">refund policy</a>.</li>
         <li>We may change prices for future purchases. Credits you already bought keep working.</li>
@@ -131,7 +131,7 @@ function PrivacyPage({ signedIn }) {
       <ul>
         <li><b>Account details</b> — your name, email address and profile picture, through our sign-in provider (Clerk).</li>
         <li><b>Your content</b> — topics, scripts, captions, pictures and logos you add, and the voices, pictures and videos made for you.</li>
-        <li><b>Payments</b> — what you bought, the amount and Razorpay’s payment and order IDs. Card, UPI and bank details are handled by Razorpay and never reach us.</li>
+        <li><b>Payments</b> — what you bought, the amount, Cashfree’s payment and order IDs and the mobile number used for the payment. Card, UPI and bank details are handled by Cashfree and never reach us.</li>
         <li><b>Instagram</b> — only if you connect it (see section 3).</li>
         <li><b>Messages</b> — what you send through the contact form: your name, email and message.</li>
         <li><b>Technical data</b> — basic logs such as the time of a request and errors, to keep the service secure and working. We don’t use advertising trackers.</li>
@@ -157,7 +157,7 @@ function PrivacyPage({ signedIn }) {
       <p>We share data only with service providers who help us run SocialStudio, and only what each needs:</p>
       <ul>
         <li><b>Clerk</b> — sign-in and account security.</li>
-        <li><b>Razorpay</b> — payments.</li>
+        <li><b>Cashfree Payments</b> — payments.</li>
         <li><b>Cloudinary</b> — storing your videos and pictures.</li>
         <li><b>AI providers</b> (for example Groq, Google Gemini, OpenAI, Sarvam AI, ElevenLabs, Cloudflare) — your script text or picture descriptions are sent to them to write scripts, create voices and draw pictures.</li>
         <li><b>Meta (Instagram)</b> — the reel and caption you choose to publish.</li>
@@ -195,8 +195,8 @@ function RefundPage({ signedIn }) {
       <p>If SocialStudio can’t finish a reel because its pictures keep failing for about 24 hours, the credit for that reel is returned to your account automatically. Credits used for reels you delete, edit, or aren’t happy with are not returned.</p>
       <h2>3. Failed or double payments</h2>
       <ul>
-        <li>If your payment fails, no money is taken. If money is debited but the payment fails, Razorpay or your bank returns it automatically, usually within 5–7 working days.</li>
-        <li>If you were charged but didn’t receive credits, or were charged twice for one purchase, write to us within 30 days with the Razorpay payment ID (shown in <i>Credits → Payments</i> and in your receipt). We’ll add the credits or refund the extra charge to the original payment method within 5–7 working days after we confirm it.</li>
+        <li>If your payment fails, no money is taken. If money is debited but the payment fails, Cashfree or your bank returns it automatically, usually within 5–7 working days.</li>
+        <li>If you were charged but didn’t receive credits, or were charged twice for one purchase, write to us within 30 days with the payment ID (shown in <i>Credits → Payments</i> and in your receipt). We’ll add the credits or refund the extra charge to the original payment method within 5–7 working days after we confirm it.</li>
       </ul>
       <h2>4. Cancellation</h2>
       <p>There are no subscriptions and nothing renews automatically, so there is nothing to cancel. You can stop using SocialStudio at any time. Scheduled Instagram posts can be cancelled from the Instagram page before they go out.</p>

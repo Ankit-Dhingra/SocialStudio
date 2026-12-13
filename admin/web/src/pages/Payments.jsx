@@ -1,11 +1,12 @@
-// Payments: Razorpay and manual payments with date, status and source filters, totals for the filter, and a CSV export.
+// Payments: Cashfree and manual payments with date, status and source filters, totals for the filter, and a CSV export.
+// On top, the Cashfree mode switch (test = sandbox, live = real money).
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Search } from 'lucide-react';
+import { CreditCard, Download, Search } from 'lucide-react';
 import { adminDownload, adminFetch, count, rupees, shortDate } from '../admin-api.js';
 
 const RANGES = [['today', 'Today'], ['7d', '7 days'], ['month', 'This month'], ['lastmonth', 'Last month'], ['all', 'All time'], ['custom', 'Custom']];
 const STATUSES = [['all', 'All'], ['paid', 'Paid'], ['failed', 'Failed'], ['incomplete', 'Incomplete']];
-const SOURCES = [['all', 'All'], ['razorpay', 'Razorpay'], ['manual', 'Manual']];
+const SOURCES = [['all', 'All'], ['online', 'Online'], ['manual', 'Manual'], ['test', 'Test']];
 const TONE = { paid: 'is-good', failed: 'is-bad', cancelled: '', incomplete: '' };
 const day = value => value ? new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : null;
 
@@ -13,6 +14,51 @@ function Tabs({ options, value, onChange }) {
   return <div className="ad-tabs">{options.map(([id, label]) => (
     <button key={id} className={value === id ? 'is-active' : ''} onClick={() => onChange(id)}>{label}</button>
   ))}</div>;
+}
+
+const MODE_TEXT = {
+  test: 'Test mode (Cashfree sandbox): payments are not real money and stay out of revenue.',
+  live: 'Live mode: customers pay real money.',
+};
+
+/** Cashfree test / live switch. "Follow .env" goes back to CASHFREE_MODE. */
+function GatewayMode() {
+  const [state, setState] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { adminFetch('/payments/settings').then(setState).catch(err => setError(err.message)); }, []);
+
+  const choose = async mode => {
+    if (mode === 'live' && !window.confirm('Switch payments to LIVE? Customers will be charged real money from now on.')) return;
+    setBusy(true); setError('');
+    try { setState(await adminFetch('/payments/settings', { method: 'PUT', body: JSON.stringify({ mode }) })); }
+    catch (err) { setError(err.message); } finally { setBusy(false); }
+  };
+
+  if (!state) return error ? <div className="ad-alert">{error}</div> : null;
+  return (
+    <section className={`ad-panel ad-gateway is-${state.enabled ? state.mode : 'off'}`}>
+      <div className="ad-gateway-text">
+        <CreditCard size={18} />
+        <div>
+          <b>Cashfree · {state.mode === 'live' ? 'Live' : 'Test'}{!state.enabled && ' · switched off'}</b>
+          <small>{state.enabled ? MODE_TEXT[state.mode] : `No ${state.mode} keys in .env, so customers can't pay.`}
+            {' '}{state.source === 'admin' ? 'Set here.' : 'From CASHFREE_MODE in .env.'}</small>
+        </div>
+      </div>
+      <div className="ad-gateway-actions">
+        <div className="ad-tabs">
+          {['test', 'live'].map(mode => (
+            <button key={mode} className={state.mode === mode ? 'is-active' : ''} disabled={busy || state.mode === mode || !state.keys[mode]}
+              title={state.keys[mode] ? '' : `Add CASHFREE_${mode.toUpperCase()}_APP_ID and CASHFREE_${mode.toUpperCase()}_SECRET_KEY to .env`}
+              onClick={() => choose(mode)}>{mode === 'test' ? 'Test' : 'Live'}</button>
+          ))}
+        </div>
+        {state.source === 'admin' && <button className="ad-btn ad-btn-ghost" disabled={busy} onClick={() => choose('env')}>Follow .env</button>}
+      </div>
+      {error && <div className="ad-alert">{error}</div>}
+    </section>
+  );
 }
 
 export function Payments({ go }) {
@@ -57,6 +103,8 @@ export function Payments({ go }) {
         <button className="ad-btn ad-btn-ghost" onClick={download} disabled={downloading || !data?.total}><Download size={14} /> {downloading ? 'Preparing…' : 'Export CSV'}</button>
       </header>
 
+      <GatewayMode />
+
       <div className="ad-toolbar">
         <Tabs options={RANGES} value={range} onChange={setRange} />
         {range === 'custom' && <div className="ad-dates">
@@ -75,7 +123,7 @@ export function Payments({ go }) {
 
       {t && <div className="ad-stats ad-group">
         <div className="ad-stat is-accent"><span>Received</span><b>{rupees(t.paid)}</b><small>{count(t.paidCount)} paid · {count(t.credits)} credits</small></div>
-        <div className="ad-stat"><span>Razorpay</span><b>{rupees(t.razorpay)}</b><small>{count(t.razorpayCount)} payments</small></div>
+        <div className="ad-stat"><span>Online (Cashfree)</span><b>{rupees(t.online)}</b><small>{count(t.onlineCount)} payments{t.testCount ? ` · ${count(t.testCount)} test left out` : ''}</small></div>
         <div className="ad-stat"><span>Manual</span><b>{rupees(t.manual)}</b><small>{count(t.manualCount)} sales</small></div>
         <div className="ad-stat"><span>Not completed</span><b>{count(t.failed + t.incomplete)}</b><small>{count(t.failed)} failed or cancelled · {count(t.incomplete)} incomplete</small></div>
       </div>}
@@ -90,7 +138,7 @@ export function Payments({ go }) {
                 <td><b>{p.user.name || '—'}</b><small>{p.user.email || p.user.id}</small></td>
                 <td>{p.plan}<small>{count(p.credits)} credits</small></td>
                 <td className="num">{rupees(p.amount)}</td>
-                <td><span className={`ad-badge ${TONE[p.status] ?? ''}`}>{p.status}</span><span className="ad-badge">{p.source === 'manual' ? `Manual · ${p.method}` : 'Razorpay'}</span>
+                <td><span className={`ad-badge ${TONE[p.status] ?? ''}`}>{p.status}</span><span className="ad-badge">{p.source === 'manual' ? `Manual · ${p.method}` : p.method}</span>{p.test && <span className="ad-badge is-test">Test</span>}
                   {p.failureReason && p.status !== 'cancelled' && <small>{p.failureReason}</small>}</td>
                 <td className="ad-mono">{p.reference || '—'}{p.orderId && <small>{p.orderId}</small>}</td>
               </tr>

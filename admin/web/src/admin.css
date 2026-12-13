@@ -264,3 +264,19 @@ h1 .ad-badge { font-size: 12px; }
 .ad-badge-muted { color: var(--faint); }
 a.ad-ig-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
 a.ad-ig-link:hover { background: rgba(74,222,128,.1); border-color: rgba(74,222,128,.6); }
+
+/* Payments → Cashfree test / live switch */
+.ad-gateway { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.ad-gateway-text { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.ad-gateway-text svg { flex: none; margin-top: 2px; }
+.ad-gateway-text small { display: block; color: var(--dim); margin-top: 3px; }
+.ad-gateway-actions { display: flex; align-items: center; gap: 10px; }
+.ad-gateway-actions .ad-tabs button:disabled:not(.is-active) { opacity: .45; cursor: not-allowed; }
+.ad-gateway.is-test { border-color: rgba(251,191,36,.35); }
+.ad-gateway.is-test svg { color: #fbbf24; }
+.ad-gateway.is-live { border-color: rgba(74,222,128,.35); }
+.ad-gateway.is-live svg { color: var(--good); }
+.ad-gateway.is-off { border-color: rgba(248,113,113,.4); }
+.ad-gateway.is-off svg { color: var(--bad); }
+.ad-gateway .ad-alert { flex-basis: 100%; margin: 0; }
+.ad-badge.is-test { color: #fbbf24; border-color: rgba(251,191,36,.4); }

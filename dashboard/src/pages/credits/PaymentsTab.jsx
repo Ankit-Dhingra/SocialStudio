@@ -9,7 +9,7 @@ const STATUS = {
   incomplete: { label: 'Not completed', tone: 'muted' },
 };
 
-// Credits → Payments: every credit pack the user tried to buy, paid or not, with the Razorpay ids for support.
+// Credits → Payments: every credit pack the user tried to buy, paid or not, with the Cashfree order and payment ids for support.
 export function PaymentsTab({ credits, onBuy }) {
   const [payments, setPayments] = useState(null);
   const [error, setError] = useState('');
@@ -28,7 +28,7 @@ export function PaymentsTab({ credits, onBuy }) {
   if (payments === null) return <p className="cr-muted">Loading your payments…</p>;
   return (
     <section className="cr-card">
-      <p className="cr-muted cl-intro">Credit packs you bought or tried to buy. Failed or cancelled payments take no money; if money was debited by mistake, Razorpay returns it automatically. For help, quote the payment id.</p>
+      <p className="cr-muted cl-intro">Credit packs you bought or tried to buy. Failed or cancelled payments take no money; if money was debited by mistake, Cashfree or your bank returns it automatically. For help, quote the payment id.</p>
       {error && <p className="cr-error-text">{error}</p>}
       {payments.length === 0 ? (
         <div className="cl-empty">
@@ -47,7 +47,7 @@ export function PaymentsTab({ credits, onBuy }) {
                   <td>{payment.plan.name} · {formatCredits(payment.plan.credits)} credits</td>
                   <td className="num">{rupees(payment.plan.price)}</td>
                   <td>
-                    <span className={`cl-status cl-status-${status.tone}`}>{status.label}</span>
+                    <span className={`cl-status cl-status-${status.tone}`}>{status.label}</span>{payment.test && <span className="cl-status cl-status-muted" title="A test payment: no real money">Test</span>}
                     {payment.reason && <span className="cl-reason">{payment.reason}</span>}
                   </td>
                   <td className="cl-id" title={payment.orderId ? `Order ${payment.orderId}` : undefined}>{payment.paymentId || '—'}</td>

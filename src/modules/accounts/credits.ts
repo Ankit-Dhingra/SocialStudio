@@ -49,16 +49,21 @@ const subscriptionSchema = new Schema({
     credits: { type: Number, required: true },
   },
   status: { type: String, required: true, enum: ['created', 'paid', 'failed'], default: 'created' },
+  /** Online payments: the gateway's order and payment ids (Cashfree). Older Razorpay test purchases keep razorpay*. */
+  gatewayOrderId: { type: String, default: null, index: { unique: true, sparse: true } },
+  gatewayPaymentId: { type: String, default: null },
+  /** Online payments: 'test' (sandbox, not real money; left out of revenue) or 'live'. */
+  mode: { type: String, enum: ['test', 'live'], default: null },
   razorpayOrderId: { type: String, default: null, index: { unique: true, sparse: true } },
   razorpayPaymentId: { type: String, default: null },
   creditsGiven: { type: Number, default: 0 },
   paidAt: { type: Date, default: null },
   /** Why a purchase failed (checkout closed, card declined), for support. */
   failureReason: { type: String, default: null },
-  /** 'manual': a sale recorded from admin (paid by UPI, bank transfer, cash…); it counts in revenue like a Razorpay one. */
-  source: { type: String, enum: ['razorpay', 'manual'], default: 'razorpay' },
+  /** 'manual': a sale recorded from admin (paid by UPI, bank transfer, cash…); it counts in revenue like an online one. */
+  source: { type: String, enum: ['cashfree', 'razorpay', 'manual'], default: 'cashfree' },
   method: { type: String, default: null },
-  /** Manual sales: the UPI / bank transaction number, shown where the Razorpay payment id usually is. */
+  /** Manual sales: the UPI / bank transaction number, shown where the gateway's payment id usually is. */
   reference: { type: String, default: null },
   note: { type: String, default: null },
   /** Manual sales: the admin form's request id, so a double click records one sale. */
@@ -99,7 +104,8 @@ export async function purchaseHistory(userId: string, limit = 100) {
     status: purchase.status === 'failed' && purchase.failureReason === 'Checkout closed' ? 'cancelled'
       : purchase.status === 'created' ? 'incomplete' : purchase.status,
     reason: purchase.status === 'failed' && purchase.failureReason !== 'Checkout closed' ? purchase.failureReason : null,
-    orderId: purchase.razorpayOrderId, paymentId: purchase.razorpayPaymentId ?? purchase.reference ?? null, creditsGiven: purchase.creditsGiven,
+    orderId: purchase.gatewayOrderId ?? purchase.razorpayOrderId, paymentId: purchase.gatewayPaymentId ?? purchase.razorpayPaymentId ?? purchase.reference ?? null,
+    creditsGiven: purchase.creditsGiven, test: purchase.mode === 'test',
   }));
 }
 
@@ -159,7 +165,7 @@ export async function grantAdminCredits(userId: string) {
 }
 
 /** Marks a purchase paid and adds its credits, once (call it only from the verified payment webhook). */
-export async function completePurchase(subscriptionId: string, razorpayPaymentId: string) {
+export async function completePurchase(subscriptionId: string, gatewayPaymentId: string) {
   const subscription = await Subscription.findById(subscriptionId).lean();
   const plan = subscription?.plan;
   if (!subscription || !plan) throw new Error('Purchase not found.');
@@ -168,7 +174,7 @@ export async function completePurchase(subscriptionId: string, razorpayPaymentId
     subscriptionId, note: `${plan.name} · ₹${plan.price}`,
   }, async session => {
     await Subscription.updateOne({ _id: subscriptionId }, {
-      $set: { status: 'paid', razorpayPaymentId, creditsGiven: plan.credits, paidAt: new Date() },
+      $set: { status: 'paid', gatewayPaymentId, creditsGiven: plan.credits, paidAt: new Date() },
     }, { session });
   });
 }

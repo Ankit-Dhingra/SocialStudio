@@ -34,10 +34,10 @@ test('days and months start at midnight in India', () => {
   assert.equal(month.toISOString(), '2026-11-30T18:30:00.000Z');
 });
 
-test('payments mode comes from the Razorpay key', () => {
-  assert.equal(paymentsMode(''), 'off');
-  assert.equal(paymentsMode('rzp_test_abc'), 'test');
-  assert.equal(paymentsMode('rzp_live_abc'), 'live');
+test('payments mode is off without keys for the current Cashfree mode', () => {
+  assert.equal(paymentsMode({ mode: 'test', enabled: false }), 'off');
+  assert.equal(paymentsMode({ mode: 'test', enabled: true }), 'test');
+  assert.equal(paymentsMode({ mode: 'live', enabled: true }), 'live');
 });
 
 test('credit changes need a positive amount in quarters, a known reason and a request id', async () => {

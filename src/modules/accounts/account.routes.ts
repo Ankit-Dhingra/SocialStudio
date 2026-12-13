@@ -3,7 +3,7 @@ import express from 'express';
 import { accountId, type StudioAuth } from './auth.js';
 import { reelTitles } from '../storage/reel-store.js';
 import { creditBalance, creditCost, creditHistory, grantAdminCredits, grantTrial, purchaseHistory } from './credits.js';
-import { paymentsEnabled } from '../payments/razorpay.js';
+import { paymentsEnabled } from '../payments/cashfree.js';
 import { activePlans } from './plans.js';
 import { preferencesOf, savePreferences } from './preferences.js';
 import { StudioUser } from './users.js';
@@ -13,7 +13,7 @@ export function accountRouter(auth: StudioAuth) {
 
   // Plan master for the landing and billing pages (public).
   router.get('/plans', async (_req, res, next) => {
-    try { res.json({ plans: await activePlans(), payments: paymentsEnabled() }); } catch (error) { next(error); }
+    try { res.json({ plans: await activePlans(), payments: await paymentsEnabled() }); } catch (error) { next(error); }
   });
 
   // The signed-in account: new accounts get their free trial credits here, once; the admin (owner) gets a one-time admin grant

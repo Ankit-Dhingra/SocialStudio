@@ -32,7 +32,7 @@ export function Overview({ go }) {
       {data && <>
         {data.paymentsMode !== 'live' && (
           <div className="ad-note"><AlertTriangle size={16} />
-            {data.paymentsMode === 'test' ? 'Razorpay is in test mode: these payments are not real money.' : 'Payments are switched off (no Razorpay keys).'}
+            {data.paymentsMode === 'test' ? 'Cashfree is in test mode: customers can only make test payments (switch in Payments).' : 'Payments are switched off (no Cashfree keys for the current mode).'}
           </div>
         )}
         <Group title="Money" action={<a href="/admin/payments" onClick={event => go('payments', event)}>Payments →</a>}>
