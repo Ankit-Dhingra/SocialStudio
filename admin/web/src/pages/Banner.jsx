@@ -28,11 +28,11 @@ function Preview({ form }) {
   return (
     <div className={`ad-banner-preview is-${form.style}`}>
       <div className="ad-banner-inner">
-        {Icon && <Icon size={15} aria-hidden="true" />}
+        {Icon && <Icon size={17} aria-hidden="true" />}
         <p>{form.message.trim() || 'Your message shows here'}</p>
-        {form.buttonText.trim() && <span className="ad-banner-btn"><span className="ad-banner-btn-label">{form.buttonText.trim()}</span><ArrowRight size={13} /></span>}
+        {form.buttonText.trim() && <span className="ad-banner-btn"><span className="ad-banner-btn-label">{form.buttonText.trim()}</span><ArrowRight size={14} /></span>}
       </div>
-      {Number(form.reshowHours) > 0 && <span className="ad-banner-x"><X size={15} /></span>}
+      {Number(form.reshowHours) > 0 && <span className="ad-banner-x"><X size={16} /></span>}
     </div>
   );
 }

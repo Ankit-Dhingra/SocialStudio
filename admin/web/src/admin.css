@@ -202,14 +202,14 @@ h1 .ad-badge { font-size: 12px; }
 /* Banner */
 .ad-banner-stage { padding: 14px; display: grid; gap: 10px; margin-bottom: 12px; }
 .ad-banner-label { font-size: 12px; }
-.ad-banner-preview { position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 48px; border-radius: 8px; font-size: 13.5px; line-height: 1.4; color: #fafafa; }
+.ad-banner-preview { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 9px 52px; border-radius: 8px; font-size: 15px; line-height: 1.4; color: #fafafa; }
 .ad-banner-preview.is-offer { background: linear-gradient(90deg, #6d28d9, #a21caf 55%, #db2777); }
 .ad-banner-preview.is-sale { background: linear-gradient(90deg, #dc2626, #e11d48 55%, #db2777); }
 .ad-banner-preview.is-info { background: #18181b; border: 1px solid #27272a; color: #e4e4e7; }
 .ad-banner-preview.is-info svg:first-child { color: #a78bfa; }
-.ad-banner-inner { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; text-align: center; }
+.ad-banner-inner { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; text-align: center; }
 .ad-banner-inner p { margin: 0; font-weight: 500; overflow-wrap: anywhere; text-box: trim-both cap alphabetic; }
-.ad-banner-btn { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 12px; box-sizing: border-box; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ad-banner-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px; box-sizing: border-box; border-radius: 999px; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
 .is-offer .ad-banner-btn, .is-sale .ad-banner-btn { background: #fff; color: #18181b; }
 .is-info .ad-banner-btn { border: 1px solid #3f3f46; }
 .ad-banner-btn-label { text-box: trim-both cap alphabetic; }

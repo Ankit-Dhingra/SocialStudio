@@ -43,15 +43,15 @@ export function SiteBanner({ place }) {
   return (
     <div ref={ref} className={`site-banner is-${banner.style}`} role="region" aria-label="Announcement">
       <div className="site-banner-inner">
-        {Icon && <Icon size={15} className="site-banner-icon" aria-hidden="true" />}
+        {Icon && <Icon size={17} className="site-banner-icon" aria-hidden="true" />}
         <p className="site-banner-text">{banner.message}</p>
         {banner.buttonText && banner.buttonLink && (
           <a className="site-banner-btn" href={banner.buttonLink} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-            <span className="site-banner-btn-label">{banner.buttonText}</span><ArrowRight size={13} aria-hidden="true" />
+            <span className="site-banner-btn-label">{banner.buttonText}</span><ArrowRight size={14} aria-hidden="true" />
           </a>
         )}
       </div>
-      {banner.reshowHours > 0 && <button type="button" className="site-banner-close" onClick={close} aria-label="Close announcement"><X size={15} /></button>}
+      {banner.reshowHours > 0 && <button type="button" className="site-banner-close" onClick={close} aria-label="Close announcement"><X size={16} /></button>}
     </div>
   );
 }
