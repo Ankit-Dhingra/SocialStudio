@@ -6,10 +6,13 @@
 .site-banner-inner { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; max-width: 980px; text-align: center; }
 .site-banner-icon { flex-shrink: 0; opacity: .9; }
 .site-banner.is-info .site-banner-icon { color: #a78bfa; }
-.site-banner-text { margin: 0; font-weight: 500; }
-.site-banner-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; text-decoration: none !important; transition: transform .15s ease, background .15s ease; }
+/* text-box trims the font's extra space above capitals and below the baseline, so flex centring lines up the letters
+   themselves with the icon and the button at any display scaling. */
+.site-banner-text { margin: 0; font-weight: 500; text-box: trim-both cap alphabetic; }
+.site-banner-btn { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 12px; box-sizing: border-box; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; text-decoration: none !important; transition: transform .15s ease, background .15s ease; }
 .site-banner.is-offer .site-banner-btn, .site-banner.is-sale .site-banner-btn { background: #fff; color: #18181b !important; }
 .site-banner.is-info .site-banner-btn { border: 1px solid #3f3f46; color: #fafafa !important; }
+.site-banner-btn-label { text-box: trim-both cap alphabetic; }
 .site-banner-btn:hover { transform: translateX(2px); }
 .site-banner.is-info .site-banner-btn:hover { background: #27272a; }
 .site-banner-close { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: inherit; opacity: .75; cursor: pointer; }

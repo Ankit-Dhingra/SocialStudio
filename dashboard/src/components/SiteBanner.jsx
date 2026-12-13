@@ -47,7 +47,7 @@ export function SiteBanner({ place }) {
         <p className="site-banner-text">{banner.message}</p>
         {banner.buttonText && banner.buttonLink && (
           <a className="site-banner-btn" href={banner.buttonLink} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-            {banner.buttonText} <ArrowRight size={13} aria-hidden="true" />
+            <span className="site-banner-btn-label">{banner.buttonText}</span><ArrowRight size={13} aria-hidden="true" />
           </a>
         )}
       </div>
