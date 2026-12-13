@@ -6,7 +6,11 @@ import { adminFetch, shortDate } from '../admin-api.js';
 import { Field } from '../components/Modal.jsx';
 import { Switch, toLocalInput } from './Plans.jsx';
 
-const STYLES = [['offer', 'Offer', 'Bright gradient, for sales'], ['info', 'Notice', 'Calm dark bar, for news']];
+const STYLES = [
+  ['offer', 'Offer', 'Purple-to-pink gradient, for offers'],
+  ['sale', 'Sale', 'Red-to-pink gradient, for urgent sales'],
+  ['info', 'Notice', 'Calm dark bar, for news'],
+];
 const PLACES = [['both', 'Landing + studio'], ['landing', 'Landing pages only'], ['studio', 'Studio only']];
 const RESHOW = [[1, 'After 1 hour'], [4, 'After 4 hours'], [12, 'After 12 hours'], [24, 'After 24 hours'], [0, 'Can’t be closed']];
 const STATE = { live: ['Live', 'is-good'], ended: ['Ended', 'is-bad'], off: ['Off', ''] };
@@ -19,7 +23,7 @@ function Choice({ options, value, onChange }) {
 
 /** Same look as the banner on the site (dashboard/src/components/SiteBanner.jsx). */
 function Preview({ form }) {
-  const Icon = form.style === 'offer' ? Sparkles : Megaphone;
+  const Icon = form.style === 'info' ? Megaphone : Sparkles;
   return (
     <div className={`ad-banner-preview is-${form.style}`}>
       <div className="ad-banner-inner">

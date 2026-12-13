@@ -141,6 +141,8 @@ test('banner input: links, button pairs, end dates and close timing', async () =
   assert.equal(bannerInput.safeParse({ ...base, endsAt: '2020-01-01T00:00:00Z' }).success, false);
   assert.equal(bannerInput.safeParse({ ...base, reshowHours: 0 }).success, true, '0 = can\'t be closed');
   assert.equal(bannerInput.safeParse({ ...base, reshowHours: 3 }).success, false);
+  assert.equal(bannerInput.safeParse({ ...base, style: 'sale' }).success, true, 'red-to-pink sale style');
+  assert.equal(bannerInput.safeParse({ ...base, style: 'party' }).success, false, 'unknown styles are refused');
 });
 
 test('a closed banner comes back after its hours, or at once after an edit', async () => {

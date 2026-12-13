@@ -4,7 +4,7 @@
 import express from 'express';
 import mongoose, { Schema } from 'mongoose';
 
-export const bannerStyles = ['offer', 'info'] as const;
+export const bannerStyles = ['offer', 'sale', 'info'] as const;
 export const bannerPlaces = ['landing', 'studio', 'both'] as const;
 /** Hours before a closed banner comes back; 0 means it can't be closed. */
 export const bannerReshowHours = [1, 4, 12, 24, 0] as const;

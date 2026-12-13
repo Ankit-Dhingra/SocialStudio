@@ -38,7 +38,7 @@ export function SiteBanner({ place }) {
     setClosed(record);
   };
   const external = /^https:/i.test(banner.buttonLink || '');
-  const Icon = banner.style === 'offer' ? Sparkles : Megaphone;
+  const Icon = banner.style === 'info' ? Megaphone : Sparkles;
   return (
     <div ref={ref} className={`site-banner is-${banner.style}`} role="region" aria-label="Announcement">
       <div className="site-banner-inner">
