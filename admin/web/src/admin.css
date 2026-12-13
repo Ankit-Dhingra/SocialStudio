@@ -248,10 +248,19 @@ h1 .ad-badge { font-size: 12px; }
 .ad-price-fields input { width: 150px; height: 32px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-variant-numeric: tabular-nums; }
 @media (max-width: 1100px) { .ad-two { grid-template-columns: 1fr; } }
 
-/* Sortable column headings (Users: Reels, Spent) */
-.ad-sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+/* Sortable column headings (Users: Reels, Spent). The icon sits before the label so the label lines up with the numbers. */
+.ad-sort { display: inline-flex; align-items: center; gap: 5px; vertical-align: bottom; line-height: inherit; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .ad-sort:hover, .ad-sort.is-active { color: var(--text); }
-.ad-sort-arrows { display: inline-grid; line-height: 0; }
-.ad-sort-arrows svg { color: var(--faint); opacity: .55; }
-.ad-sort-arrows svg + svg { margin-top: -4px; }
-.ad-sort-arrows svg.is-on { color: var(--accent); opacity: 1; }
+.ad-sort-icon { flex-shrink: 0; }
+.ad-sort-icon g { color: var(--faint); opacity: .6; transition: color .15s ease, opacity .15s ease; }
+.ad-sort:hover .ad-sort-icon g { opacity: .9; }
+.ad-sort-icon g.is-on { color: var(--accent); opacity: 1; }
+
+/* Users table: fixed widths for the number columns and clear space before Instagram */
+.ad-users-table .ad-col-num { width: 110px; }
+.ad-users-table .ad-col-ig { width: 240px; }
+.ad-users-table .ad-col-date { width: 150px; }
+.ad-users-table .ad-col-gap { padding-left: 28px; }
+.ad-badge-muted { color: var(--faint); }
+a.ad-ig-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+a.ad-ig-link:hover { background: rgba(74,222,128,.1); border-color: rgba(74,222,128,.6); }
