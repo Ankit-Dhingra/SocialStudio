@@ -41,21 +41,38 @@ references/               Reference reels we study for style (not used by the ap
 
 Requirements: Node 20.19+, MongoDB running as a replica set (credit changes use transactions).
 
+First time:
+
 ```powershell
 npm install
 npm --prefix dashboard install
+npm --prefix admin/web install
 copy .env.example .env      # then fill in the keys
-npm run api                 # API on PORT / API_PORT (4017 in our .env)
-npm run dev:dashboard       # dashboard on http://127.0.0.1:5179
 ```
+
+Every day, one command starts everything in one terminal; Ctrl+C stops it all:
+
+```powershell
+npm run all
+```
+
+It starts:
+- **MongoDB** as replica set `rs0` on the port in `MONGODB_URI` (27029), using `backups/saas-tooling/mongod.exe`. Its log goes to `backups/saas-tooling/mongodb.log`. A MongoDB that is already running is reused and left running.
+- **The API** on `API_PORT` (4017).
+- **The studio and landing page** at http://127.0.0.1:5179.
+- **The admin app**, opened at http://127.0.0.1:5179/admin (its own dev server runs on 5180).
+
+If one part stops, everything stops, so nothing is left half-running. To run a part on its own, use the scripts below in separate terminals.
 
 ## Scripts
 
 | Command | What it does |
 |---|---|
+| `npm run all` | Start MongoDB, the API, the studio and admin together (`run-all.mjs`) |
 | `npm run api` / `npm start` | Start the API (also renders reels unless `RENDER_WORKER=off`) |
 | `npm run worker` | Start a render-only worker |
-| `npm run dev:dashboard` | Dashboard dev server |
+| `npm run dev:dashboard` | Studio and landing dev server |
+| `npm run dev:admin` | Admin dev server (open it through the studio at `/admin`) |
 | `npm run build:dashboard` | Build the dashboard into `dashboard/dist` (served by the API) |
 | `npm run check` | Type-check |
 | `npm test` | Unit tests |

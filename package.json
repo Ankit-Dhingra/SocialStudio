@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "all": "node run-all.mjs",
     "api": "tsx src/server.ts",
     "start": "tsx src/server.ts",
     "worker": "tsx src/worker.ts",

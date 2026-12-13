@@ -289,9 +289,8 @@ See the checklist in [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#phase-7--launch-che
 ## Running it locally
 
 ```powershell
-# MongoDB (local, port 27029, replica set rs0 — needed for credit transactions) — started from backups/saas-tooling with --replSet rs0
-npm run api            # API (port from .env, currently 4017)
-npm run dev:dashboard  # studio and landing at http://127.0.0.1:5179
-npm run dev:admin      # admin app (port 5180); open it at http://127.0.0.1:5179/admin
+npm run all            # MongoDB (rs0, port 27029) + API (4017) + studio (5179) + admin; Ctrl+C stops everything
 npm test               # all tests
 ```
+
+Studio and landing: http://127.0.0.1:5179 · Admin: http://127.0.0.1:5179/admin. Each part can also be started on its own (`npm run api`, `npm run dev:dashboard`, `npm run dev:admin`); see the README.
