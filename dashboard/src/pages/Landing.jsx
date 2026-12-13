@@ -58,16 +58,22 @@ const FAQS = [
   ['Do credits expire?', 'No. Plans are one-time credit packs: buy when you need them, and unused credits stay in your account. One credit makes one finished reel.'],
 ];
 
-/** Fade/slide sections in as they scroll into view. */
-function useReveal(dependency) {
+/** Fade/slide sections in as they scroll into view. Also watches for sections added later (the plan cards and
+ *  demo reels arrive from separate requests, in any order), so nothing is left invisible. */
+function useReveal() {
   useEffect(() => {
-    const items = document.querySelectorAll('[data-reveal]:not(.is-in)');
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('is-in'); observer.unobserve(entry.target); }
     }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
-    items.forEach(item => observer.observe(item));
-    return () => observer.disconnect();
-  }, [dependency]);
+    const watch = root => {
+      if (root.matches?.('[data-reveal]:not(.is-in)')) observer.observe(root);
+      root.querySelectorAll?.('[data-reveal]:not(.is-in)').forEach(item => observer.observe(item));
+    };
+    watch(document.body);
+    const added = new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => node.nodeType === 1 && watch(node))));
+    added.observe(document.body, { childList: true, subtree: true });
+    return () => { observer.disconnect(); added.disconnect(); };
+  }, []);
 }
 
 const spotlight = event => {
@@ -558,7 +564,7 @@ export function Footer() {
 
 export function Landing() {
   const demos = DEMOS;
-  useReveal(demos.length);
+  useReveal();
   useEffect(() => { document.title = 'SocialStudio — Turn any topic into a viral explainer reel'; }, []);
   return (
     <div className="lp">
