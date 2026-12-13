@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cleanPastedText } from '../dashboard/src/lib/paste-clean.js';
-import { KitCueError, cueFrame, normalizeSpec, resolveReel, type NarrationSegment } from '../src/modules/kit/resolve.js';
+import { KitCueError, cueFrame, normalizeSpec, resolveReel, placeBridge, bridgeHold, addCameraCuts, longestFraming, type NarrationSegment, type ResolvedShot } from '../src/modules/kit/resolve.js';
+import { storyImagePrompt } from '../src/modules/kit/style.js';
 import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
 import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';
-import { autoFit, repairOutlineBeats, devanagariHeadingIssues, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
+import { autoFit, repairOutlineBeats, devanagariHeadingIssues, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses, storyShots } from '../src/modules/kit/director.js';
 import { reelBeat } from '../src/modules/kit/reel-spec.js';
 import { toHinglish } from '../src/modules/video/hinglish-text.js';
 
@@ -184,6 +185,57 @@ test('director repairs: icons stay on the list, unused pose images join the hook
   assert.deepEqual(spec.beats[0].shots[0].scene.poses.map((pose: { image: string }) => pose.image), ['close']);
   assert.doesNotThrow(() => resolveReel(spec, segments));
   assert.deepEqual(clampCues({ at: '1@4', until: '0@2', text: '1@4 words' }, segments), { at: '1@3', until: '0@2', text: '1@4 words' });
+});
+
+test('story shots: two pictures make a 4-shot hook with the bridge into the explanation', () => {
+  // A 12-word hook scene, an explanation scene and the closing scene.
+  const hookSegments: NarrationSegment[] = [
+    { start: 0, duration: 360, words: 'Rahul ne Maggi khayi aur uncle ko 180 rupaye scan karke diye'.split(' '), wordFrames: Array.from({ length: 12 }, (_, i) => i * 30) },
+    { start: 360, duration: 150, words: ['NPCI', 'request', 'bhejta', 'hai', 'bank', 'ko'], wordFrames: [0, 25, 50, 75, 100, 125] },
+    { start: 510, duration: 120, words: ['Follow', 'Behind', 'The', 'Tech.'], wordFrames: [0, 30, 60, 90] },
+  ];
+  const spec = reel([
+    { scenes: [0, 0], shots: [{ scene: { kind: 'story', image: 'story', focus: { x: 0.5, y: 0.5 }, question: { text: 'Kaise?', accent: 'amber', at: '0@2' } } }] },
+    { scenes: [1, 1], shots: [{ scene: { kind: 'cards', title: { text: 'Paise ka safar' }, items: [{ title: 'App', tone: 'cyan', at: '1@0' }, { title: 'NPCI', tone: 'purple', at: '1@3' }] } }] },
+    { scenes: [2, 2], shots: [{ scene: { kind: 'cta', line: 'Follow karo', followAt: '2@0' } }] },
+  ], { assets: [{ id: 'story', prompt: 'Rahul: 26, mustard hoodie. Wide shot of a Manali dhaba at dusk.' },
+    { id: 'story-2', reference: 'story', prompt: 'Rahul: 26, mustard hoodie. Medium shot: he scans the QR stand with his phone.' }] }) as any;
+  storyShots(spec, hookSegments, { device: 'phone', label: 'Paying Maggi Uncle', value: '₹180', action: 'PAY', done: '✓ Paid' });
+  const hook = spec.beats[0].shots[0].scene;
+  assert.equal(hook.question.accent, undefined, 'a colour name is not printed as the accent');
+  assert.deepEqual(hook.poses.map((pose: any) => `${pose.image}:${pose.frame ?? 'wide'}`), ['story:medium', 'story-2:wide', 'story-2:close']);
+  assert.equal(hook.bridge.label, 'Paying Maggi Uncle');
+  const resolved = resolveReel(spec, hookSegments);
+  const bridge = (resolved.shots[0].scene as any).bridge;
+  assert.ok(bridge.at >= resolved.shots[0].duration - bridgeHold.max && bridge.at <= resolved.shots[0].duration - bridgeHold.min);
+  assert.ok(bridge.done.at > bridge.at);
+  // A zero amount is left off the screen.
+  const zero = structuredClone(spec);
+  zero.beats[0].shots[0].scene.bridge.value = '₹0';
+  storyShots(zero, hookSegments);
+  assert.equal(zero.beats[0].shots[0].scene.bridge.value, undefined);
+});
+
+test('story shots: the bridge moves to the shot that hands over to the explanation', () => {
+  const shots = [
+    { from: 0, duration: 200, scenes: [0, 0], scene: { kind: 'story', image: 'story', focus: { x: 0.5, y: 0.5 }, bridge: { device: 'card', at: 20, label: 'FASTag', done: { text: 'Paid', tone: 'green', at: 30 } } } },
+    { from: 200, duration: 150, scenes: [1, 1], scene: { kind: 'story', image: 'story-2', focus: { x: 0.5, y: 0.5 } } },
+    { from: 350, duration: 150, scenes: [2, 2], scene: { kind: 'cards' } },
+  ] as unknown as ResolvedShot[];
+  placeBridge(shots);
+  assert.equal((shots[0].scene as any).bridge, undefined);
+  assert.deepEqual((shots[1].scene as any).bridge, { device: 'card', at: 45, label: 'FASTag', done: { text: 'Paid', tone: 'green', at: 85 } });
+  // A 10 s hook on one wide picture gets clean camera cuts (wide → medium → close), none longer than 4 s; the payoff stays calm.
+  const long = [
+    { from: 0, duration: 300, scenes: [0, 0], scene: { kind: 'story', image: 'story', focus: { x: 0.5, y: 0.5 } } },
+    { from: 300, duration: 300, scenes: [1, 1], scene: { kind: 'story', image: 'story', focus: { x: 0.5, y: 0.5 }, takeaways: {} } },
+  ] as unknown as ResolvedShot[];
+  addCameraCuts(long);
+  assert.deepEqual((long[0].scene as any).poses.map((pose: any) => `${pose.at}:${pose.frame}`), ['100:medium', '200:close']);
+  assert.ok(100 <= longestFraming);
+  assert.equal((long[1].scene as any).poses, undefined);
+  // The next shot of the story is drawn from the first picture: same people and place, only the framing and action change.
+  assert.match(storyImagePrompt('Medium shot: he scans the QR.', 'dark', { reference: true, variant: true }), /same people .* same place/);
 });
 
 test('captions: Devanagari reads as everyday Hinglish', () => {

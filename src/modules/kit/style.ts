@@ -4,8 +4,8 @@ import { themeImageStyle } from './themes.js';
 
 const sheetFraming = 'Character sheet: the person (or people) full body, standing, front view, relaxed natural pose, plain light background, nothing else in the frame.';
 const keepSame = 'Keep exactly the same people as in the reference image: same faces, hairstyles, skin tones, clothes and art style. Only the pose, place, camera angle and expression change.';
-// A variant of a story image: the next "animation frame" of the same shot.
-const sameFrame = 'Redraw the reference image as the next moment of the same shot: identical camera angle, framing, background, lighting, art style and people in the same places. Change ONLY what this prompt describes (expressions, hands, what they hold or do).';
+// The next shot of the same story, drawn from the first picture: it is the reference for the people, the place and the style.
+const sameFrame = 'The reference image is the previous shot of this story. Keep exactly the same people (same faces, hairstyles, skin tones, clothes and colours), the same place, the same lighting and the same art style. Change ONLY the camera framing, the poses and the action this prompt describes.';
 
 /** Full image prompt for one story asset. A character sheet gets plain framing; a pose made from a sheet is told to keep the people the same. */
 export function storyImagePrompt(scene: string, theme?: string, options: { role?: 'character' | 'scene'; reference?: boolean; variant?: boolean } = {}) {

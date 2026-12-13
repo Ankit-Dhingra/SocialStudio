@@ -13,8 +13,8 @@ You do NOT draw pixels. You pick scene kinds from a fixed kit, fill their conten
 The kit renders the look automatically (the reel's theme: colours, fonts, cards, glows, kinetic captions, music and sound effects). Never describe colours or style.
 
 ## The reel shape (every topic)
-1. STORY HOOK (first narration scenes): one AI illustration of a real-life moment from the script (a place, a person, a vehicle, a shop). Overlays appear on the spoken words: a big title, people, a counter, notifications, a question. The illustration is only a backdrop; everything that moves is an overlay.
-2. The camera dives into the story's key prop (phone, coin jar, test tube, old map, shop counter) and the reel cuts to the explanation canvas.
+1. STORY HOOK (first narration scenes): a short animated story told with TWO illustrations of a real-life moment from the script (a place, people, the key object). Like a film: wide shot → closer shot → the key moment. Overlays appear on the spoken words: a big title, a value card, a chip, a question. Everything that moves is an overlay or the camera.
+2. THE BRIDGE: the story's key object (a phone, a card, a bill or paper) rises out of the picture with real on-screen content, then grows to fill the screen and becomes the explanation canvas. The story's last action is the explanation's first screen.
 3. ${g.middle} Same names, values and objects throughout the reel.
 4. PAYOFF: back to the SAME illustration (grade "warm") with 3–4 takeaway cards.
 5. CTA.
@@ -44,7 +44,7 @@ export const guideStructure = `## JSON structure
 {
   "version": "kit/1",
   "header": { "series": "System design", "topic": "<short topic, e.g. UPI>", "brand": "Behind The Tech" },
-  "assets": [ { "id": "story", "prompt": "<image scene description, see Images>" } ],      // 1–2 images
+  "assets": [ { "id": "story", "prompt": "<wide shot, see Images>" }, { "id": "story-2", "reference": "story", "prompt": "<the closer moment>" } ],      // exactly 2 images
   "chapters": { "labels": ["Storage","Processing","Timestamp"], "until": "<cue where payoff starts>",
                 "marks": [ { "index": -1, "at": "<cue>" }, { "index": 0, "at": "<cue>" } ] },   // optional chapter strip
   "beats": [
@@ -72,12 +72,16 @@ export const kindGuides: Record<string, string> = {
   "takeaways": { "title": { "kicker": "✓ ASLI ENGINEERING", "text": "≤48", "tone": "green", "at": cue },
       "items": [ { "text": "≤40", "icon": "<icon>", "tone": "<tone>", "at": cue } ×2–5 ], "note": { "text": "≤48", "at": cue } },   // payoff only
   "move": "push" | "pull" | "pan-left" | "pan-right" | "still",                                    // camera move on the first image (default push)
-  "poses": [ { "image": "<asset id>", "at": cue, "focus": { "x": 0.5, "y": 0.5 }, "move": "<move>" } ×≤5 ],   // MOTION COMIC: cut to another pose / camera angle on a spoken word
+  "frame": "wide" | "medium" | "close",                                                            // framing of the first image (default wide)
+  "poses": [ { "image": "<asset id>", "at": cue, "focus": { "x": 0.5, "y": 0.5 }, "move": "<move>", "frame": "wide|medium|close" } ×≤5 ],   // MOTION COMIC: cut to another shot on a spoken word
+  "bridge": { "device": "phone" | "card" | "paper", "at": cue, "app": "≤20", "logo": "<brand>", "label": "≤28", "value": "≤14", "action": "≤14",
+              "done": { "text": "≤22", "tone": "green", "at": cue } },                             // THE BRIDGE into the explanation (last hook beat only)
   "fx": ["steam" | "rain" | "snow" | "dust" | "sparkle" | "fireflies" ×≤2] }                         // moving atmosphere over the image
 - focus = where the key prop is in the image (0–1, from top-left). The dive transition and focusChip use it. Describe the prop's position in the image prompt so it matches (e.g. "phone held up at upper-right").
 - Title/people disappear when notifications start. Use only the overlays the narration needs; 3–5 overlays make a great hook.
 - Payoff: same image id as the hook (or a pose of it), grade "warm", only "takeaways".
-- MOTION COMIC (makes the story feel animated): give the hook 2–4 poses of the same scene, cut on the words where the action changes — wide shot of everyone → medium shot as the phone comes out → close-up of the hand/phone. Mix camera moves (push, pan, pull) so consecutive poses move differently. Add fx when the place has it (chai/food → steam, monsoon → rain, hills in winter → snow, sunset/old room → dust, night village → fireflies, money/success → sparkle).`,
+- MOTION COMIC (makes the story feel animated): there are only 2 pictures, so make shots with the camera. A pose may reuse the same image with another "frame" and "focus": "medium" or "close" moves the camera in on that point of the picture (a face, a hand, the object). Typical hook: story (wide) → story medium on the faces → story-2 (the moment) → story-2 close on the object. Cut on the words where the action changes; 3–4 shots in the hook. Mix camera moves (push, pan, pull) so consecutive shots move differently. Add fx when the place has it (chai/food → steam, monsoon → rain, hills in winter → snow, sunset/old room → dust, night village → fireflies, money/success → sparkle).
+- BRIDGE (strongly preferred; it replaces the plain dive): on the last hook beat, set "bridge" on the word where the person uses the key object ("scan", "tap", "card swipe", "bill aaya"). Its focus must be on that object. phone = any app, payment, message, map, alert; card = a bank or ID card, ticket, tag; paper = a bill, receipt, statement, letter, report. label/value/action are what the screen really shows in this story ("Paying Maggi Uncle" · "₹180" · "PAY"; "FASTag wallet" · "₹85" · "Toll plaza"). "done" turns the button into the result on its word ("✓ ₹85 deducted"). The first explanation scene should continue from that screen. Without a natural object, leave bridge out: the reel then dives into the focus point as before.`,
 
   phone: `### kind "phone" — a phone screen (+ optional side panel)
 { "kind": "phone", "title": { "kicker": "❌ NAIVE APPROACH", "text": "≤48", "tone": "red" },
@@ -182,11 +186,11 @@ sub (under a label): one short fact the narration gives, such as a number, a rol
 logo: the company/product name as people write it ("HDFC Bank", "Google Pay", "Apache Kafka"). Use it for every real brand; omit it for generic components (they get an icon).
 Kicker convention: follow the genre's kicker style above (e.g. "❌ PROBLEM", "✓ THE FIX", "01 · <IDEA>").`;
 
-export const guideImages = `## Images (assets, max 10)
-- CHARACTER SHEETS FIRST: one asset per recurring person (or group), { "id": "rahul-sheet", "role": "character", "prompt": "<the character bible>" }. The character bible fixes the look: age, build, face, hair, skin tone, exact clothes and colours, accessories ("Rahul: 26, slim, short neat black hair, light stubble, mustard-yellow hoodie over a white T-shirt, dark blue jeans, white sneakers, black digital watch"). A sheet is never shown; it is the reference for every pose.
-- POSES: each story image sets "reference": "<sheet id>" and repeats the character bible inside its prompt, then the scene, the pose and the camera ("wide shot", "medium shot", "close-up of his hand holding the phone", "over-the-shoulder"). 2–4 poses for the hook, 1 for the payoff.
-- ANIMATION FRAMES (best motion): for the key hook shot, add 1–2 variants of the SAME frame with "reference": "<that story image id>" and a prompt that says only what changes ("same shot, now Aman laughs with his head back and Rahul lifts his phone"). Cut between them on the spoken words; the background stays still while the people act, like an animated film.
-- When the story jumps years ahead, add a second sheet for the older look ("Rahul at 46: grey temples, fuller face, reading glasses") and use it for those poses.
+export const guideImages = `## Images (assets: exactly 2)
+- Pictures cost money and time, so every reel uses exactly TWO story images. The camera ("frame", "focus", "move") and the overlays make the other shots.
+- "story" = the WIDE establishing shot: every person, the place and the key object clearly visible. Start the prompt with a fixed description of each person: name, age, build, face, hair, skin tone, exact clothes and colours ("Rahul: 26, slim, short neat black hair, light stubble, mustard-yellow hoodie over a white T-shirt, dark blue jeans").
+- "story-2" = the KEY MOMENT of THIS script (what the narration says happens, never a guess), closer, and the person is using the bridge object (the phone in hand as the SMS arrives, the card at the machine, the bill in hand) large and clear: "reference": "story" (it is drawn from the first picture, so the people stay the same). Repeat the same person descriptions WORD FOR WORD, then the new framing and action ("medium shot: Rahul holds his phone up towards the QR stand at the counter, friends lean in"). Keep the same place.
+- The payoff reuses "story" (warm grade); never ask for a third picture.
 - prompt = only the scene: who, where, time of day, the key prop and WHERE it is in the frame, the emotion. 2–5 sentences. The channel style (illustration look, no text, portrait, empty top/bottom) is appended automatically — do not repeat it.
 - Ground it in the script's own situation (Manali dhaba, toll plaza at night, dark store aisle, metro station). Indian context.
 - The key prop must be large and clearly placed (e.g. "phone held up at upper-right", "FASTag sticker on the windshield, centre"), and set "focus" to match.
