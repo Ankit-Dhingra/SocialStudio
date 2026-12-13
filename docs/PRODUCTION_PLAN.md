@@ -1,8 +1,113 @@
 # SocialStudio — Production Plan
 
-*Written 5 Dec 2026. Progress is tracked in [PROJECT_STATUS.md](PROJECT_STATUS.md).*
+*Written 5 Dec 2026 · Updated 13 Dec 2026 (branch `admin`). Related: [META_APP_REVIEW.md](META_APP_REVIEW.md), [THEME_PLAN.md](THEME_PLAN.md), [PROJECT_STATUS.md](PROJECT_STATUS.md) (its 12 Dec summary is out of date; this file is current).*
 
-## Where we start
+## Where we are (13 Dec 2026)
+
+The product is built and tested locally, end to end: reel engine with themes and genres, the user studio, credits, Razorpay checkout (test mode), Instagram publishing, the public website and the admin panel. What is left is mostly **accounts, paperwork and the server** (domain, hosting, Razorpay activation, Meta App Review), plus a few pieces of code.
+
+| Phase | Status |
+|---|---|
+| 0. Reel engine | ✅ Done |
+| A. Reel quality, themes, genres | ✅ Done (a few extra scene types moved to later) |
+| B. User flow | ✅ Done |
+| C. Plans, payments, credits | ✅ Done in Razorpay **test mode**; live keys wait for KYC |
+| D. Instagram publishing | ✅ Built and live-tested; public use waits for Meta App Review |
+| E. Admin panel | ✅ Done |
+| 1. Automation with OpenAI | 🟡 Studio flow done on Groq; **OpenAI provider not written yet** |
+| 2. Accounts, credits, limits | 🟡 Done except trial watermark and per-user daily caps |
+| 3. Payments | 🟡 Built and tested; waiting for Razorpay activation |
+| 4. Website and UI | ✅ Done; phone-size check left |
+| 5. Server and deploy | ⬜ Waiting for the Oracle server and a domain |
+| 6. Safety, legal, monitoring | 🟡 Legal pages done; moderation and monitoring not started |
+| 7. Launch | ⬜ Not started |
+
+### What is built
+- **Reel engine:** Groq script, Sarvam Hindi voice, Whisper word timing, Remotion stills and MP4. 4 looks (Dark, Light, Cartoon, Whiteboard), 5 genres (Tech, Finance, Science, Facts, History), motion-comic story scenes, and data scenes (chart, compare, stat, timeline, diagram).
+- **Pipeline fixes after QA (12 Dec, all 9 steps):**
+  - layouts fit any item count, and icons come from a fixed list;
+  - failed scenes are retried instead of being filled with filler;
+  - captions are written from the script's own Roman version;
+  - scenes are planned in a MongoDB job queue, with time limits and a per-reel lock;
+  - the newest 3 versions of each reel are kept;
+  - when pictures fail: background retry, refund after about a day, and free "upload your own";
+  - studio polish: app dialogs, a reel page in Library, real draft stages.
+- **Studio for users:**
+  - Overview; step-by-step Create reel (Topic + Script → Voice → Visuals → Render), read and edited in Hinglish;
+  - Preferences (genre, look, channel name); Drafts and Library;
+  - a render queue in MongoDB with a separate worker option;
+  - an admin-only Advanced studio.
+- **Credits:**
+  - 2 free on sign-up; 1 per reel; 0.25 for a new plan, picture or render;
+  - our failures put the credit back;
+  - every change is one passbook line, written in a MongoDB transaction;
+  - Credits page with Buy, Credit history and Payments tabs; amber/rose for low or empty balances.
+- **Payments (test mode):**
+  - plan master in MongoDB: Starter ₹599/15, Creator ₹1,199/40, Pro ₹2,499/100, as one-time packs that never expire;
+  - the server sets the price; checkout signature and payment are checked; the webhook adds credits once;
+  - success page; landing "Buy pack" → sign-up → pack preselected.
+- **Instagram:**
+  - an English caption is written with every script;
+  - connect through Meta's Unified login ("Continue with Instagram");
+  - publish now or schedule up to 10 days ahead; one live post to @behindthetech.ai (12 Dec);
+  - Meta app settings and permissions trimmed for App Review (13 Dec).
+- **Public website:**
+  - landing page: demos, how it works, Instagram, pricing from the plan master, FAQ, and a menu on narrow screens;
+  - Terms, Privacy, Refund, Shipping, Data deletion and Contact (with a form);
+  - announcement banner.
+- **Admin panel (`/admin`, owner only, with two-factor sign-in):**
+  - Overview;
+  - Users: search, filters, sort by reels or spent, Instagram link, give or remove credits, manual sale, block;
+  - Plans, with offer prices; Payments, with CSV; Contact inbox;
+  - Banner: Offer, Sale or Notice style, choice of icon, when it shows again, end date;
+  - API usage: cost per reel, service, day and user.
+- **Temporary public site for Razorpay:**
+  - branch `vercel-temp` builds the website without sign-in ("Opening soon");
+  - live at https://social-studio-olive.vercel.app, used for the Razorpay category change and Meta's policy links.
+
+### What is left
+
+**Code (can be done any time):**
+1. **OpenAI provider** behind a `.env` switch, so launch day really is config only, plus a side-by-side quality check against Groq.
+2. **Merge `admin` → `main`** (pull request); `main` is far behind.
+3. **Phone-size check** of the studio and landing page.
+4. **Server setup** once the Oracle server exists:
+   - Docker (a `Dockerfile` exists) and Caddy for HTTPS;
+   - daily MongoDB backups;
+   - deploy on push (no CI file yet).
+5. **Safety:**
+   - topic and script moderation;
+   - error tracking (Sentry) and an uptime check;
+   - an alert when the daily API cost passes a limit.
+6. Small clean-ups:
+   - remove the ₹50 "new year" test offer on Creator;
+   - enter real API prices in Admin → API usage → Prices.
+
+**Decisions:**
+- trial watermark on reels made with free credits;
+- GST invoice, or a plain receipt for now;
+- per-user daily reel cap.
+
+**Accounts and paperwork (owner):**
+1. **Domain:** buy one. Clerk production, Meta and Razorpay need it, and Vercel Hobby is non-commercial.
+2. **Oracle:** Pay As You Go upgrade (support request 17000304). Then create the free Arm server, and stop the old paid E3 instance.
+3. **Razorpay:**
+   - category change to SaaS (ticket #22354257, raised 13 Dec);
+   - after activation: add SocialStudio as a website, then live keys and the webhook.
+4. **Clerk production instance:** needs the domain.
+5. **Paid services:** paid Groq or an OpenAI key; Cloudflare Workers Paid for images (the free quota is about 8 images a day).
+6. **Meta:**
+   - business verification (Udyam, GST or shop registration);
+   - after the deploy: production redirect and callback URLs, reviewer account, screencast, App Review, then publish.
+
+   Steps are in [META_APP_REVIEW.md](META_APP_REVIEW.md).
+7. **Vercel:** switch the production branch back from `vercel-temp` when the full app is deployed.
+
+**The order everything depends on:** domain → Oracle server → deploy → Clerk production → Razorpay live keys → Meta App Review → soft launch. Start business verification and the Razorpay follow-up now; both involve waiting.
+
+**After launch:** System / Light / Dark themes, see [THEME_PLAN.md](THEME_PLAN.md).
+
+## Where we started (5 Dec)
 
 The reel engine works and makes good reels on your own PC. To sell it as a product, it needs 7 more phases: full automation, accounts and credits, payments, a public website, a server, safety, and a launch check.
 
@@ -29,7 +134,9 @@ This order replaces the phase order below; the phases stay as the full checklist
 
 **Final day only:** switch Groq → OpenAI by changing `.env` (no code), then deploy and set up auto-deploy. Everything else is built and tested locally first. Do early anyway: Razorpay KYC, buy the domain, a short OpenAI quality test, try creating the Oracle server.
 
-### Part A — Reel quality, themes and genres (2–3 weeks)
+### Part A — Reel quality, themes and genres ✅ (done 11–12 Dec)
+
+*Done: motion-comic story scenes (character sheets and poses, cuts on spoken words, camera moves, weather and sparkle effects), bigger 3-word captions, 4 looks, 5 genres, data scenes, and director repairs. Moved to later: calculator, zoom-in, top-N list, map and old-photo scenes.*
 
 **A1. Reel quality** (target: the Manali reference reel)
 - Story image fills the screen with a light fade; headings get their own space.
@@ -61,7 +168,9 @@ The new scenes are shared: any genre can use chart, compare, stat, timeline and 
 
 **Done when:** 5 genres × 4 themes each give a good reel (sample grid reviewed).
 
-### Part B — User flow (about 2 weeks)
+### Part B — User flow ✅ (done 12 Dec)
+
+*Everything below is built. Still open: trial watermark; saved pronunciations for normal users (today they respell the word in the scene).*
 
 - **Overview page** after login: clickable Library, Drafts and Credits boxes, recently rendered reels, one "Create reel" button.
 - **Preferences** per user (genre, look, channel name), selected for every new reel; Create reel shows them on top with Change (this reel) and Save as my default.
@@ -70,24 +179,48 @@ The new scenes are shared: any genre can use chart, compare, stat, timeline and 
 - Advanced tools (paste script, JSON plan, pronunciations, logos, manual prompts) only for the admin account.
 - **Credits:** 1 credit per reel, taken at start; extra regenerations and re-renders use part of a credit; a failure caused by us puts the credit back (not a money refund).
 
-### Part C — Plans, payments and credits (about 1 week)
+### Part C — Plans, payments and credits ✅ in test mode (done 12 Dec)
 
-- **Plan master** (MongoDB `plans`, done 12 Dec): name, price, MRP, credits, features, popular tag, active, sort order. One-time credit packs that never expire; plans differ only in credits. Landing pricing reads it; a small admin page to edit it is still to do.
+*Built and tested in Razorpay test mode, with the webhook tested by simulated signed events. The admin page for plans is done (Admin → Plans, with offer prices). Live keys and the real webhook wait for Razorpay activation.*
+
+- **Plan master** (MongoDB `plans`, done 12 Dec): name, price, MRP, credits, features, popular tag, active, sort order. One-time credit packs that never expire; plans differ only in credits. Landing pricing reads it; edited in Admin → Plans (with offer price, label and end date).
 - **Purchase:** pick plan → server creates a `subscriptions` row (status created) and a Razorpay order → Razorpay checkout → our server checks the checkout signature and confirms the payment with Razorpay (and the **webhook** does the same if the tab was closed), marks the order paid and adds credits once (repeats ignored). The browser never sets the price or the credits.
-- **Credits (done 12 Dec):** balance in `users.credits`; every change is one `credit_ledger` line (unique key, balance after) written in the same MongoDB transaction; `completePurchase` adds a pack's credits and marks the subscription paid in one transaction. History on the Preferences page.
+- **Credits (done 12 Dec):** balance in `users.credits`; every change is one `credit_ledger` line (unique key, balance after) written in the same MongoDB transaction; `completePurchase` adds a pack's credits and marks the subscription paid in one transaction. History on the Credits page (Credit history tab).
 - **No refunds:** shown clearly before payment and on the required "Refund and Cancellation Policy" page.
+
+### Part D — Instagram publishing ✅ (built 12 Dec, App Review prep 13 Dec)
+
+- An English caption and hashtags are written with every script, and the user can edit them.
+- Connect with Meta's Unified login ("Continue with Instagram"). Publishing is free.
+- Publish a finished reel now, or schedule it up to 10 days ahead. The Instagram page shows the queue and published posts.
+- Live test: one reel posted to @behindthetech.ai on 12 Dec.
+- **Left:** public use needs Meta **Advanced Access** through App Review. Until then only people with a role on the app can connect. Checklist: [META_APP_REVIEW.md](META_APP_REVIEW.md).
+
+### Part E — Admin panel ✅ (built 12–13 Dec)
+
+Lives in `admin/` and is served at `/admin`. Only the owner's account gets in, and only when signed in with two-factor; everyone else gets a 404. Every action is recorded in the `admin_audit` collection.
+
+| Section | What it does |
+|---|---|
+| Overview | Money (today, this month, all time, paying users), users (new, blocked) and reels (created, finished, failed or refunded) |
+| Users | Search; filter All, Paying or Blocked; sort by reels or spent; Instagram link. The user's page: give or remove credits, record a manual sale, block |
+| Plans | Edit packs; offer price with label, on/off switch and end date |
+| Payments | Razorpay and manual sales, filters, totals, CSV export |
+| Contact us | Inbox, reply by email, mark answered |
+| Banner | One announcement on the landing pages and/or studio: Offer, Sale or Notice style, icon, button, when it shows again, end date |
+| API usage | Every paid AI call; cost per day, service, reel and user; margin per pack (needs real prices entered) |
 
 ## Roadmap
 
-| Phase | What | Time |
-|---|---|---|
-| 1 | Full automation with OpenAI | Week 1 |
-| 2 | Accounts, credits and limits | Week 2 |
-| 3 | Payments with Razorpay | Weeks 2–3 |
-| 4 | Website and UI | Weeks 3–4 |
-| 5 | Server, storage and deploy | Week 5 |
-| 6 | Safety, legal pages and monitoring | Week 6 |
-| 7 | Launch | Weeks 7–8 |
+| Phase | What | Time | Status (13 Dec) |
+|---|---|---|---|
+| 1 | Full automation with OpenAI | Week 1 | 🟡 Studio flow done on Groq; OpenAI provider left |
+| 2 | Accounts, credits and limits | Week 2 | 🟡 Watermark and daily caps left |
+| 3 | Payments with Razorpay | Weeks 2–3 | 🟡 Test mode done; waiting for activation |
+| 4 | Website and UI | Weeks 3–4 | ✅ Phone check left |
+| 5 | Server, storage and deploy | Week 5 | ⬜ Waiting for server and domain |
+| 6 | Safety, legal pages and monitoring | Week 6 | 🟡 Legal pages done |
+| 7 | Launch | Weeks 7–8 | ⬜ |
 
 Each phase builds on the one before. Only the Razorpay paperwork should start in week 1, alongside Phase 1.
 
@@ -96,6 +229,12 @@ Each phase builds on the one before. Only the Razorpay paperwork should start in
 ## Phase 1 — Full automation with OpenAI (about 1 week)
 
 **Goal:** one click from topic to finished reel, with quality close to your manual ChatGPT reels.
+
+> **Status 13 Dec:**
+> - *Done differently:* a guided step-by-step flow (script → voice → visuals → render) instead of one button, so users can check each step. It runs on Groq; pictures come from Flux 2 Klein on Cloudflare.
+> - *Done:* the cost of every AI call is logged and shown in Admin → API usage.
+> - *Done:* QA passed on all 5 genres.
+> - *Left:* the OpenAI provider (steps 1–2), and the 20-topic quality test with the final model.
 
 1. **Create an OpenAI account for the business.** Add a card, set a monthly spend limit (start with $20), and create one API key. Put it in `.env` as `OPENAI_API_KEY`. Never share it or commit it.
 2. **Add OpenAI as a provider** in three places:
@@ -112,6 +251,11 @@ Each phase builds on the one before. Only the Razorpay paperwork should start in
 ## Phase 2 — Accounts, credits and limits (about 1 week)
 
 **Goal:** every user has a credit balance, and nobody can spend more than they paid for.
+
+> **Status 13 Dec:**
+> - *Done:* Clerk login; credits; partial charges (0.25); automatic refunds on our failures; 2 free credits; the admin page (Part E).
+> - *Limits built so far:* one paid step at a time per reel, and at most `STUDIO_MAX_ACTIVE_OPERATIONS` (6) paid steps across all users.
+> - *Left:* per-user daily cap, the watermark on trial reels, and a check for one account per person.
 
 1. **Finish Clerk login.** Sign up with Google or email. Each user gets their own reels; nobody can see another user's files.
 2. **Add a credits balance** to each user in MongoDB. 1 credit = 1 reel.
@@ -131,6 +275,12 @@ Each phase builds on the one before. Only the Razorpay paperwork should start in
 ## Phase 3 — Payments with Razorpay (about 1 week)
 
 **Goal:** users buy a monthly plan or extra credits, and credits are added automatically.
+
+> **Status 13 Dec:**
+> - *Changed:* plans are **one-time credit packs** that never expire, not monthly subscriptions. There's no renewal and no cancel button, so steps 1 and 4 below no longer apply. The page is called **Credits**, not Billing.
+> - *Done in test mode:* checkout, signature and payment check, webhook, and the Credits page with payment history.
+> - *Paperwork:* KYC was rejected on 13 Dec because the category was "Social networking". Ticket #22354257 asks Razorpay to change it to SaaS, with https://social-studio-olive.vercel.app as the website.
+> - *Left:* activation → live keys → real webhook URL → one real payment test; decide on GST invoices.
 
 **Before coding (paperwork — start early, approval can take 1–2 weeks):**
 
@@ -153,6 +303,11 @@ Each phase builds on the one before. Only the Razorpay paperwork should start in
 ## Phase 4 — UI changes (about 1–2 weeks)
 
 **Goal:** a stranger understands the product in 5 seconds, signs up, and makes a reel without help.
+
+> **Status 13 Dec:**
+> - *Done:* the landing page (hero with a demo reel, sample reels, how it works, Instagram section, pricing, FAQ, footer with legal links), a pricing page, sign-in and sign-up, and the simple studio (see Part B).
+> - *Also done:* the credits balance in the sidebar, clear "out of credits" states, a contact form, the announcement banner, and a menu on narrow screens.
+> - *Left:* a full phone-size check; a "first reel" welcome with example topics (optional); the friend test.
 
 **1. Landing page (public, at your domain)**
 
@@ -187,6 +342,13 @@ Each phase builds on the one before. Only the Razorpay paperwork should start in
 
 **Goal:** the app runs 24×7 on a server at your own domain, with HTTPS.
 
+> **Status 13 Dec:**
+> - *Decided:* Oracle Always Free Arm, Mumbai (2 CPU / 12 GB). One server runs the website, API, MongoDB and renders.
+> - *Changed:* the job queue is in **MongoDB, not Redis**, for both renders and scene planning. Ignore the Redis lines below.
+> - *Waiting on:* the Pay As You Go upgrade (support request 17000304); Railway (`railway-master`) is parked as a fallback.
+> - *Temporary:* the public pages are on Vercel (branch `vercel-temp`).
+> - *Left:* everything in the steps below, once the server and domain exist.
+
 | Part | Choice | Cost per month |
 |---|---|---|
 | Server (API + DB + queue) | Oracle Cloud Always Free ARM, Mumbai (2 CPU / 12 GB) | ₹0 |
@@ -218,6 +380,11 @@ Each phase builds on the one before. Only the Razorpay paperwork should start in
 ## Phase 6 — Safety, legal pages and monitoring (about 3–4 days)
 
 **Goal:** protect your money, your users and yourself.
+
+> **Status 13 Dec:**
+> - *Done:* Terms, Privacy, Refund and Cancellation, Shipping and Delivery, Data deletion, and Contact Us (with a form), all live on the public site.
+> - *Done:* API cost tracking (Admin → API usage).
+> - *Left:* spend limits on every dashboard (owner), a daily cost alert, moderation, Sentry, the uptime check and sign-up rate limits.
 
 **Money safety**
 
@@ -262,7 +429,7 @@ Each phase builds on the one before. Only the Razorpay paperwork should start in
 - [ ] 20 one-click test reels look good (Phase 1)
 - [ ] Credits and limits tested with a fake user (Phase 2)
 - [ ] Razorpay live, one real ₹1 payment tested and refunded (Phase 3)
-- [ ] Landing page, pricing and the 4 legal pages are live (Phases 4 and 6)
+- [ ] Landing page, pricing and the legal pages are live at the real domain (Phases 4 and 6). They are live on the temporary Vercel site now
 - [ ] Live domain with HTTPS, backups on, alerts on (Phases 5 and 6)
 - [ ] Spend limits set on every API dashboard
 - [ ] A support email that you actually check
@@ -315,9 +482,9 @@ One automatic reel costs about ₹12–20; the server starts at ₹0 (Oracle fre
 | Render | Your server | ₹0 extra |
 | **Total** | | **₹12–20** |
 
-**Plans**
+**Plans** *(13 Dec: these are now one-time packs that never expire, not monthly plans. Prices are edited in Admin → Plans. There's no separate ₹49 extra credit, because users buy another pack.)*
 
-| Plan | Price / month (incl. GST) | Reels | Your API cost | Margin after fees and GST |
+| Plan | Price (incl. GST) | Reels | Your API cost | Margin after fees and GST |
 |---|---|---|---|---|
 | Free trial | ₹0 | 2, watermarked | ~₹40 | marketing cost |
 | Starter | ₹599 | 15 | ~₹300 | ~₹200 |
