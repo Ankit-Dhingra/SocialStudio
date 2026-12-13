@@ -1,29 +1,29 @@
 # SocialStudio — Project Status
 
-*Last updated: 13 Dec 2026 · Branch: `admin` (includes all earlier work: `claude/master`, `partb/user-flow`, `phase1/automation`) · Full plan: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
+*Last updated: 13 Dec 2026 · Branch: `cashfree` (made from `admin`, which includes all earlier work: `claude/master`, `partb/user-flow`, `phase1/automation`) · Full plan: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
 
 ## Summary
 
 The product is built and tested locally from end to end:
 - the reel engine, with themes and genres;
 - the user studio and credits;
-- Razorpay checkout in test mode;
+- Cashfree checkout in test mode (branch `cashfree`; Razorpay rejected the account);
 - Instagram publishing;
 - the public website and the admin panel.
 
-**Next:** the OpenAI provider, then merge `admin` into `main`. In parallel, the owner's accounts: domain, Oracle server, Razorpay activation (ticket #22354257), Meta business verification. After that come the deploy, live payments and Meta App Review.
+**Next:** merge `cashfree` into `admin`, the OpenAI provider, then merge `admin` into `main`. In parallel, the owner's accounts: domain, Oracle server, Cashfree production activation, Meta business verification. After that come the deploy, live payments and Meta App Review.
 
 | Phase | Status |
 |---|---|
 | 0. Reel engine | ✅ Done |
 | A. Reel quality, themes, genres | ✅ Done |
 | B. User flow | ✅ Done |
-| C. Plans, payments, credits | ✅ Done in test mode |
+| C. Plans, payments, credits | ✅ Done in test mode (Cashfree since 13 Dec) |
 | D. Instagram publishing | ✅ Built; public use after Meta App Review |
 | E. Admin panel | ✅ Done |
 | 1. Full automation with OpenAI | 🟡 Studio flow on Groq done; OpenAI provider left |
 | 2. Accounts, credits and limits | 🟡 Trial watermark and daily caps left |
-| 3. Payments with Razorpay | 🟡 Test mode done; waiting for activation |
+| 3. Payments with Cashfree | 🟡 Sandbox payment passed 13 Dec; waiting for production activation |
 | 4. Website and UI | ✅ Done; phone-size check left |
 | 5. Server, storage and deploy | ⬜ Waiting for the server and domain |
 | 6. Safety, legal and monitoring | 🟡 Legal pages done |
@@ -33,18 +33,20 @@ The product is built and tested locally from end to end:
 
 **Code**
 1. [ ] OpenAI provider behind a `.env` switch, plus a quality check against Groq.
-2. [ ] Pull request `admin` → `main`.
-3. [ ] Phone-size check of the studio and landing page.
-4. [ ] Server setup once the Oracle server exists:
+2. [ ] Merge `cashfree` → `admin`, then pull request `admin` → `main`.
+3. [ ] Cashfree before going live: `PUBLIC_APP_URL` (https) or the webhook URL in the Cashfree dashboard, then one real small payment.
+4. [ ] Phone-size check of the studio and landing page.
+5. [ ] Server setup once the Oracle server exists:
    - Docker and Caddy;
    - daily backups;
    - deploy on push.
-5. [ ] Safety:
+6. [ ] Safety:
    - moderation;
    - Sentry and an uptime check;
    - a daily cost alert.
-6. [ ] Clean-ups:
+7. [ ] Clean-ups:
    - remove the ₹50 "new year" test offer on Creator;
+   - update the `vercel-temp` policy pages from Razorpay to Cashfree;
    - enter real API prices in Admin → API usage.
 
 **Decisions:** trial watermark; GST invoice or receipt; per-user daily cap.
@@ -52,9 +54,10 @@ The product is built and tested locally from end to end:
 **Owner's accounts**
 1. [ ] Buy the domain.
 2. [ ] Oracle Pay As You Go upgrade (support request 17000304). Then create the free Arm server, and stop the old E3 instance.
-3. [ ] Razorpay:
-   - wait for the category change to SaaS (ticket #22354257);
-   - after activation, add SocialStudio as a website, then live keys and the webhook.
+3. [ ] Payment gateway:
+   - [x] Razorpay: rejected on 13 Dec (ticket #22354257), dropped;
+   - [x] Cashfree onboarding (Digital Goods → Software Applications), test and live keys in `.env`;
+   - [ ] Cashfree production activation (the Prod side said "Product is not activated" on 13 Dec), then switch to Live in Admin → Payments.
 4. [ ] Clerk production instance.
 5. [ ] Paid Groq or an OpenAI key; Cloudflare Workers Paid.
 6. [ ] Meta:
@@ -125,7 +128,7 @@ The product is built and tested locally from end to end:
 - [x] Overview: money, users, reels (`fc2ac21`)
 - [x] Users: search, filters, sort by reels or spent, Instagram capsule linking to the profile, credits, manual sale, block (`47b621a`, `d7ce8c3`, `e2b662e`)
 - [x] Plans with offer prices (`152c9d7`)
-- [x] Payments with filters, totals and CSV (`9155ed9`)
+- [x] Payments with filters, totals and CSV (`9155ed9`); Cashfree test/live switch, Test badge, test payments left out of totals (branch `cashfree`)
 - [x] Contact us inbox with reply by email (`c7144bf`)
 - [x] Banner: Offer, Sale or Notice style, choice of icon (including Gift and Snowman), button, when it shows again, end date (`712dd39`, `09176bd`, `eeee6ca`, `f369292`, `05cd8e7`)
 - [x] API usage: cost per reel, service, day and user (`7f8b063`)
@@ -180,11 +183,27 @@ ChatGPT projects used for manual mode: **Behind The Tech — Script (Kit)** and 
 - [ ] Free trial: 2 credits (done), watermark (to do)
 - [x] Admin panel (Part E)
 
-## Phase 3 — Payments with Razorpay 🟡
+## Phase 3 — Payments with Cashfree 🟡
+
+Razorpay rejected the account on 13 Dec (an unregistered individual selling reel software), so the gateway is now **Cashfree** (branch `cashfree`, `c9f1231`). The Razorpay lines below are the 12 Dec test-mode work, replaced by Cashfree.
+
+**Cashfree (13 Dec):**
+- [x] `src/modules/payments/cashfree.ts`: orders, payments, webhook signature (base64 HMAC of timestamp + body), mobile-number cleaning
+- [x] Two key sets in `.env` (`CASHFREE_TEST_*`, `CASHFREE_LIVE_*`); `CASHFREE_MODE` is the default; Admin → Payments switches test/live (saved in `payment_settings`, logged in the admin log, "Follow .env" to reset)
+- [x] `POST /order` (server price, Cashfree order), `POST /verify` (reads the order's payments, checks the amount, adds credits once), signed `POST /webhook` for closed tabs
+- [x] Checkout pop-up in Buy credits; asks for a mobile number when the account has none; a return from Cashfree's page (`/?cf_order=`) finishes the order
+- [x] Test payments: `mode: 'test'`, Test badge for users and admin, left out of revenue, totals and "spent"
+- [x] Policy, checkout and payments texts name Cashfree
+- [x] Sandbox test (13 Dec): ₹50 Creator pack by sandbox net banking → 40 credits added, Paid · Test in Credits → Payments; admin switch checked against the database
+- [ ] Webhook hit by Cashfree for real (needs a public https URL; tested with simulated signatures only)
+- [ ] Production activation, then one real small payment
+- [ ] Merge `cashfree` into `admin`
+
+**Razorpay (12 Dec, replaced):**
 
 Packs are one-time credit packs from the plan master (no renewals). Code: `src/modules/payments/`, `dashboard/src/pages/credits/` (Credits page: Buy credits, Credit history and Payments tabs), `PaymentSuccess.jsx`, `lib/checkout.js`.
 
-- [ ] Paperwork: KYC rejected on 13 Dec for the "Social networking" category; ticket #22354257 asks for SaaS. Then swap in live keys
+- [x] Paperwork: KYC rejected on 13 Dec, first for the "Social networking" category, then on ticket #22354257 (unregistered individual, reel SaaS); Razorpay dropped
 - [x] Credits page (Studio / Credits), balance on top of every tab: **Buy credits** (packs from the plan master, Pay opens Razorpay checkout), **Credit history** (passbook with reel titles linked to the reel, 50 at a time with Load more), **Payments** (every pack bought or tried: paid, failed with reason, cancelled, not completed; payment id). Preferences keeps one Credits line with View history / Buy credits
 - [x] Server prices the order itself (`POST /api/payments/order`); `POST /verify` checks the checkout signature, fetches the payment from Razorpay, checks order and amount, captures if only authorised, then adds credits and marks the purchase paid in one transaction
 - [x] Webhook `POST /api/payments/webhook` with signature check (`RAZORPAY_WEBHOOK_SECRET`) for tabs closed mid-payment; credits are added once whichever path arrives first
@@ -193,9 +212,9 @@ Packs are one-time credit packs from the plan master (no renewals). Code: `src/m
 - [x] Entry points: Overview credits card, sidebar credits chip and Buy credits item, Preferences, out-of-credits message on Create reel
 - [x] Landing: Buy <pack> → sign up / sign in → Buy credits opens with that pack selected (kept for an hour in localStorage)
 - [x] Test mode (12 Dec): success (Starter, Netbanking), cancel, repeat confirmation adds nothing, pack picked before sign-in
-- [ ] Webhook set up in the Razorpay dashboard (needs a public URL), and its secret in `.env`
+- [x] ~~Webhook set up in the Razorpay dashboard~~ (not needed: Razorpay dropped)
 - [x] Terms, Privacy and Refund pages
-- [ ] GST invoices (Razorpay receipts for now)
+- [ ] GST invoices (Cashfree receipts for now)
 - [ ] Failure with a test card
 
 ## Phase 4 — Website and UI ✅
@@ -264,6 +283,8 @@ See the checklist in [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#phase-7--launch-che
 
 | Date | Commit | What |
 |---|---|---|
+| 13 Dec 2026 | `c9f1231` (branch `cashfree`) | Payments: Cashfree instead of Razorpay, test/live switch in admin, test payments out of revenue; sandbox payment passed |
+| 13 Dec 2026 | branch `story-shots` (not merged) | Tried 2 story pictures + camera cuts in the hook; admin's pipeline kept |
 | 13 Dec 2026 | `1421c2f`, `3680780` | Docs: production plan brought up to date; theme plan (parked until after launch) |
 | 13 Dec 2026 | `d7ce8c3`, `e2b662e` | Admin users: sort by reels or spent, spaced columns, ₹0, Instagram capsules linking to the profile |
 | 13 Dec 2026 | `9dc7ba6` | Landing: plan cards could stay invisible when the plans loaded last |

@@ -1,22 +1,22 @@
 # SocialStudio — Production Plan
 
-*Written 5 Dec 2026 · Updated 13 Dec 2026 (branch `admin`). Related: [META_APP_REVIEW.md](META_APP_REVIEW.md), [THEME_PLAN.md](THEME_PLAN.md), [PROJECT_STATUS.md](PROJECT_STATUS.md) (its 12 Dec summary is out of date; this file is current).*
+*Written 5 Dec 2026 · Updated 13 Dec 2026 (branch `cashfree`, made from `admin`). Related: [META_APP_REVIEW.md](META_APP_REVIEW.md), [THEME_PLAN.md](THEME_PLAN.md), [PROJECT_STATUS.md](PROJECT_STATUS.md) (its 12 Dec summary is out of date; this file is current).*
 
 ## Where we are (13 Dec 2026)
 
-The product is built and tested locally, end to end: reel engine with themes and genres, the user studio, credits, Razorpay checkout (test mode), Instagram publishing, the public website and the admin panel. What is left is mostly **accounts, paperwork and the server** (domain, hosting, Razorpay activation, Meta App Review), plus a few pieces of code.
+The product is built and tested locally, end to end: reel engine with themes and genres, the user studio, credits, Cashfree checkout (sandbox-tested), Instagram publishing, the public website and the admin panel. What is left is mostly **accounts, paperwork and the server** (domain, hosting, Cashfree production activation, Meta App Review), plus a few pieces of code.
 
 | Phase | Status |
 |---|---|
 | 0. Reel engine | ✅ Done |
 | A. Reel quality, themes, genres | ✅ Done (a few extra scene types moved to later) |
 | B. User flow | ✅ Done |
-| C. Plans, payments, credits | ✅ Done in Razorpay **test mode**; live keys wait for KYC |
+| C. Plans, payments, credits | ✅ Done with Cashfree in **test mode** (sandbox payment passed 13 Dec); live waits for Cashfree activation |
 | D. Instagram publishing | ✅ Built and live-tested; public use waits for Meta App Review |
 | E. Admin panel | ✅ Done |
 | 1. Automation with OpenAI | 🟡 Studio flow done on Groq; **OpenAI provider not written yet** |
 | 2. Accounts, credits, limits | 🟡 Done except trial watermark and per-user daily caps |
-| 3. Payments | 🟡 Built and tested; waiting for Razorpay activation |
+| 3. Payments | 🟡 Cashfree built and sandbox-tested (branch `cashfree`); waiting for production activation |
 | 4. Website and UI | ✅ Done; phone-size check left |
 | 5. Server and deploy | ⬜ Waiting for the Oracle server and a domain |
 | 6. Safety, legal, monitoring | 🟡 Legal pages done; moderation and monitoring not started |
@@ -42,9 +42,14 @@ The product is built and tested locally, end to end: reel engine with themes and
   - our failures put the credit back;
   - every change is one passbook line, written in a MongoDB transaction;
   - Credits page with Buy, Credit history and Payments tabs; amber/rose for low or empty balances.
-- **Payments (test mode):**
+- **Payments (Cashfree, test mode; branch `cashfree`, 13 Dec):**
+  - Razorpay rejected the account (an unregistered individual selling reel software), so payments moved to **Cashfree**;
   - plan master in MongoDB: Starter ₹599/15, Creator ₹1,199/40, Pro ₹2,499/100, as one-time packs that never expire;
-  - the server sets the price; checkout signature and payment are checked; the webhook adds credits once;
+  - the server sets the price and opens a Cashfree order; Cashfree's checkout pop-up takes UPI, cards, net banking and wallets;
+  - when the pop-up closes, the server asks Cashfree for the order's payments and adds the credits once; a signed webhook does the same if the tab was closed;
+  - Cashfree needs a mobile number: accounts without one are asked once before the pop-up;
+  - **test/live switch:** test and live keys both sit in `.env`, `CASHFREE_MODE` sets the default, and Admin → Payments can switch (logged); test payments get a Test badge and stay out of revenue;
+  - a ₹50 sandbox payment passed end to end on 13 Dec (40 credits added, Test badge in Credits → Payments);
   - success page; landing "Buy pack" → sign-up → pack preselected.
 - **Instagram:**
   - an English caption is written with every script;
@@ -58,29 +63,32 @@ The product is built and tested locally, end to end: reel engine with themes and
 - **Admin panel (`/admin`, owner only, with two-factor sign-in):**
   - Overview;
   - Users: search, filters, sort by reels or spent, Instagram link, give or remove credits, manual sale, block;
-  - Plans, with offer prices; Payments, with CSV; Contact inbox;
+  - Plans, with offer prices; Payments, with the Cashfree test/live switch and CSV; Contact inbox;
   - Banner: Offer, Sale or Notice style, choice of icon, when it shows again, end date;
   - API usage: cost per reel, service, day and user.
-- **Temporary public site for Razorpay:**
+- **Temporary public site (made for Razorpay):**
   - branch `vercel-temp` builds the website without sign-in ("Opening soon");
-  - live at https://social-studio-olive.vercel.app, used for the Razorpay category change and Meta's policy links.
+  - live at https://social-studio-olive.vercel.app, used for the Razorpay category change and Meta's policy links;
+  - its policy pages still name Razorpay: update them to Cashfree (Cashfree may check them).
 
 ### What is left
 
 **Code (can be done any time):**
 1. **OpenAI provider** behind a `.env` switch, so launch day really is config only, plus a side-by-side quality check against Groq.
-2. **Merge `admin` → `main`** (pull request); `main` is far behind.
-3. **Phone-size check** of the studio and landing page.
-4. **Server setup** once the Oracle server exists:
+2. **Merge `cashfree` → `admin`** once you're happy with it, then **`admin` → `main`** (pull request); `main` is far behind.
+3. **Cashfree before going live:** set `PUBLIC_APP_URL` (https) so orders carry the webhook and return URLs, or add the webhook in the Cashfree dashboard; then one real small payment. The webhook has only been tested with simulated signatures so far.
+4. **Phone-size check** of the studio and landing page.
+5. **Server setup** once the Oracle server exists:
    - Docker (a `Dockerfile` exists) and Caddy for HTTPS;
    - daily MongoDB backups;
    - deploy on push (no CI file yet).
-5. **Safety:**
+6. **Safety:**
    - topic and script moderation;
    - error tracking (Sentry) and an uptime check;
    - an alert when the daily API cost passes a limit.
-6. Small clean-ups:
+7. Small clean-ups:
    - remove the ₹50 "new year" test offer on Creator;
+   - update the `vercel-temp` policy pages from Razorpay to Cashfree;
    - enter real API prices in Admin → API usage → Prices.
 
 **Decisions:**
@@ -89,11 +97,12 @@ The product is built and tested locally, end to end: reel engine with themes and
 - per-user daily reel cap.
 
 **Accounts and paperwork (owner):**
-1. **Domain:** buy one. Clerk production, Meta and Razorpay need it, and Vercel Hobby is non-commercial.
+1. **Domain:** buy one. Clerk production, Meta and Cashfree's webhook need it, and Vercel Hobby is non-commercial.
 2. **Oracle:** Pay As You Go upgrade (support request 17000304). Then create the free Arm server, and stop the old paid E3 instance.
-3. **Razorpay:**
-   - category change to SaaS (ticket #22354257, raised 13 Dec);
-   - after activation: add SocialStudio as a website, then live keys and the webhook.
+3. **Payment gateway:**
+   - Razorpay: rejected on 13 Dec (ticket #22354257) for an unregistered individual selling reel software; dropped;
+   - **Cashfree:** onboarding done on 13 Dec under Digital Goods → Software Applications (Excluding Games); test and live keys are in `.env`;
+   - Cashfree's production side still said "Product is not activated" on 13 Dec: wait for activation (or ask their support), then switch to Live in Admin → Payments.
 4. **Clerk production instance:** needs the domain.
 5. **Paid services:** paid Groq or an OpenAI key; Cloudflare Workers Paid for images (the free quota is about 8 images a day).
 6. **Meta:**
@@ -103,7 +112,7 @@ The product is built and tested locally, end to end: reel engine with themes and
    Steps are in [META_APP_REVIEW.md](META_APP_REVIEW.md).
 7. **Vercel:** switch the production branch back from `vercel-temp` when the full app is deployed.
 
-**The order everything depends on:** domain → Oracle server → deploy → Clerk production → Razorpay live keys → Meta App Review → soft launch. Start business verification and the Razorpay follow-up now; both involve waiting.
+**The order everything depends on:** domain → Oracle server → deploy → Clerk production → Cashfree live (activation + webhook) → Meta App Review → soft launch. Start business verification and the Cashfree activation follow-up now; both involve waiting.
 
 **After launch:** System / Light / Dark themes, see [THEME_PLAN.md](THEME_PLAN.md).
 
@@ -132,7 +141,7 @@ The reel engine works and makes good reels on your own PC. To sell it as a produ
 
 This order replaces the phase order below; the phases stay as the full checklist.
 
-**Final day only:** switch Groq → OpenAI by changing `.env` (no code), then deploy and set up auto-deploy. Everything else is built and tested locally first. Do early anyway: Razorpay KYC, buy the domain, a short OpenAI quality test, try creating the Oracle server.
+**Final day only:** switch Groq → OpenAI by changing `.env` (no code), then deploy and set up auto-deploy. Everything else is built and tested locally first. Do early anyway: payment gateway activation (now Cashfree), buy the domain, a short OpenAI quality test, try creating the Oracle server.
 
 ### Part A — Reel quality, themes and genres ✅ (done 11–12 Dec)
 
@@ -179,12 +188,12 @@ The new scenes are shared: any genre can use chart, compare, stat, timeline and 
 - Advanced tools (paste script, JSON plan, pronunciations, logos, manual prompts) only for the admin account.
 - **Credits:** 1 credit per reel, taken at start; extra regenerations and re-renders use part of a credit; a failure caused by us puts the credit back (not a money refund).
 
-### Part C — Plans, payments and credits ✅ in test mode (done 12 Dec)
+### Part C — Plans, payments and credits ✅ in test mode (done 12 Dec; Cashfree since 13 Dec)
 
-*Built and tested in Razorpay test mode, with the webhook tested by simulated signed events. The admin page for plans is done (Admin → Plans, with offer prices). Live keys and the real webhook wait for Razorpay activation.*
+*First built on Razorpay test mode (12 Dec). Razorpay rejected the account on 13 Dec, so the gateway was switched to Cashfree (branch `cashfree`): a sandbox payment passed end to end, and Admin → Payments has a test/live switch. The admin page for plans is done (Admin → Plans, with offer prices). Live payments wait for Cashfree's production activation and a public webhook URL.*
 
 - **Plan master** (MongoDB `plans`, done 12 Dec): name, price, MRP, credits, features, popular tag, active, sort order. One-time credit packs that never expire; plans differ only in credits. Landing pricing reads it; edited in Admin → Plans (with offer price, label and end date).
-- **Purchase:** pick plan → server creates a `subscriptions` row (status created) and a Razorpay order → Razorpay checkout → our server checks the checkout signature and confirms the payment with Razorpay (and the **webhook** does the same if the tab was closed), marks the order paid and adds credits once (repeats ignored). The browser never sets the price or the credits.
+- **Purchase:** pick plan → server creates a `subscriptions` row (status created) and a Cashfree order → Cashfree checkout pop-up → our server reads the order's payments from Cashfree and checks the amount (and the signed **webhook** does the same if the tab was closed), marks the order paid and adds credits once (repeats ignored). The browser never sets the price or the credits.
 - **Credits (done 12 Dec):** balance in `users.credits`; every change is one `credit_ledger` line (unique key, balance after) written in the same MongoDB transaction; `completePurchase` adds a pack's credits and marks the subscription paid in one transaction. History on the Credits page (Credit history tab).
 - **No refunds:** shown clearly before payment and on the required "Refund and Cancellation Policy" page.
 
@@ -205,7 +214,7 @@ Lives in `admin/` and is served at `/admin`. Only the owner's account gets in, a
 | Overview | Money (today, this month, all time, paying users), users (new, blocked) and reels (created, finished, failed or refunded) |
 | Users | Search; filter All, Paying or Blocked; sort by reels or spent; Instagram link. The user's page: give or remove credits, record a manual sale, block |
 | Plans | Edit packs; offer price with label, on/off switch and end date |
-| Payments | Razorpay and manual sales, filters, totals, CSV export |
+| Payments | Cashfree test/live switch; Cashfree and manual sales, filters, totals (test payments left out), CSV export |
 | Contact us | Inbox, reply by email, mark answered |
 | Banner | One announcement on the landing pages and/or studio: Offer, Sale or Notice style, icon, button, when it shows again, end date |
 | API usage | Every paid AI call; cost per day, service, reel and user; margin per pack (needs real prices entered) |
@@ -216,13 +225,13 @@ Lives in `admin/` and is served at `/admin`. Only the owner's account gets in, a
 |---|---|---|---|
 | 1 | Full automation with OpenAI | Week 1 | 🟡 Studio flow done on Groq; OpenAI provider left |
 | 2 | Accounts, credits and limits | Week 2 | 🟡 Watermark and daily caps left |
-| 3 | Payments with Razorpay | Weeks 2–3 | 🟡 Test mode done; waiting for activation |
+| 3 | Payments (Cashfree; Razorpay rejected) | Weeks 2–3 | 🟡 Sandbox-tested; waiting for Cashfree activation |
 | 4 | Website and UI | Weeks 3–4 | ✅ Phone check left |
 | 5 | Server, storage and deploy | Week 5 | ⬜ Waiting for server and domain |
 | 6 | Safety, legal pages and monitoring | Week 6 | 🟡 Legal pages done |
 | 7 | Launch | Weeks 7–8 | ⬜ |
 
-Each phase builds on the one before. Only the Razorpay paperwork should start in week 1, alongside Phase 1.
+Each phase builds on the one before. Only the payment gateway paperwork should start in week 1, alongside Phase 1.
 
 ---
 
@@ -272,15 +281,15 @@ Each phase builds on the one before. Only the Razorpay paperwork should start in
 
 **Done when:** a test user with 0 credits can't start a reel, and every action shows the right credit change.
 
-## Phase 3 — Payments with Razorpay (about 1 week)
+## Phase 3 — Payments (Cashfree; first planned with Razorpay) (about 1 week)
 
 **Goal:** users buy a monthly plan or extra credits, and credits are added automatically.
 
 > **Status 13 Dec:**
 > - *Changed:* plans are **one-time credit packs** that never expire, not monthly subscriptions. There's no renewal and no cancel button, so steps 1 and 4 below no longer apply. The page is called **Credits**, not Billing.
-> - *Done in test mode:* checkout, signature and payment check, webhook, and the Credits page with payment history.
-> - *Paperwork:* KYC was rejected on 13 Dec because the category was "Social networking". Ticket #22354257 asks Razorpay to change it to SaaS, with https://social-studio-olive.vercel.app as the website.
-> - *Left:* activation → live keys → real webhook URL → one real payment test; decide on GST invoices.
+> - *Gateway changed:* Razorpay's KYC was rejected (first for the "Social networking" category, then on ticket #22354257 because it doesn't onboard an unregistered individual selling reel software). Payments now use **Cashfree** (branch `cashfree`). The Razorpay steps below are kept for history.
+> - *Done in test mode (Cashfree):* order, checkout pop-up, payment check, signed webhook, mobile-number prompt, return from Cashfree's page, test/live switch in Admin → Payments, test payments kept out of revenue. A ₹50 sandbox payment passed on 13 Dec.
+> - *Left:* Cashfree production activation → `PUBLIC_APP_URL` / webhook URL → switch to Live → one real small payment; merge `cashfree` into `admin`; decide on GST invoices.
 
 **Before coding (paperwork — start early, approval can take 1–2 weeks):**
 
@@ -367,7 +376,7 @@ Each phase builds on the one before. Only the Razorpay paperwork should start in
 4. **Queue (done 12 Dec):** render jobs in MongoDB (no Redis), worker inside the API or `npm run worker` on separate machines, "Queued → Rendering → Done" in the dashboard.
 5. **Run the parts:** API, dashboard + landing page (built files), Redis, worker. Put Caddy or Nginx in front for HTTPS.
 6. **Move MongoDB** from your laptop. Copy only what you need (users, reels, pronunciations, logos).
-7. **Put all keys in the server's `.env`** (OpenAI, Sarvam, Groq, Clerk, Razorpay, storage). Never put keys in Git.
+7. **Put all keys in the server's `.env`** (OpenAI, Sarvam, Groq, Clerk, Cashfree, storage). Never put keys in Git.
 8. **Keep Redis private:** never open it to the internet; use a password and turn on saving to disk.
 9. **Auto-clean files:** delete temp render files after each reel, and delete user videos after 30 days (tell users on the site).
 10. **Daily backup** of the database and of `media/logos` and `media/pronunciations.json`.
@@ -397,7 +406,7 @@ Each phase builds on the one before. Only the Razorpay paperwork should start in
 4. Run every topic and script through the **OpenAI moderation check** (free). Refuse hate, adult, violent or political-attack content.
 5. **Logos rule:** real company logos are used only to explain how a product works (news/education use). Say in the Terms that users are responsible for how they post videos.
 
-**Legal pages (required by Razorpay too)**
+**Legal pages (required by the payment gateway too)**
 
 6. **Terms of Service**, **Privacy Policy**, **Refund and Cancellation Policy**, **Contact Us** with a real email and address. Start from a template and adjust it; get a lawyer to check once you earn steadily.
 7. Tell users which services process their data (OpenAI, Sarvam, Clerk, storage).
@@ -428,7 +437,7 @@ Each phase builds on the one before. Only the Razorpay paperwork should start in
 
 - [ ] 20 one-click test reels look good (Phase 1)
 - [ ] Credits and limits tested with a fake user (Phase 2)
-- [ ] Razorpay live, one real ₹1 payment tested and refunded (Phase 3)
+- [ ] Cashfree live, one real small payment tested and refunded (Phase 3)
 - [ ] Landing page, pricing and the legal pages are live at the real domain (Phases 4 and 6). They are live on the temporary Vercel site now
 - [ ] Live domain with HTTPS, backups on, alerts on (Phases 5 and 6)
 - [ ] Spend limits set on every API dashboard
@@ -500,4 +509,4 @@ One automatic reel costs about ₹12–20; the server starts at ₹0 (Oracle fre
 
 **Capacity:** one 4-CPU render worker ≈ 12–15 reels an hour ≈ 100–200 paying users. At 1,000 users, about 7–8 workers at peak.
 
-**Time plan:** about 6–8 weeks of work in total. Start the Razorpay paperwork in week 1 because approval takes time.
+**Time plan:** about 6–8 weeks of work in total. Start the payment gateway paperwork in week 1 because approval takes time.
