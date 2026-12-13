@@ -215,7 +215,6 @@ export function resolveReel(rawInput: unknown, segments: NarrationSegment[]): Re
       at: (resolveTimes({ at: mark.at }, 0, segments, issues, `chapters.marks[${i}]`) as { at: number }).at })),
   };
   if (issues.length) throw new KitCueError(issues);
-  placeBridge(shots);
   addCameraCuts(shots);
   const last = segments[segments.length - 1];
   const warnings: string[] = [];
@@ -272,36 +271,6 @@ export function validateBeat(input: unknown, assetIds: string[], segments: Narra
   return { beat, issues };
 }
 
-/** Frames the bridge object stays up before the cut: long enough to read, short enough not to stall the reel. */
-export const bridgeHold = { min: 75, max: 240 } as const;
-
-/**
- * The bridge only works on the story shot that hands over to the explanation. Wherever the director put it, it moves to
- * that shot, rises between 2.5 and 8 seconds before the cut, and its result appears once the object is up.
- * Times are local frames of the shot (already resolved).
- */
-export function placeBridge(shots: ResolvedShot[]) {
-  const scenes = shots.map(shot => shot.scene as any);
-  const source = scenes.findIndex(scene => scene.kind === 'story' && scene.bridge);
-  if (source < 0) return;
-  const bridge = scenes[source].bridge;
-  for (const scene of scenes) if (scene.kind === 'story') delete scene.bridge;
-  const handover = shots.findIndex((shot, i) => shot.scene.kind === 'story' && shots[i + 1] && !['story', 'cta'].includes(shots[i + 1].scene.kind));
-  if (handover < 0) return;
-  const { duration } = shots[handover];
-  if (duration < bridgeHold.min + 10) return;
-  // A bridge that came from another shot carries that shot's times: it rises a comfortable 3.5 s before the cut.
-  if (source !== handover) {
-    bridge.at = duration - 105;
-    if (bridge.done) bridge.done.at = bridge.at + 40;
-  }
-  bridge.at = Math.min(duration - bridgeHold.min, Math.max(duration - bridgeHold.max, 0, bridge.at));
-  if (bridge.done) bridge.done.at = Math.min(duration - 28, Math.max(bridge.at + 18, bridge.done.at));
-  // A zero amount ("₹0") is a slot the script had no value for; the screen reads better without it.
-  if (bridge.value && /^[₹$]?\s*0+([.,]0+)?$/.test(String(bridge.value).trim())) delete bridge.value;
-  scenes[handover].bridge = bridge;
-}
-
 /** Longest a story framing stays on screen before the camera cuts to a new framing of the same picture (4 s). */
 export const longestFraming = 120;
 const nextFrame = { wide: 'medium', medium: 'close', close: 'medium' } as const;
@@ -314,7 +283,8 @@ export function addCameraCuts(shots: ResolvedShot[]) {
   for (const shot of shots) {
     const scene = shot.scene as any;
     if (scene.kind !== 'story' || scene.takeaways) continue;
-    const end = scene.bridge ? scene.bridge.at : shot.duration;
+    // The dive into the explanation starts here; the camera is already pushing in.
+    const end = scene.zoomAt ?? shot.duration;
     const poses: any[] = [{ image: scene.image, at: 0, frame: scene.frame ?? 'wide', focus: scene.focus }, ...(scene.poses ?? []).map((pose: any) => ({ frame: 'wide', ...pose }))]
       .sort((a, b) => a.at - b.at);
     const added: any[] = [];

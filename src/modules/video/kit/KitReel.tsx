@@ -53,10 +53,6 @@ function Transition({ shot, next, prev, children }: { shot: ResolvedShot; next?:
   const f = useCurrentFrame();
   const story = shot.scene.kind === 'story';
   const focus = story ? (shot.scene as any).focus as { x: number; y: number } : undefined;
-  // With a bridge, the object has already grown to fill the frame: the story simply gives way to the explanation.
-  if (story && (shot.scene as any).bridge && next && next.scene.kind !== 'cta') {
-    return <AbsoluteFill style={{ opacity: interpolate(f, [shot.duration, shot.duration + 8], [1, 0], clamp) }}>{children}</AbsoluteFill>;
-  }
   if (story && focus && next && next.scene.kind !== 'story' && next.scene.kind !== 'cta') {
     const start = shot.duration - IRIS;
     const r = interpolate(f, [start, shot.duration + 8], [0, 2300], { ...clamp, easing: t => t * t });

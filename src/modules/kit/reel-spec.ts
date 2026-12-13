@@ -22,7 +22,6 @@ export const cameraMoves = ['push', 'pull', 'pan-left', 'pan-right', 'still'] as
 export const storyEffects = ['steam', 'rain', 'snow', 'dust', 'sparkle', 'fireflies'] as const;
 /** Virtual camera framing on one picture: the same drawing becomes a wide, medium or close shot (no extra picture needed). */
 export const shotFrames = ['wide', 'medium', 'close'] as const;
-export const bridgeDevices = ['phone', 'card', 'paper'] as const;
 const storyScene = z.strictObject({
   kind: z.literal('story'),
   image: short(120).describe('Image asset id from assets[]'),
@@ -56,18 +55,6 @@ const storyScene = z.strictObject({
   })).max(5).optional(),
   move: z.enum(cameraMoves).optional().describe('Camera move for the first image; default push'),
   frame: z.enum(shotFrames).optional().describe('Framing of the first image; default wide'),
-  // The bridge: the story's key object (a phone, a card, a paper) rises out of the picture with real UI on it,
-  // then grows to fill the screen and becomes the explanation canvas. Drawn by the kit, never by the image model.
-  bridge: z.strictObject({
-    device: z.enum(bridgeDevices),
-    at: cue.describe('The object rises out of the picture on this word'),
-    app: short(20).optional().describe('App or issuer name on top of the screen'),
-    logo: z.string().optional(),
-    label: short(28).describe('What the screen says, e.g. "Paying Maggi Uncle", "FASTag wallet"'),
-    value: short(14).optional().describe('The big value, e.g. "₹180"'),
-    action: short(14).optional().describe('Button or stamp text, e.g. "PAY", "Scan & Pay"'),
-    done: z.strictObject({ text: short(22), tone, at: cue }).optional().describe('Status that replaces the button, e.g. "✓ ₹85 deducted"'),
-  }).optional(),
   fx: z.array(z.enum(storyEffects)).max(2).optional().describe('Moving atmosphere drawn over the image'),
 });
 

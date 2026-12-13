@@ -155,44 +155,25 @@ export function useSparePoses(spec: ReelSpec, segments: NarrationSegment[]) {
 const toneNames = new Set(['cyan', 'purple', 'green', 'amber', 'red', 'white']);
 
 /**
- * The hook as a short film, whatever the model wrote: at least 3 shots (wide, closer, the moment, close on the object),
- * made from the 2 pictures with the camera, and the bridge into the explanation when the outline found one.
+ * The hook as a short film made from the 2 pictures, whatever the model wrote: at least 3 shots
+ * (wide → medium → the moment → close), cut with the camera, so no extra picture is needed.
  */
-export function storyShots(spec: ReelSpec, segments: NarrationSegment[], bridge?: OutlineBridge) {
+export function storyShots(spec: ReelSpec, segments: NarrationSegment[]) {
   const hookBeat = spec.beats[0];
   const hook = hookBeat?.shots[0]?.scene;
   if (!hook || hook.kind !== 'story') return spec;
   // Models sometimes write a colour as the accent ("accent": "amber"); that would print the word.
   if (hook.question?.accent && toneNames.has(hook.question.accent.toLowerCase())) delete hook.question.accent;
   if (hook.title?.accent && toneNames.has(hook.title.accent.toLowerCase())) delete hook.title.accent;
-  // Every spoken word of the hook as a cue, to place shots at even points.
   const words: string[] = [];
   for (let scene = hookBeat.scenes[0]; scene <= hookBeat.scenes[1]; scene++) segments[scene]?.words.forEach((_, i) => words.push(`${scene}@${i}`));
+  if (hookBeat.shots.length > 1 || words.length < 8 || 1 + (hook.poses?.length ?? 0) >= 3) return spec;
   const cueAt = (fraction: number) => words[Math.min(words.length - 1, Math.max(1, Math.floor(words.length * fraction)))];
-  const lastShot = hookBeat.shots.at(-1)!.scene;
-  if (bridge && lastShot.kind === 'story' && !spec.beats.some(beat => beat.shots.some(shot => shot.scene.kind === 'story' && shot.scene.bridge))) {
-    const at = words.length ? cueAt(0.62) : undefined;
-    const doneAt = words.length ? cueAt(0.8) : undefined;
-    if (at && doneAt) lastShot.bridge = { device: bridge.device, at, label: bridge.label,
-      ...(bridge.app ? { app: bridge.app } : {}), ...(bridge.logo ? { logo: bridge.logo } : {}), ...(bridge.value ? { value: bridge.value } : {}),
-      ...(bridge.action ? { action: bridge.action } : {}), ...(bridge.done ? { done: { text: bridge.done, tone: 'green' as const, at: doneAt } } : {}) };
-  }
-  // A zero amount ("₹0") is the model filling a slot the script has no value for; the screen reads better without it.
-  for (const beat of spec.beats) for (const shot of beat.shots) {
-    const scene = shot.scene;
-    if (scene.kind === 'story' && scene.bridge?.value && /^[₹$]?\s*0+([.,]0+)?$/.test(scene.bridge.value.trim())) delete scene.bridge.value;
-  }
-  if (hookBeat.shots.length > 1 || words.length < 8) return spec;
-  const shots = 1 + (hook.poses?.length ?? 0);
-  if (shots >= 3) return spec;
   const second = spec.assets[1]?.id;
   const used = new Set((hook.poses ?? []).map(pose => pose.image));
-  const add: NonNullable<typeof hook.poses> = [];
-  // wide → medium on the faces/object → the moment (picture 2) → close on the object.
-  // Shots land before the bridge (about 62% in), so the object rises out of the close-up.
-  add.push({ image: hook.image, at: cueAt(0.2), frame: 'medium', move: 'pan-right' });
-  if (second && !used.has(second)) add.push({ image: second, at: cueAt(0.38), move: 'push' });
-  if (second) add.push({ image: second, at: cueAt(0.52), frame: 'close', move: 'pull' });
+  const add: NonNullable<typeof hook.poses> = [{ image: hook.image, at: cueAt(0.22), frame: 'medium', move: 'pan-right' }];
+  if (second && !used.has(second)) add.push({ image: second, at: cueAt(0.45), move: 'push' });
+  if (second) add.push({ image: second, at: cueAt(0.68), frame: 'close', move: 'pull' });
   const taken = new Set((hook.poses ?? []).map(pose => pose.at));
   hook.poses = [...(hook.poses ?? []), ...add.filter(pose => !taken.has(pose.at))].slice(0, 5);
   return spec;
@@ -382,21 +363,18 @@ function fitLimits(raw: any, issues: any[]) {
 }
 
 export type DirectorProgress = { message: string; completed: number; total: number };
-type OutlineBridge = { device: 'phone' | 'card' | 'paper'; app?: string; logo?: string; label: string; value?: string; action?: string; done?: string; word?: string };
 type Outline = { header: ReelSpec['header']; assets: Array<{ id: string; prompt: string; role?: 'character' | 'scene'; reference?: string }>; chapters?: { labels: string[] };
-  bridge?: OutlineBridge;
   beats: Array<{ scenes: [number, number]; kind: string; intent: string }> };
 
 const outlineSystem = (genre?: string) => [guideIntroFor(genre), guideStructure, '## Scene kinds (summary)',
   Object.entries(kindGuides).map(([kind, text]) => `- ${kind}: ${text.split('\n')[0].replace(/^### kind "[^"]+" — /, '')}`).join('\n'), guideImages,
   `## Your task now: the OUTLINE only
 Return JSON: { "header": {"series","topic","brand"},
-"assets": [ {"id":"story","prompt":"<person descriptions + place + wide shot + key object position>"}, {"id":"story-2","reference":"story","prompt":"<same person descriptions word for word + the key moment, closer>"} ] (exactly 2),
-"bridge": {"device":"phone|card|paper","app":"≤20","logo":"<brand>","label":"≤28","value":"≤14","action":"≤14","done":"≤22","word":"<the spoken word where the person uses it>"} (the object of the hook that becomes the explanation; leave it out only when the story has no such object),
+"assets": [ {"id":"story","prompt":"<person descriptions + place + wide shot + key object position>"}, {"id":"story-2","reference":"story","prompt":"<same person descriptions word for word + the key moment>"} ] (exactly 2),
 "chapters": {"labels":[...]} (optional),
 "beats": [ { "scenes": [first,last], "kind": "story|phone|cards|flow|record|window|chart|compare|stat|timeline|diagram|cta", "intent": "1–3 sentences: what is on screen, which names/values, which words trigger the changes" } ] }
 Beats cover every narration scene once, in order, each beat 1–3 scenes (one idea per beat).
-First beat = story hook (kind story, 1–3 scenes of the real-life moment; it carries the bridge into the explanation), last = cta, the one before = story payoff (kind story, same image, warm). In between, use the genre's preferred scene kinds (best first: ${genreOf(genre).scenes.join(', ')}) and vary them: no two beats in a row of the same kind unless the idea continues.
+First beat = story hook (kind story), last = cta, the one before = story payoff (kind story, same image, warm). In between, use the genre's preferred scene kinds (best first: ${genreOf(genre).scenes.join(', ')}) and vary them: no two beats in a row of the same kind unless the idea continues.
 Write each intent concretely: the on-screen names, numbers and values from the script, and which spoken words trigger which change.`].join('\n\n');
 
 function beatSystem(kind: string, genre?: string) {
@@ -474,13 +452,6 @@ async function planOutline(ai: Provider, session: ScriptSession, segments: Narra
         payoff.intent = `Story payoff (hook image, warm grade, takeaways from these words). ${payoff.intent ?? ''}`;
         payoff.kind = 'story';
       }
-      // Only the hook and the payoff tell the story; a story beat in between becomes an explanation scene of the genre.
-      const explain = genreOf(session.genre).scenes.filter(kind => kind !== 'story' && kind !== 'cta');
-      for (let i = 1; i < beats.length - 2; i++) {
-        if (beats[i].kind !== 'story') continue;
-        beats[i].kind = explain.find(kind => kind !== beats[i - 1].kind && kind !== beats[i + 1].kind) ?? explain[0] ?? 'cards';
-        beats[i].intent = `Explain this on the canvas (no story picture). ${beats[i].intent ?? ''}`.trim();
-      }
       if (!candidate.assets?.some(asset => asset.role !== 'character')) throw new Error('add at least one story image asset (not only character sheets).');
       outline = candidate;
     } catch (error) { outlineError = (error as Error).message; console.warn(`[Director] Outline try ${attempt + 1} failed: ${outlineError}`); }
@@ -494,7 +465,7 @@ async function planOutline(ai: Provider, session: ScriptSession, segments: Narra
   outline.header = { series: cut(outline.header?.series, 24, genreOf(session.genre).series), topic: cut(outline.header?.topic, 20, cut(session.topic, 20, 'Tech')), brand: brandName(session.brand) };
   const safeId = (value: unknown) => String(value ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
   // Two pictures per reel: the wide shot, and the key moment drawn from it (so the people stay the same).
-  // Character sheets are never shown, so they are not made; the camera and overlays make every other shot.
+  // Character sheets are never shown, so they are not made; the camera makes every other shot.
   const pictures = outline.assets.filter(asset => asset.role !== 'character').slice(0, 2);
   const ids = new Set<string>();
   outline.assets = pictures.map((asset, index) => {
@@ -504,13 +475,6 @@ async function planOutline(ai: Provider, session: ScriptSession, segments: Narra
     return { id, prompt: cut(asset.prompt, 1200, `A real-life Indian scene that shows: ${session.storyboard.title}`).padEnd(20, '.') };
   });
   if (outline.assets[1]) outline.assets[1].reference = outline.assets[0].id;
-  const b = outline.bridge as any;
-  outline.bridge = b && ['phone', 'card', 'paper'].includes(b.device) && b.label ? {
-    device: b.device, label: cut(b.label, 28, 'Payment'),
-    ...(b.app ? { app: cut(b.app, 20, '') } : {}), ...(b.logo ? { logo: String(b.logo).slice(0, 40) } : {}),
-    ...(b.value ? { value: cut(b.value, 14, '') } : {}), ...(b.action ? { action: cut(b.action, 14, '') } : {}),
-    ...(b.done ? { done: cut(b.done, 22, '') } : {}), ...(b.word ? { word: String(b.word).slice(0, 40) } : {}),
-  } : undefined;
   return outline;
 }
 
@@ -573,7 +537,6 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
       `REEL: ${outline.header.topic} · story images (use these ids in image/poses): ${outline.assets.filter(a => a.role !== 'character').map(a => `${a.id} (${a.prompt.slice(0, 120)})`).join('; ')}`,
       `FULL PLAN (for continuity):\n${plan}`,
       `THIS BEAT (#${index}): scenes [${item.scenes.join(', ')}], kind "${item.kind}". Intent: ${item.intent}`,
-      ...(index === 0 && outline.bridge ? [`BRIDGE for this hook (required): put "bridge": ${JSON.stringify({ ...outline.bridge, word: undefined, done: outline.bridge.done ? { text: outline.bridge.done, tone: 'green', at: '<cue>' } : undefined, at: '<cue>' })} in the story scene. "at" = the word${outline.bridge.word ? ` "${outline.bridge.word}"` : ' where the person uses it'}; done.at a few words later. Set "focus" on that object.`] : []),
       ...words.map(scene => `SCENE ${scene} words: ${segments[scene].words.map((word, i) => `${i}:${word}`).join(' ')}`),
     ].join('\n\n');
     let accepted: ReelBeat | undefined;
@@ -623,7 +586,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     if (shot.scene.kind === 'cta') Object.assign(shot.scene, { kicker: genreOf(session.genre).ctaKicker, line: genreOf(session.genre).ctaLine });
   }
   const spec = useSparePoses({ version: 'kit/1', header: outline.header, assets: outline.assets, beats: beats as ReelBeat[] }, segments);
-  return { spec: storyShots(spec, segments, outline.bridge), model: ai.name, issues };
+  return { spec: storyShots(spec, segments), model: ai.name, issues };
 }
 
 /** The plain story or closing layout, used only when the model cannot produce a valid one of these two kinds. */

@@ -102,17 +102,12 @@ export type StoryProps = {
   move?: CameraMove;
   frame?: ShotFrame;
   fx?: StoryEffect[];
-  bridge?: Bridge;
 };
 type CameraMove = 'push' | 'pull' | 'pan-left' | 'pan-right' | 'still';
 type ShotFrame = 'wide' | 'medium' | 'close';
 type Pose = { image: string; at: number; focus: { x: number; y: number }; move?: CameraMove; frame?: ShotFrame; fx?: StoryEffect[] };
-export type Bridge = { device: 'phone' | 'card' | 'paper'; at: number; app?: string; logo?: string; label: string; value?: string; action?: string;
-  done?: { text: string; tone: Tone; at: number } };
 /** A medium or close shot is the same drawing with the camera moved in on the focus point. */
 const frameScale: Record<ShotFrame, number> = { wide: 1, medium: 1.45, close: 1.9 };
-/** Frames at the end of a story shot in which the bridge object grows to fill the screen. */
-export const BRIDGE_EXIT = 18;
 
 /** Camera transform for one pose: scale and horizontal shift over the time it is on screen. */
 function camera(move: CameraMove, p: number) {
@@ -161,12 +156,7 @@ export function StoryScene({ scene, images, duration }: { scene: StoryProps; ima
   const { focus } = pose;
   const fx = focus.x * 100;
   const fy = focus.y * 100;
-  const bridge = scene.bridge;
-  // The camera leans into the object as it rises (the old dive used zoomAt for this).
-  const zoomFrom = bridge ? bridge.at : scene.zoomAt;
-  const zoom = zoomFrom === undefined ? 0 : interpolate(f, [zoomFrom, zoomFrom + 22], [0, bridge ? 0.6 : 1], ease);
-  // Once the object is up, every other overlay steps aside.
-  const overlaysOut = bridge ? interpolate(f, [bridge.at - 4, bridge.at + 6], [1, 0], clamp) : 1;
+  const zoom = scene.zoomAt === undefined ? 0 : interpolate(f, [scene.zoomAt, scene.zoomAt + 22], [0, 1], ease);
   const chips = scene.focusChip ?? [];
   const chip = latest(chips, f);
   const chipChange = chip ? f - chip.at : 99;
@@ -205,7 +195,6 @@ export function StoryScene({ scene, images, duration }: { scene: StoryProps; ima
         : `linear-gradient(180deg, ${veil(0.78)} 0%, ${veil(0)} 22%, ${veil(0)} 70%, ${veil(0.55)} 86%, ${veil(0.75)} 100%)` }} />
       {scene.grade === 'warm' && <AbsoluteFill style={{ background: 'radial-gradient(circle at 80% 10%, rgba(255,180,90,0.28), transparent 50%)' }} />}
 
-      <AbsoluteFill style={{ opacity: overlaysOut }}>
       {scene.title && <div style={{ position: 'absolute', top: 262, left: 60, right: 140, opacity: titleShown,
         transform: `translateY(${(1 - Math.min(1, titleShown)) * 30}px)`, fontFamily: display, fontWeight: T.displayWeight, fontSize: 82, lineHeight: 1,
         color: T.storyText.ink, textShadow: storyShadow, letterSpacing: T.sketch ? 0 : -1 }}>
@@ -285,72 +274,8 @@ export function StoryScene({ scene, images, duration }: { scene: StoryProps; ima
         </div>
       </div>}
 
-      </AbsoluteFill>
       {scene.takeaways && <Takeaways {...scene.takeaways} />}
-      {bridge && <BridgeLayer bridge={bridge} focus={focus} duration={duration} />}
     </AbsoluteFill>
-  );
-}
-
-/**
- * The bridge: the story's key object rises out of the drawing with real content on it, then grows until its screen
- * fills the frame, so the explanation that follows looks like it happens on that screen.
- */
-function BridgeLayer({ bridge, focus, duration }: { bridge: Bridge; focus: { x: number; y: number }; duration: number }) {
-  const f = useCurrentFrame();
-  if (f < bridge.at) return null;
-  const rise = spring({ frame: f - bridge.at, fps: 30, durationInFrames: 18, config: { damping: 14, mass: 0.8 } });
-  const exitStart = duration - BRIDGE_EXIT;
-  const exit = interpolate(f, [exitStart, duration], [0, 1], { ...clamp, easing: Easing.in(Easing.cubic) });
-  const size = bridge.device === 'phone' ? { w: 520, h: Math.round(520 * 2.045) } : bridge.device === 'card' ? { w: 820, h: 520 } : { w: 720, h: 980 };
-  const centre = { x: 540, y: bridge.device === 'card' ? 1000 : 1020 };
-  // From the object's place in the drawing to the centre of the frame, small to full size; then it grows past the edges.
-  const x = interpolate(rise, [0, 1], [focus.x * 1080, centre.x]);
-  const y = interpolate(rise, [0, 1], [focus.y * 1920, centre.y]);
-  const scale = interpolate(rise, [0, 1], [0.18, 1]) * (1 + exit * (bridge.device === 'card' ? 5 : 3.2));
-  const content = 1 - interpolate(exit, [0, 0.45], [0, 1], clamp);
-  const done = bridge.done && f >= bridge.done.at ? bridge.done : undefined;
-  const donePop = done ? spring({ frame: f - done.at, fps: 30, durationInFrames: 10, config: { damping: 12 } }) : 0;
-  const body = <BridgeContent bridge={bridge} done={done} donePop={donePop} opacity={content} />;
-  return (
-    <AbsoluteFill>
-      <AbsoluteFill style={{ background: shade(0.55 * Math.min(1, rise)) }} />
-      <div style={{ position: 'absolute', left: x - size.w / 2, top: y - size.h / 2, width: size.w, height: size.h,
-        transform: `scale(${scale}) rotate(${(1 - rise) * -8}deg)`, transformOrigin: '50% 50%', opacity: Math.min(1, rise * 1.6) }}>
-        {bridge.device === 'phone'
-          ? <IPhoneMockup look={phoneLook()} width={size.w} top={0} left={0} reveal={false}>
-              <div style={{ position: 'absolute', inset: 0, background: C.canvas }}>{body}</div>
-            </IPhoneMockup>
-          : bridge.device === 'card'
-            ? <div style={{ position: 'absolute', inset: 0, borderRadius: radius(40), overflow: 'hidden', boxShadow: `0 40px 80px ${shade(0.6)}`,
-                background: `linear-gradient(135deg, ${C.elevated}, ${C.surface})`, border: `${stroke(3)}px solid ${alpha(C.cyan, 0.6)}` }}>
-                <div style={{ position: 'absolute', inset: 0, background: C.canvas, opacity: exit }} />{body}</div>
-            : <div style={{ position: 'absolute', inset: 0, borderRadius: radius(18), overflow: 'hidden', background: C.surface,
-                boxShadow: `0 40px 80px ${shade(0.6)}`, border: `${stroke(2)}px solid ${C.border}` }}>
-                <div style={{ position: 'absolute', inset: 0, background: C.canvas, opacity: exit }} />{body}</div>}
-      </div>
-    </AbsoluteFill>
-  );
-}
-
-function BridgeContent({ bridge, done, donePop, opacity }: { bridge: Bridge; done?: Bridge['done']; donePop: number; opacity: number }) {
-  const card = bridge.device === 'card';
-  const doneColor = toneColor(done?.tone, C.green);
-  return (
-    <div style={{ position: 'absolute', inset: 0, opacity, display: 'flex', flexDirection: 'column', alignItems: card ? 'flex-start' : 'center',
-      justifyContent: card ? 'space-between' : 'center', padding: card ? '48px 56px' : '60px 44px', gap: card ? 0 : 34, textAlign: card ? 'left' : 'center' }}>
-      {(bridge.app || bridge.logo) && <div style={{ display: 'flex', alignItems: 'center', gap: 18, fontFamily: sans, fontWeight: 800, fontSize: 34, color: C.secondary }}>
-        {bridge.logo && Logo({ name: bridge.logo, size: 64 })}{bridge.app && <span>{bridge.app}</span>}
-      </div>}
-      <div style={{ fontFamily: sans, fontWeight: 700, fontSize: card ? 40 : 38, color: C.body, lineHeight: 1.2 }}>{bridge.label}</div>
-      {bridge.value && <div style={{ fontFamily: display, fontWeight: T.displayWeight, fontSize: card ? 110 : 120, lineHeight: 1, color: C.ink }}>{bridge.value}</div>}
-      {done
-        ? <div style={{ transform: `scale(${0.6 + donePop * 0.4})`, opacity: donePop, padding: '16px 34px', borderRadius: radius(40),
-            background: alpha(doneColor, 0.16), border: `${stroke(3)}px solid ${doneColor}`, fontFamily: sans, fontWeight: 900, fontSize: 38, color: doneColor,
-            boxShadow: `0 0 ${30 * donePop}px ${alpha(doneColor, 0.5)}`, whiteSpace: 'nowrap' }}>{done.text}</div>
-        : bridge.action && <div style={{ padding: '18px 56px', borderRadius: radius(40), background: C.cyan, color: C.onAccent,
-            fontFamily: sans, fontWeight: 900, fontSize: 38, letterSpacing: 1 }}>{bridge.action}</div>}
-    </div>
   );
 }
 
