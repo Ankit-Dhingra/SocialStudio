@@ -247,3 +247,11 @@ h1 .ad-badge { font-size: 12px; }
 .ad-price-fields span { font-size: 11px; color: var(--faint); }
 .ad-price-fields input { width: 150px; height: 32px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-variant-numeric: tabular-nums; }
 @media (max-width: 1100px) { .ad-two { grid-template-columns: 1fr; } }
+
+/* Sortable column headings (Users: Reels, Spent) */
+.ad-sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ad-sort:hover, .ad-sort.is-active { color: var(--text); }
+.ad-sort-arrows { display: inline-grid; line-height: 0; }
+.ad-sort-arrows svg { color: var(--faint); opacity: .55; }
+.ad-sort-arrows svg + svg { margin-top: -4px; }
+.ad-sort-arrows svg.is-on { color: var(--accent); opacity: 1; }

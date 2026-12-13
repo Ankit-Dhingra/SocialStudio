@@ -210,3 +210,12 @@ test('API cost comes from the entered prices, in rupees', async () => {
   assert.equal(priceInput.safeParse({ usdToInr: 85, rows: [row({ input: -1 })] }).success, false);
   assert.equal(priceInput.safeParse({ usdToInr: null, rows: [row({ input: 0.3, output: 2.5 })] }).success, true);
 });
+
+test('the users list sorts by joined date, reels or spent, either way', async () => {
+  const { listQuery } = await import('../server/users.js');
+  assert.deepEqual(listQuery.parse({}), { q: '', filter: 'all', page: 1, sort: 'joined', dir: 'desc' }, 'newest users first by default');
+  assert.equal(listQuery.parse({ sort: 'reels', dir: 'asc' }).sort, 'reels');
+  assert.equal(listQuery.parse({ sort: 'spent', dir: 'desc' }).dir, 'desc');
+  assert.equal(listQuery.safeParse({ sort: 'email' }).success, false, 'unknown columns are refused');
+  assert.equal(listQuery.safeParse({ sort: 'reels', dir: 'up' }).success, false, 'unknown directions are refused');
+});

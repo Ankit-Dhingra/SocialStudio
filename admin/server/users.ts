@@ -16,7 +16,17 @@ export const listQuery = z.object({
   q: z.string().trim().max(100).optional().default(''),
   filter: z.enum(['all', 'paying', 'blocked']).optional().default('all'),
   page: z.coerce.number().int().min(1).max(10_000).optional().default(1),
+  /** joined: newest first (the default). reels / spent: sorted across every matching user, not just one page. */
+  sort: z.enum(['joined', 'reels', 'spent']).optional().default('joined'),
+  dir: z.enum(['asc', 'desc']).optional().default('desc'),
 });
+
+/** Adds _sortKey (reel count or total paid) to each user, for sorting by a column that lives in another collection. */
+const sortKeyStages = (sort: 'reels' | 'spent') => sort === 'reels'
+  ? [{ $lookup: { from: 'videos', let: { uid: '$_id' }, as: '_sortRows', pipeline: [
+      { $match: { $expr: { $eq: ['$userId', '$$uid'] }, deletedAt: { $exists: false } } }, { $count: 'value' }] } }]
+  : [{ $lookup: { from: Subscription.collection.name, let: { uid: { $toString: '$_id' } }, as: '_sortRows', pipeline: [
+      { $match: { $expr: { $eq: ['$userId', '$$uid'] }, status: 'paid' } }, { $group: { _id: null, value: { $sum: '$plan.price' } } }] } }];
 
 export async function listUsers(input: z.infer<typeof listQuery>, pageSize = 25) {
   const match: Record<string, unknown> = {};
@@ -32,7 +42,14 @@ export async function listUsers(input: z.infer<typeof listQuery>, pageSize = 25)
   }
   const [total, users] = await Promise.all([
     StudioUser.countDocuments(match),
-    StudioUser.find(match).sort({ createdAt: -1 }).skip((input.page - 1) * pageSize).limit(pageSize).lean(),
+    input.sort === 'joined'
+      ? StudioUser.find(match).sort({ createdAt: input.dir === 'asc' ? 1 : -1 }).skip((input.page - 1) * pageSize).limit(pageSize).lean()
+      : StudioUser.aggregate([
+        { $match: match }, ...sortKeyStages(input.sort),
+        { $addFields: { _sortKey: { $ifNull: [{ $arrayElemAt: ['$_sortRows.value', 0] }, 0] } } },
+        { $sort: { _sortKey: input.dir === 'asc' ? 1 : -1, createdAt: -1, _id: 1 } },
+        { $skip: (input.page - 1) * pageSize }, { $limit: pageSize }, { $project: { _sortRows: 0, _sortKey: 0 } },
+      ]) as Promise<any[]>,
   ]);
   const ids = users.map(user => user._id as Types.ObjectId);
   const textIds = ids.map(String);
