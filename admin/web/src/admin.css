@@ -217,6 +217,14 @@ h1 .ad-badge { font-size: 12px; }
 .ad-style-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .ad-style-card { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; text-align: left; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg); color: var(--text); cursor: pointer; font: inherit; }
 .ad-style-card small { grid-column: 2; color: var(--faint); font-size: 12px; }
+.ad-icon-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.ad-icon-card { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg); color: var(--text); cursor: pointer; font: inherit; }
+.ad-icon-card small { color: var(--faint); font-size: 11.5px; white-space: nowrap; }
+.ad-icon-card:hover { border-color: #3f3f46; }
+.ad-icon-card.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ad-icon-card.is-active small { color: var(--text); }
+.ad-icon-card.is-auto svg { opacity: .6; }
+.ad-icon-none { opacity: .45; }
 .ad-style-card.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .ad-style-swatch { grid-row: span 2; width: 34px; height: 22px; border-radius: 6px; }
 .ad-style-swatch.is-offer { background: linear-gradient(90deg, #6d28d9, #a21caf 55%, #db2777); }

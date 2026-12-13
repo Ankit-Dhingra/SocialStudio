@@ -1,9 +1,10 @@
 // The announcement banner set in admin: an offer or a notice on the landing pages and/or in the studio.
 // Closing it hides it for the hours admin chose (or it can't be closed); any edit in admin shows it again.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, Megaphone, Sparkles, X } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
 import '../styles/site-banner.css';
 import { bannerVisible } from './banner-rule.js';
+import { bannerIcon } from './banner-icons.jsx';
 
 const CLOSED_KEY = 'ss-banner-closed';
 let request = null;
@@ -38,11 +39,11 @@ export function SiteBanner({ place }) {
     setClosed(record);
   };
   const external = /^https:/i.test(banner.buttonLink || '');
-  const Icon = banner.style === 'info' ? Megaphone : Sparkles;
+  const Icon = bannerIcon(banner.style, banner.icon);
   return (
     <div ref={ref} className={`site-banner is-${banner.style}`} role="region" aria-label="Announcement">
       <div className="site-banner-inner">
-        <Icon size={15} className="site-banner-icon" aria-hidden="true" />
+        {Icon && <Icon size={15} className="site-banner-icon" aria-hidden="true" />}
         <p className="site-banner-text">{banner.message}</p>
         {banner.buttonText && banner.buttonLink && (
           <a className="site-banner-btn" href={banner.buttonLink} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>

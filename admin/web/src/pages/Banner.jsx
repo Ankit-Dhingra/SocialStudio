@@ -1,9 +1,10 @@
 // Banner: the one site-wide announcement (offer or notice) on the landing pages, the studio, or both. A live preview shows
 // exactly what visitors will see; every save shows it again to people who closed it.
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Megaphone, Sparkles, X } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
 import { adminFetch, shortDate } from '../admin-api.js';
 import { Field } from '../components/Modal.jsx';
+import { BANNER_ICONS, bannerIcon } from '../components/banner-icons.jsx';
 import { Switch, toLocalInput } from './Plans.jsx';
 
 const STYLES = [
@@ -23,11 +24,11 @@ function Choice({ options, value, onChange }) {
 
 /** Same look as the banner on the site (dashboard/src/components/SiteBanner.jsx). */
 function Preview({ form }) {
-  const Icon = form.style === 'info' ? Megaphone : Sparkles;
+  const Icon = bannerIcon(form.style, form.icon);
   return (
     <div className={`ad-banner-preview is-${form.style}`}>
       <div className="ad-banner-inner">
-        <Icon size={15} aria-hidden="true" />
+        {Icon && <Icon size={15} aria-hidden="true" />}
         <p>{form.message.trim() || 'Your message shows here'}</p>
         {form.buttonText.trim() && <span className="ad-banner-btn">{form.buttonText.trim()} <ArrowRight size={13} /></span>}
       </div>
@@ -46,7 +47,7 @@ export function Banner() {
     setSaved(banner);
     setForm({
       active: banner.active, message: banner.message, buttonText: banner.buttonText ?? '', buttonLink: banner.buttonLink ?? '',
-      style: banner.style, where: banner.where, reshowHours: banner.reshowHours, endsAt: toLocalInput(banner.endsAt),
+      style: banner.style, icon: banner.icon ?? 'auto', where: banner.where, reshowHours: banner.reshowHours, endsAt: toLocalInput(banner.endsAt),
     });
   };
   useEffect(() => { adminFetch('/banner').then(fill).catch(err => setError(err.message)); }, []);
@@ -96,6 +97,18 @@ export function Banner() {
               <span className={`ad-style-swatch is-${id}`} /><b>{label}</b><small>{hint}</small>
             </button>
           ))}</div>
+        </div>
+        <div className="ad-field"><span>Icon</span>
+          <div className="ad-icon-pick" role="radiogroup" aria-label="Banner icon">{BANNER_ICONS.map(([id, label]) => {
+            const Shown = id === 'auto' ? bannerIcon(form.style, 'auto') : bannerIcon(form.style, id);
+            return (
+              <button type="button" key={id} role="radio" aria-checked={form.icon === id} title={id === 'auto' ? 'Follows the style' : label}
+                className={`ad-icon-card ${form.icon === id ? 'is-active' : ''} ${id === 'auto' ? 'is-auto' : ''}`} onClick={() => set('icon')(id)}>
+                {Shown ? <Shown size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" className="ad-icon-none" />}
+                <small>{label}</small>
+              </button>
+            );
+          })}</div>
         </div>
         <div className="ad-field"><span>Where</span><Choice options={PLACES} value={form.where} onChange={set('where')} /></div>
         <div className="ad-field-row">

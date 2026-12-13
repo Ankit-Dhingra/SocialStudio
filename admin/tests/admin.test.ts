@@ -143,6 +143,21 @@ test('banner input: links, button pairs, end dates and close timing', async () =
   assert.equal(bannerInput.safeParse({ ...base, reshowHours: 3 }).success, false);
   assert.equal(bannerInput.safeParse({ ...base, style: 'sale' }).success, true, 'red-to-pink sale style');
   assert.equal(bannerInput.safeParse({ ...base, style: 'party' }).success, false, 'unknown styles are refused');
+  assert.equal(bannerInput.safeParse({ ...base, icon: 'snowman' }).success, true, 'a chosen icon');
+  assert.equal(bannerInput.safeParse({ ...base, icon: 'unicorn' }).success, false, 'unknown icons are refused');
+  const noIcon = bannerInput.safeParse(base);
+  assert.equal(noIcon.success && noIcon.data.icon, 'auto', 'banners saved before icons existed follow the style');
+});
+
+test('the banner icon lists in the server, the site and the admin preview match', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { bannerIcons } = await import('../../src/modules/banner/banner.js');
+  for (const file of ['../../dashboard/src/components/banner-icons.jsx', '../web/src/components/banner-icons.jsx']) {
+    const source = await readFile(new URL(file, import.meta.url), 'utf8');
+    const list = source.slice(source.indexOf('BANNER_ICONS = ['), source.indexOf('];', source.indexOf('BANNER_ICONS = [')));
+    const ids = [...list.matchAll(/\['([a-z]+)',/g)].map(match => match[1]);
+    assert.deepEqual(ids, [...bannerIcons], file);
+  }
 });
 
 test('a closed banner comes back after its hours, or at once after an edit', async () => {

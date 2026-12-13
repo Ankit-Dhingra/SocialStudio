@@ -1,6 +1,6 @@
 // Banner: edit the single site-wide announcement. Every save raises the version, so it shows again to people who closed it.
 import { z } from 'zod';
-import { bannerIsLive, bannerPlaces, bannerReshowHours, bannerStyles, SiteBanner } from '../../src/modules/banner/banner.js';
+import { bannerIcons, bannerIsLive, bannerPlaces, bannerReshowHours, bannerStyles, SiteBanner } from '../../src/modules/banner/banner.js';
 
 /** A path on this site ("/pricing") or a full https:// link. */
 export const isBannerLink = (link: string) => (/^\/(?!\/)/.test(link) || /^https:\/\/[^\s/]+\.[^\s]+$/i.test(link)) && !/\s/.test(link);
@@ -11,6 +11,7 @@ export const bannerInput = z.object({
   buttonText: z.string().trim().max(24, 'Keep the button text under 24 characters.').nullable(),
   buttonLink: z.string().trim().max(300, 'That link is too long.').nullable(),
   style: z.enum(bannerStyles),
+  icon: z.enum(bannerIcons).default('auto'),
   where: z.enum(bannerPlaces),
   endsAt: z.coerce.date().nullable(),
   reshowHours: z.number().refine(hours => (bannerReshowHours as readonly number[]).includes(hours), 'Choose when it shows again.'),
@@ -31,13 +32,13 @@ export const bannerState = (banner: any, now = new Date()) =>
 
 const shape = (banner: any) => banner ? {
   active: banner.active, message: banner.message, buttonText: banner.buttonText ?? null, buttonLink: banner.buttonLink ?? null,
-  style: banner.style, where: banner.where, endsAt: banner.endsAt ?? null, reshowHours: banner.reshowHours, version: banner.version,
+  style: banner.style, icon: banner.icon ?? 'auto', where: banner.where, endsAt: banner.endsAt ?? null, reshowHours: banner.reshowHours, version: banner.version,
   updatedAt: banner.updatedAt ?? null, state: bannerState(banner),
 } : null;
 
 export async function getBanner() {
   return shape(await SiteBanner.findById('site').lean()) ?? {
-    active: false, message: '', buttonText: null, buttonLink: null, style: 'offer', where: 'both', endsAt: null, reshowHours: 4,
+    active: false, message: '', buttonText: null, buttonLink: null, style: 'offer', icon: 'auto', where: 'both', endsAt: null, reshowHours: 4,
     version: 0, updatedAt: null, state: 'off',
   };
 }
