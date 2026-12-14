@@ -5,10 +5,10 @@ import { startRenderWorker } from './modules/render/render-queue.js';
 import { installApiMeter } from './modules/usage/api-meter.js';
 
 // A render-only process: claims jobs from the MongoDB render queue and renders them.
-// Run it on extra machines with the same MONGODB_URI and private reel storage (Cloudinary) as the API, and RENDER_WORKER=off on the API.
+// Run it on extra machines with the same MONGODB_URI and private reel storage (Cloudflare R2) as the API, and RENDER_WORKER=off on the API.
 const uri = process.env.MONGODB_URI;
 if (!uri) throw new Error('MONGODB_URI is required for the render worker.');
-if (process.env.NODE_ENV === 'production' && !reelMedia) throw new Error('A separate render worker needs private reel storage (Cloudinary): it cannot read the API server\'s disk.');
+if (process.env.NODE_ENV === 'production' && !reelMedia) throw new Error('A separate render worker needs private reel storage (Cloudflare R2): it cannot read the API server\'s disk.');
 
 await connectAccounts(uri);
 installApiMeter();

@@ -8,6 +8,7 @@ import { paymentStatus, setMode } from '../../src/modules/payments/cashfree.js';
 import { adminAccess } from './admin-auth.js';
 import { logAdmin } from './audit.js';
 import { callsQuery, getPrices, listCalls, priceInput, savePrices, usageQuery, usageReport } from './usage.js';
+import { cloudflareReport } from './cloudflare.js';
 import { bannerInput, getBanner, saveBanner } from './banner.js';
 import { contactQuery, listMessages, setMessageStatus } from './contact.js';
 import { adminOverview } from './overview.js';
@@ -142,6 +143,9 @@ export function adminRouter(auth: StudioAuth) {
     await logAdmin(req, res, 'prices.update', { type: 'prices', id: 'prices' }, { before: result.before, after: result.after });
     return getPrices();
   }));
+
+  // Cloudflare: R2 storage (with the upload guard) and Workers AI pictures
+  router.get('/cloudflare', handle(() => cloudflareReport()));
 
   return router;
 }

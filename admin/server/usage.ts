@@ -1,6 +1,6 @@
 // API usage: calls to the paid AI services (recorded by src/modules/usage/api-meter.ts) with their cost, worked out from the
 // prices entered here. Cost is calculated when shown, so prices entered later also price older calls.
-// Not counted: the server, rendering and Cloudinary.
+// Not counted: the server, rendering and storage (R2 storage has its own page: Admin → Cloudflare).
 import mongoose, { Schema, Types } from 'mongoose';
 import { z } from 'zod';
 import { activePlans } from '../../src/modules/accounts/plans.js';

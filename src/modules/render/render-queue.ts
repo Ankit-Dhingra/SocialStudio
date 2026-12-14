@@ -13,7 +13,7 @@ import { refundCredits } from '../accounts/credits.js';
 
 // Render job queue in MongoDB (no Redis): the API adds a job, a worker claims it, renders and marks it done.
 // Workers run inside the API process by default (RENDER_WORKER=inline). On a bigger setup, set RENDER_WORKER=off on the API
-// and run `npm run worker` on render machines; they share MongoDB and the private reel storage (Cloudinary), not local disk.
+// and run `npm run worker` on render machines; they share MongoDB and the private reel storage (Cloudflare R2), not local disk.
 // A worker sends a heartbeat while rendering; a job whose worker stopped is picked up again by another worker.
 
 /** Versions kept per reel. */

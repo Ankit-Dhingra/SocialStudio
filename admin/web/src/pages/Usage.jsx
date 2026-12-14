@@ -69,7 +69,7 @@ function Overview({ data, onReel, onPrices }) {
             ))}</tbody>
           </table>
         ) : <p className="ad-muted">{t.perReel ? 'Shows once every service used by these reels has a price (Prices tab).' : 'Shows once reels have recorded calls in this period.'}</p>}
-        <p className="ad-muted ad-hint">One credit makes one reel. Uses the average API cost per reel in this period; the server, rendering and Cloudinary aren’t included, and free trial reels earn nothing.</p>
+        <p className="ad-muted ad-hint">One credit makes one reel. Uses the average API cost per reel in this period; the server, rendering and storage aren’t included, and free trial reels earn nothing.</p>
       </section>
 
       <section className="ad-panel ad-group">

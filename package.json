@@ -12,10 +12,13 @@
     "dev:admin": "npm --prefix admin/web run dev",
     "build:admin": "npm --prefix admin/web run build",
     "check": "tsc --noEmit",
-    "test": "tsx --test tests/kit.test.ts tests/voice.test.ts tests/theme-contrast.test.ts tests/script-versions.test.ts tests/picture-retry.test.ts tests/post-caption.test.ts tests/instagram.test.ts tests/contact.test.ts tests/payments.test.ts admin/tests/admin.test.ts",
-    "reel:render": "tsx scripts/kit/render-reel.ts"
+    "test": "tsx --test tests/kit.test.ts tests/voice.test.ts tests/theme-contrast.test.ts tests/script-versions.test.ts tests/picture-retry.test.ts tests/post-caption.test.ts tests/instagram.test.ts tests/contact.test.ts tests/payments.test.ts tests/storage.test.ts admin/tests/admin.test.ts",
+    "reel:render": "tsx scripts/kit/render-reel.ts",
+    "storage:to-r2": "tsx scripts/migrations/cloudinary-to-r2.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@aws-sdk/s3-request-presigner": "3.1189.0",
     "@clerk/express": "2.1.99",
     "@remotion/bundler": "^4.0.0",
     "@remotion/renderer": "^4.0.0",

@@ -1,7 +1,7 @@
 // Admin layout: side menu + the open section. Sections live at /admin/<section>.
 import React, { useEffect, useState } from 'react';
 import { UserButton } from '@clerk/react';
-import { CreditCard, Gauge, Inbox, Megaphone, Package, ShieldCheck, Users as UsersIcon, Zap } from 'lucide-react';
+import { Cloud, CreditCard, Gauge, Inbox, Megaphone, Package, ShieldCheck, Users as UsersIcon, Zap } from 'lucide-react';
 import { Overview } from './pages/Overview.jsx';
 import { Users } from './pages/Users.jsx';
 import { Plans } from './pages/Plans.jsx';
@@ -9,6 +9,7 @@ import { Payments } from './pages/Payments.jsx';
 import { Contact } from './pages/Contact.jsx';
 import { Banner } from './pages/Banner.jsx';
 import { Usage } from './pages/Usage.jsx';
+import { Cloudflare } from './pages/Cloudflare.jsx';
 
 const SECTIONS = [
   { id: 'overview', label: 'Overview', icon: Gauge, page: Overview },
@@ -18,6 +19,7 @@ const SECTIONS = [
   { id: 'contact', label: 'Contact us', icon: Inbox, page: Contact },
   { id: 'banner', label: 'Banner', icon: Megaphone, page: Banner },
   { id: 'usage', label: 'API usage', icon: Zap, page: Usage },
+  { id: 'cloudflare', label: 'Cloudflare', icon: Cloud, page: Cloudflare },
 ];
 
 /** /admin/<section>/<rest>: the open section and the rest of the path (e.g. a user id). */

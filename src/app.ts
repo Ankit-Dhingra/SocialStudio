@@ -42,7 +42,7 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
       const db = mongoose.connection.db;
       if (!db) return res.status(503).json({ ready: false });
       await db.command({ ping: 1 });
-      return res.json({ ready: true, reelStorage: reelMedia ? 'cloudinary' : 'local' });
+      return res.json({ ready: true, reelStorage: reelMedia ? 'r2' : 'local' });
     } catch {
       return res.status(503).json({ ready: false });
     }

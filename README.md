@@ -20,7 +20,7 @@ src/                      API and render worker (Node, TypeScript, Express)
     render/               MongoDB render queue, Remotion render, ffmpeg
     tts/                  Voice providers (Sarvam, Edge, ElevenLabs), pronunciations
     video/                Remotion compositions and scenes
-    storage/              Reel storage (local disk or private Cloudinary)
+    storage/              Reel storage (local disk or private Cloudflare R2), with a usage guard
     payments/             Cashfree: orders, payment check, webhook, test/live mode
     contracts/ qa/        Storyboard schema, media checks
 remotion/                 Remotion entry for the scene kit

@@ -280,3 +280,23 @@ a.ad-ig-link:hover { background: rgba(74,222,128,.1); border-color: rgba(74,222,
 .ad-gateway.is-off svg { color: var(--bad); }
 .ad-gateway .ad-alert { flex-basis: 100%; margin: 0; }
 .ad-badge.is-test { color: #fbbf24; border-color: rgba(251,191,36,.4); }
+
+/* Cloudflare page: free-tier meters and pictures per day */
+.ad-cf-meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.ad-cf-meter { display: grid; gap: 7px; min-width: 0; }
+.ad-cf-meter-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--dim); }
+.ad-cf-meter-top b { color: var(--text, #fff); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ad-cf-meter-top small { color: var(--faint); font-weight: 400; }
+.ad-cf-bar { position: relative; height: 8px; border-radius: 99px; background: var(--line); overflow: visible; }
+.ad-cf-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--good); }
+.ad-cf-bar.is-warn i { background: #fbbf24; }
+.ad-cf-bar.is-stop i { background: var(--bad); }
+.ad-cf-bar em { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; transform: translateX(-1px); }
+.ad-cf-bar em.is-warn-line { background: #fbbf24; }
+.ad-cf-bar em.is-stop-line { background: var(--bad); }
+.ad-cf-model { font-size: 15px !important; overflow-wrap: anywhere; }
+.ad-cf-days { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; align-items: end; height: 90px; margin-top: 4px; }
+.ad-cf-days div { height: 100%; display: flex; flex-direction: column-reverse; gap: 1px; }
+.ad-cf-days i { display: block; min-height: 0; background: var(--accent); border-radius: 2px 2px 0 0; }
+.ad-cf-days i.is-failed { background: var(--bad); opacity: .8; }
+@media (max-width: 900px) { .ad-cf-meters { grid-template-columns: 1fr; } }
