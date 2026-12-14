@@ -4,6 +4,8 @@
 
 ## Summary
 
+**Interim hosting (14 Dec):** going live quietly on **Vercel** (site, `dycstudio.in`) + **Render free** (API, `dycstudio-api.onrender.com`, kept awake by a 10-minute ping) + **MongoDB Atlas M0** (database `dycstudio_production`), until the Oracle server is ready. Reel rendering is off there (512 MB is too small). Cashfree is live. Steps: [DEPLOY.md](DEPLOY.md).
+
 **Brand:** the product is now **DYC Studio** ("Design Your Content"); SocialStudio was taken as a business name. Domain **dycstudio.in** bought on 14 Dec. Renamed everywhere in the app: pages, titles, legal pages, messages, logo (play button with "Design Your Content" below), favicon, and the internal names (browser keys, Instagram token key, package names). The local database is now `dycstudio_development` (`.env` points there); the old `socialstudio_development` is kept as a backup. Only the GitHub repo and folder (`SocialStudio`) and outside services still carry the old name.
 
 
@@ -37,7 +39,7 @@ The product is built and tested locally from end to end:
 **Code**
 1. [ ] OpenAI provider behind a `.env` switch, plus a quality check against Groq.
 2. [ ] Merge `cashfree` → `admin`, then pull request `admin` → `main`.
-3. [ ] Cashfree before going live: `PUBLIC_APP_URL` (https) or the webhook URL in the Cashfree dashboard, then one real small payment.
+3. [x] Cashfree before going live: `PUBLIC_APP_URL=https://dycstudio.in` is set in `render.yaml`, so every order carries the webhook URL; the real ₹1 payment is in [DEPLOY.md](DEPLOY.md) step 8.
 4. [ ] Phone-size check of the studio and landing page.
 5. [ ] Server setup once the Oracle server exists:
    - Docker and Caddy;
@@ -64,18 +66,19 @@ The product is built and tested locally from end to end:
    - [ ] grab `@dycstudio` on Instagram, YouTube and X;
    - [ ] IP India trademark search, then file "DYC Studio" in class 42 (and 9);
    - [ ] optional: `dyc.studio` as a short address that redirects to dycstudio.in.
-2. [ ] Oracle Pay As You Go upgrade (support request 17000304). Then create the free Arm server, and stop the old E3 instance.
-3. [ ] Payment gateway:
+2. [ ] Go live on Vercel + Render + Atlas meanwhile: follow [DEPLOY.md](DEPLOY.md) (Atlas, copy data, Render, Vercel, DNS, ping, ₹1 live payment test).
+3. [ ] Oracle Pay As You Go upgrade (support request 17000304). Then create the free Arm server, and stop the old E3 instance.
+4. [ ] Payment gateway:
    - [x] Razorpay: rejected on 13 Dec (ticket #22354257), dropped;
    - [x] Cashfree onboarding (Digital Goods → Software Applications), test and live keys in `.env`;
-   - [ ] Cashfree production activation (the Prod side said "Product is not activated" on 13 Dec), then switch to Live in Admin → Payments.
-4. [ ] Clerk production instance.
-5. [ ] Paid Groq or an OpenAI key; Cloudflare Workers Paid (Flux is off for now, and the R2 card is on that account: decide first).
-6. [ ] Cloudflare: a $1 budget alert (Billing → Budget alerts); delete the old Cloudinary files after checking reels.
-6. [ ] Meta:
+   - [x] Cashfree production activation (active by 14 Dec); next: whitelist dycstudio.in in Cashfree and run the ₹1 live test ([DEPLOY.md](DEPLOY.md) step 8).
+5. [ ] Clerk production instance (after going live; steps at the end of [DEPLOY.md](DEPLOY.md)).
+6. [ ] Paid Groq or an OpenAI key; Cloudflare Workers Paid (Flux is off for now, and the R2 card is on that account: decide first).
+7. [ ] Cloudflare: a $1 budget alert (Billing → Budget alerts); delete the old Cloudinary files after checking reels.
+8. [ ] Meta:
    - business verification;
    - after the deploy: the steps in [META_APP_REVIEW.md](META_APP_REVIEW.md).
-7. [ ] Switch the Vercel production branch back from `vercel-temp` after the deploy.
+9. [ ] Vercel production branch: switch from `vercel-temp` to `cashfree` ([DEPLOY.md](DEPLOY.md) step 5).
 
 **After launch:** System / Light / Dark themes, see [THEME_PLAN.md](THEME_PLAN.md).
 
@@ -298,6 +301,7 @@ See the checklist in [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#phase-7--launch-che
 
 | Date | Commit | What |
 |---|---|---|
+| 14 Dec 2026 | branch `cashfree` | Deploy: Vercel site forwarding /api and /admin to Render (`dashboard/vercel.json`, `render.yaml`), copy-to-Atlas script, TRUST_PROXY and a temporary Clerk test-key switch for production, API answers never cached; guide in docs/DEPLOY.md |
 | 14 Dec 2026 | `3b4acf8` (branch `cashfree`) | Brand: internal names moved to dycstudio; database copied to `dycstudio_development`, Instagram login re-encrypted (still linked); 93/93 tests pass |
 | 14 Dec 2026 | `9205598` (branch `cashfree`) | Brand: SocialStudio renamed to DYC Studio in every page, title, legal page and message; play-button logo with "Design Your Content", favicon |
 | 14 Dec 2026 | `0a15cd9`, `2093ae4` (branch `cashfree`) | Storage: Cloudflare R2 instead of Cloudinary, usage guard, Admin → Cloudflare page; files copied; Cloudinary and the driver switch removed |

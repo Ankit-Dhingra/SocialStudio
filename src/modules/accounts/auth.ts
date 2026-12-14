@@ -13,7 +13,9 @@ export function studioAuthConfig(env: NodeJS.ProcessEnv) {
     throw new Error('FRONTEND_URL must be the exact dashboard origin.');
   }
   if (env.NODE_ENV === 'production' && (!CLERK_PUBLISHABLE_KEY.startsWith('pk_live_') || !CLERK_SECRET_KEY.startsWith('sk_live_'))) {
-    throw new Error('Production requires Clerk production keys.');
+    // CLERK_TEST_KEYS_IN_PRODUCTION=yes: a temporary bridge while the Clerk production instance is being set up.
+    if (env.CLERK_TEST_KEYS_IN_PRODUCTION?.trim().toLowerCase() !== 'yes') throw new Error('Production requires Clerk production keys.');
+    console.warn('Warning: running in production with Clerk development keys (CLERK_TEST_KEYS_IN_PRODUCTION=yes). Switch to pk_live_/sk_live_ keys soon.');
   }
   if (env.NODE_ENV === 'production') {
     const mongoOptions = new URLSearchParams(MONGODB_URI.split('?')[1]?.toLowerCase());

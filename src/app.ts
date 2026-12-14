@@ -22,8 +22,9 @@ import { reelMedia } from './modules/storage/reel-store.js';
 
 export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
   const app = express();
-  // In production Caddy runs on the same server: trust it for the visitor's address (used by the contact limit).
-  app.set('trust proxy', 'loopback');
+  // Which proxies to trust for the visitor's address (used by the contact limit and the admin log).
+  // Default: Caddy on the same server. TRUST_PROXY=<number> trusts that many hops (Vercel → Render is 2).
+  app.set('trust proxy', trustProxy(process.env.TRUST_PROXY));
   const auth = studioAuthentication(authConfig);
   const persist = (session: Parameters<typeof persistPipelineSession>[0]) => persistPipelineSession(session);
 
@@ -31,6 +32,8 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
   const jsonBody = express.json({ limit: '50kb' });
   app.use((req, res, next) => /^\/api\/(pipeline\/(manual-visual|kit)|payments)\//i.test(req.path) ? next() : jsonBody(req, res, next));
   app.use(cors({ origin: authConfig.frontendOrigin }));
+  // API answers are per user: no browser or CDN (Vercel's rewrite cache) may keep them.
+  app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
   // Public
   app.get('/api/auth-config', (_req, res) => res.json({ publishableKey: authConfig.publishableKey }));
@@ -88,4 +91,11 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
   });
 
   return app;
+}
+
+/** TRUST_PROXY: a hop count ("2"), or a name/list Express knows ("loopback"). Empty: "loopback". */
+export function trustProxy(value: string | undefined): number | string {
+  const text = value?.trim();
+  if (!text) return 'loopback';
+  return /^\d+$/.test(text) ? Number(text) : text;
 }

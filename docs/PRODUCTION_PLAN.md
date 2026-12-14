@@ -125,6 +125,8 @@ The product is built and tested locally, end to end: reel engine with themes and
    Steps are in [META_APP_REVIEW.md](META_APP_REVIEW.md).
 7. **Vercel:** switch the production branch back from `vercel-temp` when the full app is deployed.
 
+**Meanwhile (14 Dec):** the app goes live quietly on Vercel (site) + Render free (API) + MongoDB Atlas M0, without reel rendering, so Clerk production, the Cashfree webhook and Meta review can proceed before Oracle. Steps: [DEPLOY.md](DEPLOY.md).
+
 **The order everything depends on:** domain → Oracle server → deploy → Clerk production → Cashfree live (activation + webhook) → Meta App Review → soft launch. Start business verification and the Cashfree activation follow-up now; both involve waiting.
 
 **After launch:** System / Light / Dark themes, see [THEME_PLAN.md](THEME_PLAN.md).

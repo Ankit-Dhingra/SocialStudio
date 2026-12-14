@@ -1,0 +1,100 @@
+# Render blueprint for the DYC Studio API (temporary home until the Oracle server is ready).
+# The website is on Vercel (dashboard/vercel.json), which forwards /api, /admin and /health here.
+# Reel rendering is off on this free instance (RENDER_WORKER=off): it needs ~2 GB and a full CPU.
+# Steps and every value: docs/DEPLOY.md.
+services:
+  - type: web
+    name: dycstudio-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: cashfree
+    buildCommand: npm ci --include=dev && npm --prefix admin/web ci --include=dev && npm run build:admin
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: FRONTEND_URL
+        value: https://dycstudio.in
+      - key: PUBLIC_APP_URL
+        value: https://dycstudio.in
+      - key: TRUST_PROXY
+        value: "2"
+      - key: RENDER_WORKER
+        value: "off"
+      - key: CASHFREE_MODE
+        value: live
+      - key: CLERK_TEST_KEYS_IN_PRODUCTION
+        value: "yes"
+      - key: R2_BUCKET
+        value: social-media
+      - key: R2_PREFIX
+        value: user-videos
+      - key: INSTAGRAM_REDIRECT_URI
+        value: https://dycstudio.in/api/instagram/callback
+      # Secrets and account values: paste them in Render (Environment tab). Copy each from your local .env
+      # unless docs/DEPLOY.md says otherwise.
+      - key: MONGODB_URI
+        sync: false
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: OWNER_EMAIL
+        sync: false
+      - key: OWNER_CLERK_USER_ID
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: INSTAGRAM_APP_ID
+        sync: false
+      - key: INSTAGRAM_APP_SECRET
+        sync: false
+      - key: INSTAGRAM_CONFIG_ID
+        sync: false
+      - key: INSTAGRAM_TOKEN_KEY
+        sync: false
+      - key: CASHFREE_LIVE_APP_ID
+        sync: false
+      - key: CASHFREE_LIVE_SECRET_KEY
+        sync: false
+      - key: CASHFREE_TEST_APP_ID
+        sync: false
+      - key: CASHFREE_TEST_SECRET_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_API_KEYS
+        sync: false
+      - key: GROQ_MODEL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: TTS_PROVIDER
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: SARVAM_SPEAKER
+        sync: false
+      - key: SARVAM_MODEL
+        sync: false
+      - key: EDGE_TTS_VOICE
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_VOICE_ID
+        sync: false
+      - key: ELEVENLABS_MODEL
+        sync: false
+      - key: REEL_DIRECTOR_PROVIDER
+        sync: false
