@@ -7,6 +7,7 @@
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://dycstudio-api.onrender.com/api/:path*" },
     { "source": "/admin", "destination": "https://dycstudio-api.onrender.com/admin" },
+    { "source": "/admin/", "destination": "https://dycstudio-api.onrender.com/admin/" },
     { "source": "/admin/:path*", "destination": "https://dycstudio-api.onrender.com/admin/:path*" },
     { "source": "/health", "destination": "https://dycstudio-api.onrender.com/health" },
     { "source": "/(.*)", "destination": "/index.html" }
