@@ -68,7 +68,7 @@ async function filterOf(query: PaymentsQuery, now = new Date()) {
     const users = await StudioUser.find({ $or: [{ email: words }, { firstName: words }, { lastName: words }] }, { _id: 1 }).limit(500).lean();
     and.push({ $or: [
       { userId: { $in: users.map(user => String(user._id)) } }, { reference: words }, { gatewayOrderId: words }, { gatewayPaymentId: words },
-      { razorpayOrderId: words }, { razorpayPaymentId: words }, { 'plan.name': words },
+      { 'plan.name': words },
       ...(Types.ObjectId.isValid(query.q) ? [{ _id: new Types.ObjectId(query.q) }] : []),
     ] });
   }
@@ -91,10 +91,10 @@ async function rowsFor(filter: object, skip: number, limit: number) {
     const user = users.get(p.userId);
     return {
       id: String(p._id), date: p.paidAt ?? p.createdAt, status: statusOf(p), source: p.source === 'manual' ? 'manual' : 'online',
-      method: p.source === 'manual' ? p.method ?? 'Other' : p.source === 'razorpay' ? 'Razorpay' : 'Cashfree', test: p.mode === 'test',
+      method: p.source === 'manual' ? p.method ?? 'Other' : 'Online payment', test: p.mode === 'test',
       user: { id: p.userId, email: user?.email ?? null, name: user ? [user.firstName, user.lastName].filter(Boolean).join(' ') || null : null },
       plan: p.plan?.name ?? 'Credit pack', credits: p.plan?.credits ?? 0, amount: p.plan?.price ?? 0,
-      reference: p.gatewayPaymentId ?? p.razorpayPaymentId ?? p.reference ?? null, orderId: p.gatewayOrderId ?? p.razorpayOrderId ?? null,
+      reference: p.gatewayPaymentId ?? p.reference ?? null, orderId: p.gatewayOrderId ?? null,
       failureReason: p.status === 'failed' ? p.failureReason ?? null : null, note: p.note ?? null,
     };
   });

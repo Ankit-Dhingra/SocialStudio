@@ -1,6 +1,6 @@
 # SocialStudio — Project Status
 
-*Last updated: 13 Dec 2026 · Branch: `cashfree` (made from `admin`, which includes all earlier work: `claude/master`, `partb/user-flow`, `phase1/automation`) · Full plan: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
+*Last updated: 14 Dec 2026 · Branch: `cashfree` (made from `admin`, which includes all earlier work: `claude/master`, `partb/user-flow`, `phase1/automation`) · Full plan: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
 
 ## Summary
 
@@ -25,7 +25,7 @@ The product is built and tested locally from end to end:
 | 2. Accounts, credits and limits | 🟡 Trial watermark and daily caps left |
 | 3. Payments with Cashfree | 🟡 Sandbox payment passed 13 Dec; waiting for production activation |
 | 4. Website and UI | ✅ Done; phone-size check left |
-| 5. Server, storage and deploy | ⬜ Waiting for the server and domain |
+| 5. Server, storage and deploy | 🟡 Storage on Cloudflare R2 done (14 Dec); server waits for Oracle and a domain |
 | 6. Safety, legal and monitoring | 🟡 Legal pages done |
 | 7. Launch | ⬜ Not started |
 
@@ -59,7 +59,8 @@ The product is built and tested locally from end to end:
    - [x] Cashfree onboarding (Digital Goods → Software Applications), test and live keys in `.env`;
    - [ ] Cashfree production activation (the Prod side said "Product is not activated" on 13 Dec), then switch to Live in Admin → Payments.
 4. [ ] Clerk production instance.
-5. [ ] Paid Groq or an OpenAI key; Cloudflare Workers Paid.
+5. [ ] Paid Groq or an OpenAI key; Cloudflare Workers Paid (Flux is off for now, and the R2 card is on that account: decide first).
+6. [ ] Cloudflare: a $1 budget alert (Billing → Budget alerts); delete the old Cloudinary files after checking reels.
 6. [ ] Meta:
    - business verification;
    - after the deploy: the steps in [META_APP_REVIEW.md](META_APP_REVIEW.md).
@@ -78,7 +79,7 @@ The product is built and tested locally from end to end:
 - [x] Automatic director checked on all 5 genres, stills in all 4 themes; it now repairs invented icon names, beat numbers, cues past the end, Devanagari screen text, missing shot cuts, a missing payoff, echoed CTA lines, and puts unused pose images into the hook; tech template headings are no longer passed to it
 - [ ] Known: the AI still writes odd content sometimes ("amber" as title text, vague compare values); History stills not rendered (Groq free limit)
 - [ ] Image test with the hand-drawn storybook set (12 Dec, after the Cloudflare quota resets)
-- [ ] Cloudflare Workers Paid ($5/month): the free quota covers only ~8 images a day
+- [ ] Cloudflare Workers Paid ($5/month): the free quota covers only ~8 images a day. On hold: Flux keys commented out in `.env` since 14 Dec
 - [ ] Optional later: AI-animated hook clip as a paid extra
 - [x] A3 genres: Tech, Finance, Science, Facts, History (`src/modules/kit/genres.ts`); director picks scenes, icons and box looks per genre; saved per reel (`PUT /api/pipeline/kit/:id/genre`)
 - [x] New scenes: chart (line/bar), compare (A vs B), stat (one big number), timeline, diagram (`src/modules/video/kit/scenes-data.tsx`)
@@ -237,6 +238,9 @@ Packs are one-time credit packs from the plan master (no renewals). Code: `src/m
 
 Decided so far: start on **Oracle Always Free ARM in Mumbai** (2 CPU / 12 GB, account created, Free Tier, home region Mumbai, no server yet). The Pay As You Go upgrade is stuck on a billing-address mismatch (support request 17000304). Railway (`railway-master`) is parked as a fallback. The public pages are on Vercel for now (`vercel-temp`). Add a Hetzner or Oracle Pay-As-You-Go 4-CPU render worker when users grow. Remotion supports Linux ARM64.
 
+- [x] Reel storage on Cloudflare R2 (14 Dec): private bucket `social-media`, folder `user-videos`, 15-minute links; 365 files (196 MB) copied from Cloudinary, all 12 reels play; Cloudinary code and keys removed
+- [x] R2 usage guard: storage, uploads and reads counted in MongoDB (`r2_objects`, `r2_usage`); new uploads stop at 9.5 GB / 900K / 9M a month (free tier 10 GB / 1M / 10M)
+- [x] Admin → Cloudflare: R2 against the free tier, estimated bill, past months, Flux pictures per day (optional `R2_ANALYTICS_TOKEN` for Cloudflare's own figures, not set)
 - [ ] Domain + Cloudflare
 - [ ] Oracle server created (Ubuntu, Ampere A1)
 - [ ] Docker setup with Remotion dependencies (a `Dockerfile` exists)
@@ -283,6 +287,8 @@ See the checklist in [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#phase-7--launch-che
 
 | Date | Commit | What |
 |---|---|---|
+| 14 Dec 2026 | `0a15cd9`, `2093ae4` (branch `cashfree`) | Storage: Cloudflare R2 instead of Cloudinary, usage guard, Admin → Cloudflare page; files copied; Cloudinary and the driver switch removed |
+| 14 Dec 2026 | branch `cashfree` | Payments: "online payment" wording instead of gateway names in code and admin; old purchase records renamed to source `online` with a `gateway` field |
 | 13 Dec 2026 | `c9f1231` (branch `cashfree`) | Payments: Cashfree instead of Razorpay, test/live switch in admin, test payments out of revenue; sandbox payment passed |
 | 13 Dec 2026 | branch `story-shots` (not merged) | Tried 2 story pictures + camera cuts in the hook; admin's pipeline kept |
 | 13 Dec 2026 | `1421c2f`, `3680780` | Docs: production plan brought up to date; theme plan (parked until after launch) |

@@ -1,4 +1,4 @@
-// Payments: Cashfree and manual payments with date, status and source filters, totals for the filter, and a CSV export.
+// Payments: online and manual payments with date, status and source filters, totals for the filter, and a CSV export.
 // On top, the Cashfree mode switch (test = sandbox, live = real money).
 import React, { useEffect, useMemo, useState } from 'react';
 import { CreditCard, Download, Search } from 'lucide-react';
@@ -123,7 +123,7 @@ export function Payments({ go }) {
 
       {t && <div className="ad-stats ad-group">
         <div className="ad-stat is-accent"><span>Received</span><b>{rupees(t.paid)}</b><small>{count(t.paidCount)} paid · {count(t.credits)} credits</small></div>
-        <div className="ad-stat"><span>Online (Cashfree)</span><b>{rupees(t.online)}</b><small>{count(t.onlineCount)} payments{t.testCount ? ` · ${count(t.testCount)} test left out` : ''}</small></div>
+        <div className="ad-stat"><span>Online payments</span><b>{rupees(t.online)}</b><small>{count(t.onlineCount)} payments{t.testCount ? ` · ${count(t.testCount)} test left out` : ''}</small></div>
         <div className="ad-stat"><span>Manual</span><b>{rupees(t.manual)}</b><small>{count(t.manualCount)} sales</small></div>
         <div className="ad-stat"><span>Not completed</span><b>{count(t.failed + t.incomplete)}</b><small>{count(t.failed)} failed or cancelled · {count(t.incomplete)} incomplete</small></div>
       </div>}

@@ -177,7 +177,7 @@ function SaleDialog({ user, onClose, onDone }) {
       <button className="ad-btn ad-btn-ghost" onClick={onClose} disabled={busy}>Cancel</button>
       <button className="ad-btn" onClick={send} disabled={busy || !valid}>{busy ? 'Saving…' : 'Record sale'}</button>
     </>}>
-      <p className="ad-muted ad-tight">For payments taken outside Cashfree (UPI, bank transfer, cash). It counts in revenue and shows in their payments.</p>
+      <p className="ad-muted ad-tight">For payments taken outside online checkout (UPI, bank transfer, cash). It counts in revenue and shows in their payments.</p>
       <Field label="Pack">
         <select value={planId} onChange={event => pick(event.target.value)} disabled={!options} autoFocus>
           <option value="" disabled>{options ? 'Choose a pack' : 'Loading…'}</option>

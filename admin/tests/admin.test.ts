@@ -187,7 +187,7 @@ test('the API meter recognises each paid AI call and only those', async () => {
   assert.equal(identifyApiCall('https://api.sarvam.ai/transliterate', json({ input: 'namaste' }))?.units.characters, 7);
   assert.equal(identifyApiCall('https://api.elevenlabs.io/v1/text-to-speech/abc/with-timestamps', json({ text: 'hello', model_id: 'eleven_v3' }))?.model, 'eleven_v3');
   assert.equal(identifyApiCall('https://api.cloudflare.com/client/v4/accounts/1/ai/run/@cf/black-forest-labs/flux-2-klein-9b')?.model, '@cf/black-forest-labs/flux-2-klein-9b');
-  assert.equal(identifyApiCall('https://api.razorpay.com/v1/orders'), null);
+  assert.equal(identifyApiCall('https://api.cashfree.com/pg/orders'), null);
   assert.equal(identifyApiCall('https://graph.instagram.com/me'), null);
   assert.equal(identifyApiCall('not a url'), null);
   assert.deepEqual(usageFrom('gemini', { usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 20, thoughtsTokenCount: 30 } }), { inputTokens: 100, outputTokens: 50 },

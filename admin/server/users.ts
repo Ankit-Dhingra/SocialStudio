@@ -104,8 +104,8 @@ export async function userDetail(id: string) {
     payments: purchases.map(p => ({
       id: String(p._id), source: p.source === 'manual' ? 'manual' : 'online', test: p.mode === 'test', status: p.status, plan: p.plan?.name ?? 'Credit pack',
       credits: p.plan?.credits ?? 0, amount: p.plan?.price ?? 0,
-      method: p.source === 'manual' ? p.method ?? 'Other' : p.source === 'razorpay' ? 'Razorpay' : 'Cashfree',
-      reference: p.gatewayPaymentId ?? p.razorpayPaymentId ?? p.reference ?? null, orderId: p.gatewayOrderId ?? p.razorpayOrderId ?? null, note: p.note ?? null,
+      method: p.source === 'manual' ? p.method ?? 'Other' : 'Online payment',
+      reference: p.gatewayPaymentId ?? p.reference ?? null, orderId: p.gatewayOrderId ?? null, note: p.note ?? null,
       failureReason: p.failureReason ?? null, createdAt: p.createdAt, paidAt: p.paidAt,
     })),
     instagram: account ? { username: account.username, status: account.status, connectedAt: account.connectedAt,

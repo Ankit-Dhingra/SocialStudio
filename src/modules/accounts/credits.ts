@@ -49,19 +49,18 @@ const subscriptionSchema = new Schema({
     credits: { type: Number, required: true },
   },
   status: { type: String, required: true, enum: ['created', 'paid', 'failed'], default: 'created' },
-  /** Online payments: the gateway's order and payment ids (Cashfree). Older Razorpay test purchases keep razorpay*. */
+  /** Online payments: the payment gateway used ('cashfree') and its order and payment ids. */
+  gateway: { type: String, default: null },
   gatewayOrderId: { type: String, default: null, index: { unique: true, sparse: true } },
   gatewayPaymentId: { type: String, default: null },
   /** Online payments: 'test' (sandbox, not real money; left out of revenue) or 'live'. */
   mode: { type: String, enum: ['test', 'live'], default: null },
-  razorpayOrderId: { type: String, default: null, index: { unique: true, sparse: true } },
-  razorpayPaymentId: { type: String, default: null },
   creditsGiven: { type: Number, default: 0 },
   paidAt: { type: Date, default: null },
   /** Why a purchase failed (checkout closed, card declined), for support. */
   failureReason: { type: String, default: null },
   /** 'manual': a sale recorded from admin (paid by UPI, bank transfer, cash…); it counts in revenue like an online one. */
-  source: { type: String, enum: ['cashfree', 'razorpay', 'manual'], default: 'cashfree' },
+  source: { type: String, enum: ['online', 'manual'], default: 'online' },
   method: { type: String, default: null },
   /** Manual sales: the UPI / bank transaction number, shown where the gateway's payment id usually is. */
   reference: { type: String, default: null },
@@ -104,7 +103,7 @@ export async function purchaseHistory(userId: string, limit = 100) {
     status: purchase.status === 'failed' && purchase.failureReason === 'Checkout closed' ? 'cancelled'
       : purchase.status === 'created' ? 'incomplete' : purchase.status,
     reason: purchase.status === 'failed' && purchase.failureReason !== 'Checkout closed' ? purchase.failureReason : null,
-    orderId: purchase.gatewayOrderId ?? purchase.razorpayOrderId, paymentId: purchase.gatewayPaymentId ?? purchase.razorpayPaymentId ?? purchase.reference ?? null,
+    orderId: purchase.gatewayOrderId, paymentId: purchase.gatewayPaymentId ?? purchase.reference ?? null,
     creditsGiven: purchase.creditsGiven, test: purchase.mode === 'test',
   }));
 }

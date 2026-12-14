@@ -80,6 +80,6 @@ If one part stops, everything stops, so nothing is left half-running. To run a p
 
 ## Credits
 
-Every account starts with 2 free credits; the admin account gets a one-time 50,000 and is charged like everyone else. A reel costs 1 credit, taken when its script is written. Planning the scenes again, redrawing a picture or rendering again costs 0.25. Balances live on the user, every change is a line in `credit_ledger`, and purchases go in `subscriptions`, all written in MongoDB transactions. Credit packs are bought on the Credits page through Razorpay checkout; the same page shows the credit history and payments.
+Every account starts with 2 free credits; the admin account gets a one-time 50,000 and is charged like everyone else. A reel costs 1 credit, taken when its script is written. Planning the scenes again, redrawing a picture or rendering again costs 0.25. Balances live on the user, every change is a line in `credit_ledger`, and purchases go in `subscriptions`, all written in MongoDB transactions. Credit packs are bought on the Credits page through online payment (Cashfree checkout); the same page shows the credit history and payments.
 
 More detail: [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) and [docs/PRODUCTION_PLAN.md](docs/PRODUCTION_PLAN.md).

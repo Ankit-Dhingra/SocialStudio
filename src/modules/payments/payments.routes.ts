@@ -109,7 +109,7 @@ export function paymentsRouter(auth: StudioAuth) {
       const userId = accountId(res);
       const { price } = livePrice(plan);
       const subscription = await Subscription.create({
-        userId, source: 'cashfree', mode, plan: { planId: String(plan._id), name: plan.name, price, credits: plan.credits },
+        userId, source: 'online', gateway: 'cashfree', mode, plan: { planId: String(plan._id), name: plan.name, price, credits: plan.credits },
       });
       const orderId = `ss_${subscription._id}`;
       try {

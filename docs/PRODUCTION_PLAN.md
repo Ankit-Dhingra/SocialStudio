@@ -1,8 +1,8 @@
 # SocialStudio — Production Plan
 
-*Written 5 Dec 2026 · Updated 13 Dec 2026 (branch `cashfree`, made from `admin`). Related: [META_APP_REVIEW.md](META_APP_REVIEW.md), [THEME_PLAN.md](THEME_PLAN.md), [PROJECT_STATUS.md](PROJECT_STATUS.md) (its 12 Dec summary is out of date; this file is current).*
+*Written 5 Dec 2026 · Updated 14 Dec 2026 (branch `cashfree`, made from `admin`). Related: [META_APP_REVIEW.md](META_APP_REVIEW.md), [THEME_PLAN.md](THEME_PLAN.md), [PROJECT_STATUS.md](PROJECT_STATUS.md) (its 12 Dec summary is out of date; this file is current).*
 
-## Where we are (13 Dec 2026)
+## Where we are (14 Dec 2026)
 
 The product is built and tested locally, end to end: reel engine with themes and genres, the user studio, credits, Cashfree checkout (sandbox-tested), Instagram publishing, the public website and the admin panel. What is left is mostly **accounts, paperwork and the server** (domain, hosting, Cashfree production activation, Meta App Review), plus a few pieces of code.
 
@@ -18,7 +18,7 @@ The product is built and tested locally, end to end: reel engine with themes and
 | 2. Accounts, credits, limits | 🟡 Done except trial watermark and per-user daily caps |
 | 3. Payments | 🟡 Cashfree built and sandbox-tested (branch `cashfree`); waiting for production activation |
 | 4. Website and UI | ✅ Done; phone-size check left |
-| 5. Server and deploy | ⬜ Waiting for the Oracle server and a domain |
+| 5. Server and deploy | 🟡 Storage on Cloudflare R2 done (14 Dec); server waits for Oracle and a domain |
 | 6. Safety, legal, monitoring | 🟡 Legal pages done; moderation and monitoring not started |
 | 7. Launch | ⬜ Not started |
 
@@ -65,7 +65,15 @@ The product is built and tested locally, end to end: reel engine with themes and
   - Users: search, filters, sort by reels or spent, Instagram link, give or remove credits, manual sale, block;
   - Plans, with offer prices; Payments, with the Cashfree test/live switch and CSV; Contact inbox;
   - Banner: Offer, Sale or Notice style, choice of icon, when it shows again, end date;
-  - API usage: cost per reel, service, day and user.
+  - API usage: cost per reel, service, day and user;
+  - Cloudflare (14 Dec): R2 storage against the free tier with warning and stop lines, estimated bill, past months, and Flux pictures per day.
+- **Reel storage on Cloudflare R2 (14 Dec):**
+  - Cloudinary is removed; videos, voice and pictures go to the private R2 bucket `social-media` (folder `user-videos`), played through links that expire after 15 minutes;
+  - all 365 earlier files (196 MB, 12 reels) were copied from Cloudinary and play from R2;
+  - the four `R2_*` values in `.env` decide storage (all set = R2, all empty = local disk; the old `PRIVATE_MEDIA_DRIVER` switch is gone);
+  - **usage guard:** Cloudflare can't hard-stop R2 spending, so the app counts storage, uploads and reads in MongoDB and stops new uploads at 9.5 GB, 900K uploads or 9M reads a month, inside the free tier (10 GB, 1M, 10M), so the bill stays $0;
+  - R2 shares the Cloudflare account Flux uses (the card is on it); Workers AI stays on the free plan, where pictures fail rather than being billed. Don't upgrade that account to Workers Paid without deciding this again.
+- **Flux pictures are switched off for now (14 Dec):** the `CLOUDFLARE_*` keys are commented out in `.env`; reels need uploaded pictures until they are turned back on.
 - **Temporary public site (made for Razorpay):**
   - branch `vercel-temp` builds the website without sign-in ("Opening soon");
   - live at https://social-studio-olive.vercel.app, used for the Razorpay category change and Meta's policy links;
@@ -89,7 +97,9 @@ The product is built and tested locally, end to end: reel engine with themes and
 7. Small clean-ups:
    - remove the ₹50 "new year" test offer on Creator;
    - update the `vercel-temp` policy pages from Razorpay to Cashfree;
-   - enter real API prices in Admin → API usage → Prices.
+   - enter real API prices in Admin → API usage → Prices;
+   - set a $1 budget alert on the Cloudflare account (Billing → Budget alerts) for an email if R2 ever costs money;
+   - delete the old files in Cloudinary once the reels are checked in the studio (all copied to R2).
 
 **Decisions:**
 - trial watermark on reels made with free credits;
@@ -104,7 +114,7 @@ The product is built and tested locally, end to end: reel engine with themes and
    - **Cashfree:** onboarding done on 13 Dec under Digital Goods → Software Applications (Excluding Games); test and live keys are in `.env`;
    - Cashfree's production side still said "Product is not activated" on 13 Dec: wait for activation (or ask their support), then switch to Live in Admin → Payments.
 4. **Clerk production instance:** needs the domain.
-5. **Paid services:** paid Groq or an OpenAI key; Cloudflare Workers Paid for images (the free quota is about 8 images a day).
+5. **Paid services:** paid Groq or an OpenAI key; for more pictures, Cloudflare Workers Paid (the free quota is about 8 images a day). Flux is off for now (14 Dec), and the R2 card is on that same account, so decide before upgrading.
 6. **Meta:**
    - business verification (Udyam, GST or shop registration);
    - after the deploy: production redirect and callback URLs, reviewer account, screencast, App Review, then publish.
@@ -126,7 +136,7 @@ The reel engine works and makes good reels on your own PC. To sell it as a produ
 - Hindi voice by Sarvam, word timing by Whisper, pronunciation fixes.
 - Visual Story: story image, dark tech scenes, real company logos.
 - Stills preview and final MP4 render with Remotion.
-- Clerk login, MongoDB, Cloudinary storage and per-user work limits are already started.
+- Clerk login, MongoDB, private reel storage (Cloudinary then, Cloudflare R2 since 14 Dec) and per-user work limits are already started.
 
 **What "production ready" means here:**
 
@@ -356,6 +366,7 @@ Each phase builds on the one before. Only the payment gateway paperwork should s
 > - *Changed:* the job queue is in **MongoDB, not Redis**, for both renders and scene planning. Ignore the Redis lines below.
 > - *Waiting on:* the Pay As You Go upgrade (support request 17000304); Railway (`railway-master`) is parked as a fallback.
 > - *Temporary:* the public pages are on Vercel (branch `vercel-temp`).
+> - *Storage done (14 Dec):* reel files are on Cloudflare R2 with the app's usage guard; Cloudinary is removed. The server only needs the four `R2_*` values in its `.env`.
 > - *Left:* everything in the steps below, once the server and domain exist.
 
 | Part | Choice | Cost per month |
@@ -365,7 +376,7 @@ Each phase builds on the one before. Only the payment gateway paperwork should s
 | Database | MongoDB on the server, or MongoDB Atlas free tier (M0) | ₹0 |
 | Job queue | Redis (BullMQ) on the same server | ₹0 |
 | Login | Clerk free tier | ₹0 |
-| Video and image files | Cloudflare R2 (or Cloudinary free tier at first) | ₹0–200 |
+| Video and image files | Cloudflare R2 (done 14 Dec; free tier, app guard stops at 9.5 GB) | ₹0 |
 | Domain + HTTPS | Any registrar + Cloudflare / Let's Encrypt | about ₹80 |
 
 **Design:** main server (API + website + database + Redis queue) and separate **render workers**. The API only adds a reel to the queue; a worker renders it and uploads the MP4. Scaling = adding workers. Keep the setup in Docker so it can move to any provider.
@@ -397,7 +408,7 @@ Each phase builds on the one before. Only the payment gateway paperwork should s
 
 **Money safety**
 
-1. Set a **hard monthly spend limit** on OpenAI, Sarvam, Groq and Cloudflare dashboards.
+1. Set a **hard monthly spend limit** on OpenAI, Sarvam and Groq. Cloudflare R2 has no hard limit: the app's usage guard stops uploads inside the free tier, and a $1 budget alert sends an email.
 2. Get an **email alert** when daily API cost crosses ₹500 (from the cost log in Phase 1).
 3. **Block abuse:** rate limit sign-ups and API calls, and stop the free trial for throwaway emails.
 
