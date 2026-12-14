@@ -1,6 +1,7 @@
 // Admin → Cloudflare: R2 storage (from the app's own meter, and from Cloudflare's analytics when R2_ANALYTICS_TOKEN is set)
 // and Workers AI pictures (Flux, from the API usage meter). R2 can't be hard-capped at Cloudflare, so this page shows how
 // close the app's own guard is to stopping uploads, and what the month would cost above the free tier.
+import { R2_SETTINGS } from '../../src/modules/storage/private-media.js';
 import { ApiCall } from '../../src/modules/usage/api-meter.js';
 import { estimateBill, meterLimits, monthKey, R2_FREE, R2Month, storedBytes } from '../../src/modules/storage/storage-meter.js';
 
@@ -98,7 +99,7 @@ export async function cloudflareReport(env = process.env) {
   const basis = remote.totals ?? { bytes: stored.bytes, classA, classB };
   return {
     storage: {
-      enabled: env.PRIVATE_MEDIA_DRIVER === 'r2',
+      enabled: R2_SETTINGS.every(name => Boolean(env[name]?.trim())),
       bucket: env.R2_BUCKET || null,
       month: monthKey(),
       app: { bytes: stored.bytes, files: stored.files, classA, classB, uploads: month?.uploads ?? 0,

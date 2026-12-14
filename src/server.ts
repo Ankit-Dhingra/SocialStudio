@@ -15,7 +15,7 @@ import { startPublishWorker } from './modules/instagram/publish-queue.js';
 import { installApiMeter } from './modules/usage/api-meter.js';
 
 const authConfig = studioAuthConfig(process.env);
-if (process.env.NODE_ENV === 'production' && !reelMedia) throw new Error('Hosted Studio requires private reel storage (Cloudflare R2: PRIVATE_MEDIA_DRIVER=r2).');
+if (process.env.NODE_ENV === 'production' && !reelMedia) throw new Error('Hosted Studio requires private reel storage: fill the R2_* values in .env.');
 
 await connectAccounts(authConfig.mongodbUri);
 // Record every paid AI call (admin → API usage).

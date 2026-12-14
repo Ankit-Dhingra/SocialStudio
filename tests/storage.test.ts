@@ -6,17 +6,17 @@ import { cloudflareTotals, operationClass } from '../admin/server/cloudflare.js'
 
 const GB = 1024 ** 3;
 const r2 = {
-  PRIVATE_MEDIA_DRIVER: 'r2', R2_ACCOUNT_ID: 'a'.repeat(32), R2_ACCESS_KEY_ID: 'key', R2_SECRET_ACCESS_KEY: 'secret', R2_BUCKET: 'socialstudio-reels',
+  R2_ACCOUNT_ID: 'a'.repeat(32), R2_ACCESS_KEY_ID: 'key', R2_SECRET_ACCESS_KEY: 'secret', R2_BUCKET: 'socialstudio-reels',
 };
 
-test('storage driver: local disk when empty, R2 when configured, Cloudinary refused', () => {
+test('storage: local disk with no R2 values, R2 with all four, an error when half set up', () => {
   assert.equal(privateMediaFromEnv({}), undefined);
+  assert.throws(() => privateMediaFromEnv({ R2_ACCOUNT_ID: 'a'.repeat(32), R2_BUCKET: 'social-media' }), /fill R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY/);
   const media = privateMediaFromEnv(r2);
   assert.ok(media && typeof media.put === 'function' && typeof media.url === 'function');
-  assert.throws(() => privateMediaFromEnv({ PRIVATE_MEDIA_DRIVER: 'cloudinary' }), /r2 driver/);
   assert.throws(() => privateMediaFromEnv({ ...r2, R2_ACCOUNT_ID: 'not-an-id' }), /R2 configuration/);
   assert.throws(() => privateMediaFromEnv({ ...r2, R2_BUCKET: 'Bad_Bucket' }), /R2 configuration/);
-  assert.throws(() => privateMediaFromEnv({ ...r2, R2_SECRET_ACCESS_KEY: '' }), /R2 configuration/);
+  assert.throws(() => privateMediaFromEnv({ ...r2, R2_SECRET_ACCESS_KEY: '' }), /half set up/);
 });
 
 test('R2 private links are signed, expire and keep the bucket private', async () => {

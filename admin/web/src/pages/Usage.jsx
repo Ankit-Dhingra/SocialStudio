@@ -294,7 +294,7 @@ export function Usage() {
   return (
     <>
       <header className="ad-head">
-        <div><h1>API usage</h1><p className="ad-muted">{tab === 'overview' ? `${rangeText} · AI services only (no server, rendering or Cloudinary)` : tab === 'calls' ? 'Every AI call, newest first' : 'What each service charges you'}</p></div>
+        <div><h1>API usage</h1><p className="ad-muted">{tab === 'overview' ? `${rangeText} · AI services only (no server, rendering or storage)` : tab === 'calls' ? 'Every AI call, newest first' : 'What each service charges you'}</p></div>
         <Tabs options={[['overview', 'Overview'], ['calls', 'Calls'], ['prices', 'Prices']]} value={tab} onChange={setTab} />
       </header>
       {tab === 'overview' && (

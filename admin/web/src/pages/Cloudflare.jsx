@@ -35,7 +35,7 @@ function Storage({ data }) {
     <>
       {!s.enabled && (
         <div className="ad-note"><AlertTriangle size={15} />
-          <span>R2 isn’t switched on: reels are saved on this computer’s disk. Fill the R2_* values in .env and set PRIVATE_MEDIA_DRIVER=r2.</span>
+          <span>R2 isn’t switched on: reels are saved on this computer’s disk. Fill the four R2_* values in .env and restart.</span>
         </div>
       )}
       {s.state === 'stopped' && (

@@ -8,7 +8,7 @@ import type { ScriptSession } from '../../src/modules/ai-script/master-script-se
 
 const commit = process.argv.includes('--apply');
 const uri = process.env.MONGODB_URI;
-if (!uri || !reelMedia) throw new Error('Configure MongoDB and private Cloudinary storage in the root environment.');
+if (!uri || !reelMedia) throw new Error('Configure MongoDB and the R2_* storage values in the root environment.');
 
 try {
   await connectAccounts(uri);
