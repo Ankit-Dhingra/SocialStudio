@@ -1,8 +1,11 @@
-# SocialStudio — Project Status
+# DYC Studio — Project Status
 
 *Last updated: 14 Dec 2026 · Branch: `cashfree` (made from `admin`, which includes all earlier work: `claude/master`, `partb/user-flow`, `phase1/automation`) · Full plan: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
 
 ## Summary
+
+**Brand:** the product is now **DYC Studio** ("Design Your Content"); SocialStudio was taken as a business name. Domain **dycstudio.in** bought on 14 Dec. The repo, folders and internal keys keep the old name on purpose.
+
 
 The product is built and tested locally from end to end:
 - the reel engine, with themes and genres;
@@ -52,7 +55,11 @@ The product is built and tested locally from end to end:
 **Decisions:** trial watermark; GST invoice or receipt; per-user daily cap.
 
 **Owner's accounts**
-1. [ ] Buy the domain.
+1. [x] Buy the domain: **dycstudio.in** (14 Dec). Still to do for the new name:
+   - [ ] rename the Meta app, the Cashfree business name and website, the Clerk app and the Instagram profile to DYC Studio;
+   - [ ] grab `@dycstudio` on Instagram, YouTube and X;
+   - [ ] IP India trademark search, then file "DYC Studio" in class 42 (and 9);
+   - [ ] optional: `dyc.studio` as a short address that redirects to dycstudio.in.
 2. [ ] Oracle Pay As You Go upgrade (support request 17000304). Then create the free Arm server, and stop the old E3 instance.
 3. [ ] Payment gateway:
    - [x] Razorpay: rejected on 13 Dec (ticket #22354257), dropped;
@@ -287,6 +294,7 @@ See the checklist in [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#phase-7--launch-che
 
 | Date | Commit | What |
 |---|---|---|
+| 14 Dec 2026 | branch `cashfree` | Brand: SocialStudio renamed to DYC Studio in every page, title, legal page and message; play-button logo with "Design Your Content", favicon |
 | 14 Dec 2026 | `0a15cd9`, `2093ae4` (branch `cashfree`) | Storage: Cloudflare R2 instead of Cloudinary, usage guard, Admin → Cloudflare page; files copied; Cloudinary and the driver switch removed |
 | 14 Dec 2026 | branch `cashfree` | Payments: "online payment" wording instead of gateway names in code and admin; old purchase records renamed to source `online` with a `gateway` field |
 | 13 Dec 2026 | `c9f1231` (branch `cashfree`) | Payments: Cashfree instead of Razorpay, test/live switch in admin, test payments out of revenue; sandbox payment passed |

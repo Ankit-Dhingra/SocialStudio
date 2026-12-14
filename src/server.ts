@@ -35,4 +35,4 @@ await initInstagramStorage();
 if (process.env.INSTAGRAM_PUBLISHER !== 'off') startPublishWorker();
 
 const port = Number(process.env.PORT || process.env.API_PORT || 4000);
-createApp(authConfig).listen(port, () => console.log(`SocialStudio API running at http://localhost:${port}`));
+createApp(authConfig).listen(port, () => console.log(`DYC Studio API running at http://localhost:${port}`));

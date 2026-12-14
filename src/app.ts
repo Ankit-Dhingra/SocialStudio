@@ -35,7 +35,7 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
   // Public
   app.get('/api/auth-config', (_req, res) => res.json({ publishableKey: authConfig.publishableKey }));
   app.get(['/health', '/ping'], (_req, res) => {
-    res.json({ status: 'ok', service: 'SocialStudio API', uptime: Math.floor(process.uptime()), timestamp: new Date().toISOString() });
+    res.json({ status: 'ok', service: 'DYC Studio API', uptime: Math.floor(process.uptime()), timestamp: new Date().toISOString() });
   });
   app.get('/ready', async (_req, res) => {
     try {

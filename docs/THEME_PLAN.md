@@ -2,7 +2,7 @@
 
 **Status:** parked (decided 13 Dec 2026). Start only after the major launch work is done: domain, deploy, Razorpay live keys, Meta App Review.
 
-**Goal:** every part of SocialStudio (landing, public pages, studio, admin) can show in Light or Dark, with **System** (follow the computer or phone setting) as the default.
+**Goal:** every part of DYC Studio (landing, public pages, studio, admin) can show in Light or Dark, with **System** (follow the computer or phone setting) as the default.
 
 **Estimate:** about 5–6 working days, including testing every screen in both modes.
 

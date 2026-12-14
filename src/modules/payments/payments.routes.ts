@@ -114,7 +114,7 @@ export function paymentsRouter(auth: StudioAuth) {
       const orderId = `ss_${subscription._id}`;
       try {
         const order = await createOrder(mode, {
-          orderId, amount: price, note: `SocialStudio ${plan.name} · ${plan.credits} credits`,
+          orderId, amount: price, note: `DYC Studio ${plan.name} · ${plan.credits} credits`,
           tags: { subscription_id: String(subscription._id), plan: plan.name.slice(0, 255) },
           customer: { id: `u${userId}`.slice(0, 50), phone, email: email || undefined, name: [firstName, lastName].filter(Boolean).join(' ') || undefined },
           ...publicUrls(orderId),

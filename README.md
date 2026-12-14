@@ -1,4 +1,4 @@
-# SocialStudio
+# DYC Studio
 
 Turns a topic into a post-ready 9:16 explainer reel: the AI writes a Hinglish script, Sarvam voices it, the scene kit animates it with Remotion, and the user downloads an MP4.
 

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bookmark, Building2, CalendarClock, Captions, Check, ChevronDown, Clapperboard, Hash, Heart, Image as ImageIcon, Languages, Menu, MessageCircle, MousePointer2, Play, Send, Sparkles, Volume2, VolumeX, Wand2, X, Zap } from 'lucide-react';
 import '../styles/landing.css';
+import { PlayMark } from '../components/BrandMark.jsx';
 import { rememberPendingPlan } from '../lib/pending-plan.js';
 import { OfferTag } from '../components/OfferTag.jsx';
 import { SiteBanner } from '../components/SiteBanner.jsx';
@@ -50,8 +51,8 @@ function usePlans() {
 }
 
 const FAQS = [
-  ['Do I need editing skills?', 'No. You type a topic (or paste a script), and SocialStudio writes, voices, animates and renders the reel. You can still edit any line before rendering.'],
-  ['Can SocialStudio post to Instagram for me?', 'Yes. Connect your Instagram Business or Creator account once with “Continue with Instagram” — no Facebook page needed. Then publish any finished reel in one click, or schedule it up to 10 days ahead. The caption and hashtags are written for you, and you can edit them. Publishing is free.'],
+  ['Do I need editing skills?', 'No. You type a topic (or paste a script), and DYC Studio writes, voices, animates and renders the reel. You can still edit any line before rendering.'],
+  ['Can DYC Studio post to Instagram for me?', 'Yes. Connect your Instagram Business or Creator account once with “Continue with Instagram” — no Facebook page needed. Then publish any finished reel in one click, or schedule it up to 10 days ahead. The caption and hashtags are written for you, and you can edit them. Publishing is free.'],
   ['Which languages are supported?', 'Hindi and Hinglish narration today, with captions that keep your original words. More Indian languages are on the way.'],
   ['Who owns the videos?', 'You do. Publish to Instagram from the studio, or download the MP4 and post it anywhere — YouTube Shorts, LinkedIn, WhatsApp.'],
   ['Is it only for tech topics?', 'No. The story-explainer format works for tech, fintech, personal finance, business case studies, science and more.'],
@@ -83,7 +84,7 @@ const spotlight = event => {
 };
 
 export function Logo() {
-  return <a href="/" className="lp-logo"><span className="lp-logo-mark"><Zap size={15} fill="#000" strokeWidth={0} /></span>SocialStudio</a>;
+  return <a href="/" className="lp-logo" aria-label="DYC Studio home"><span className="lp-logo-mark"><PlayMark size={14} color="#000" /></span><span className="lp-logo-text"><span className="lp-logo-name">DYC <span>Studio</span></span><span className="lp-logo-tag">Design Your Content</span></span></a>;
 }
 
 /** home: on the landing page (section links scroll); elsewhere they go back to it. signedIn: show "Open studio". */
@@ -236,7 +237,7 @@ function Hero({ demos }) {
             <span className="lp-word lp-gradient-text" style={{ animationDelay: '0.45s' }}>viral explainer reel.</span>
           </h1>
           <p className="lp-sub">
-            SocialStudio writes the story, speaks it in natural Hindi, animates every concept and renders a 9:16 reel — then posts it to Instagram for you. In minutes, not days.
+            DYC Studio writes the story, speaks it in natural Hindi, animates every concept and renders a 9:16 reel — then posts it to Instagram for you. In minutes, not days.
           </p>
           <div className="lp-cta-row">
             <a href="/sign-up" className="lp-btn lp-btn-primary lp-btn-lg">Start free trial <ArrowRight size={16} /></a>
@@ -282,7 +283,7 @@ function Demos({ demos }) {
       <div className="lp-container">
         <div className="lp-head" data-reveal>
           <span className="lp-eyebrow">Demos</span>
-          <h2>Real reels. Made by SocialStudio.</h2>
+          <h2>Real reels. Made by DYC Studio.</h2>
           <p>Every frame below was written, voiced, animated and rendered by the studio. Tap one to watch with sound.</p>
         </div>
         <div className="lp-demo-grid">
@@ -398,7 +399,7 @@ function InstagramSection({ demos }) {
         <div className="lp-ig-copy" data-reveal>
           <span className="lp-eyebrow">New · Instagram publishing</span>
           <h2>Made in minutes.<br /><span className="lp-gradient-text">Posted in one click.</span></h2>
-          <p>Your reel doesn’t stop at a download. Send it straight to Instagram, or line up a week of posts and let SocialStudio publish them on time.</p>
+          <p>Your reel doesn’t stop at a download. Send it straight to Instagram, or line up a week of posts and let DYC Studio publish them on time.</p>
           <ul className="lp-ig-points">
             {points.map(({ icon: Icon, title, text }) => (
               <li key={title}><span className="lp-ig-icon"><Icon size={16} /></span><div><b>{title}</b><span>{text}</span></div></li>
@@ -533,7 +534,7 @@ function FinalCta() {
         <div className="lp-final" data-reveal>
           <div className="lp-final-glow" aria-hidden="true" />
           <h2>Your next viral reel is five minutes away.</h2>
-          <p>Try SocialStudio free — two complete reels, no card needed.</p>
+          <p>Try DYC Studio free — two complete reels, no card needed.</p>
           <a href="/sign-up" className="lp-btn lp-btn-primary lp-btn-lg">Start free trial <ArrowRight size={16} /></a>
         </div>
       </div>
@@ -556,7 +557,7 @@ export function Footer() {
             <nav key={title} aria-label={title}><h4>{title}</h4>{links.map(([label, href]) => <a key={href} href={href}>{label}</a>)}</nav>
           ))}
         </div>
-        <p className="lp-copy">© {new Date().getFullYear()} SocialStudio. All rights reserved.</p>
+        <p className="lp-copy">© {new Date().getFullYear()} DYC Studio. All rights reserved.</p>
       </div>
     </footer>
   );
@@ -565,7 +566,7 @@ export function Footer() {
 export function Landing() {
   const demos = DEMOS;
   useReveal();
-  useEffect(() => { document.title = 'SocialStudio — Turn any topic into a viral explainer reel'; }, []);
+  useEffect(() => { document.title = 'DYC Studio — Turn any topic into a viral explainer reel'; }, []);
   return (
     <div className="lp">
       <Nav />

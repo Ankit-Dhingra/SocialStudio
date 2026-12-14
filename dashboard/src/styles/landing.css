@@ -1,4 +1,4 @@
-/* SocialStudio landing + sign-in pages — black, premium, motion-led. Scoped under .lp / .auth-split. */
+/* DYC Studio landing + sign-in pages — black, premium, motion-led. Scoped under .lp / .auth-split. */
 
 .lp {
   --lp-bg: #000;
@@ -47,7 +47,11 @@
 .lp-nav.is-scrolled { background: rgba(0,0,0,.62); backdrop-filter: blur(16px) saturate(1.4); border-bottom-color: var(--lp-line); }
 .lp-nav-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .lp-logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; letter-spacing: -0.02em; }
-.lp-logo-mark { width: 28px; height: 28px; border-radius: 8px; background: #fafafa; display: grid; place-items: center; box-shadow: 0 0 24px rgba(167,139,250,.35); }
+.lp-logo-mark { width: 30px; height: 30px; border-radius: 8px; background: #fafafa; display: grid; place-items: center; box-shadow: 0 0 24px rgba(167,139,250,.35); flex-shrink: 0; }
+.lp-logo-text { display: flex; flex-direction: column; line-height: 1; gap: 4px; }
+.lp-logo-name { font-weight: 750; font-size: 16px; letter-spacing: -0.01em; }
+.lp-logo-name span { font-weight: 400; color: var(--lp-dim); }
+.lp-logo-tag { font-size: 8.5px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--lp-dim); }
 .lp-nav-links { display: flex; gap: 4px; }
 .lp-nav-links a { font-size: 14px; color: var(--lp-dim); padding: 8px 12px; border-radius: 999px; transition: color .2s, background .2s; }
 .lp-nav-links a:hover { color: var(--lp-text); background: rgba(255,255,255,.05); }

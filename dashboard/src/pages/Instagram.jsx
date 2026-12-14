@@ -65,7 +65,7 @@ export function InstagramPage({ onOpenReel }) {
     const waiting = posts.pending.filter(post => post.status === 'scheduled').length;
     const ok = await confirm({
       title: `Disconnect @${setup.account.username}?`,
-      message: `SocialStudio will stop posting to this account${waiting ? ` and cancel ${waiting} scheduled post${waiting === 1 ? '' : 's'}` : ''}. You can connect it again any time.`,
+      message: `DYC Studio will stop posting to this account${waiting ? ` and cancel ${waiting} scheduled post${waiting === 1 ? '' : 's'}` : ''}. You can connect it again any time.`,
       confirmLabel: 'Disconnect', danger: true,
     });
     if (!ok) return;
@@ -112,7 +112,7 @@ export function InstagramPage({ onOpenReel }) {
               <p className="ig-muted">Log in with Instagram once. On Meta's login page, choose <strong>Continue with Instagram</strong>. No Facebook account or page is needed. After that you can publish or schedule any reel in a click, for free.</p>
               <ul className="ig-points">
                 <li>Your account must be a <strong>Creator</strong> or <strong>Business</strong> account. In the Instagram app: Settings → Account type and tools → Switch to professional account. It's free.</li>
-                <li>One Instagram account per SocialStudio account. The login stays connected and renews itself; disconnect any time.</li>
+                <li>One Instagram account per DYC Studio account. The login stays connected and renews itself; disconnect any time.</li>
                 <li>We only publish what you approve. We never read your messages or post on our own.</li>
               </ul>
               <div><button type="button" className="cr-btn cr-btn-primary" onClick={connect} disabled={busy === 'connect'}><InstagramIcon size={14} /><span>{busy === 'connect' ? 'Opening Instagram…' : 'Connect Instagram'}</span></button></div>

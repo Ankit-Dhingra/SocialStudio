@@ -215,7 +215,7 @@ export function sourcePack(scriptPrompt: string) {
     { name: '02-visual-director-guide.md', type: 'text/markdown', body: fullGuide() },
     { name: '03-example-reel.json', type: 'application/json', body: exampleSpec() },
     { name: '04-image-style.md', type: 'text/markdown', body: `# Image style for story images\n\n${manualImagePrompt('<scene from the reel spec assets[].prompt>')}\n` },
-    { name: 'README.md', type: 'text/markdown', body: `# Behind The Tech ChatGPT Project\n\nAdd these files to the Project's sources.\n\n1. Script: send "TOPIC: … / ANGLE: …" — the master prompt returns the 7-key JSON. Paste it into SocialStudio (Paste Script).\n2. Visuals: in SocialStudio Stage 3 → Manual, click "Copy director prompt (short)". Paste the returned JSON back.\n3. Images: for each image card, click "Copy image prompt", generate in ChatGPT, download, upload to the card, then click on the key prop to set the focus.\n` },
+    { name: 'README.md', type: 'text/markdown', body: `# Behind The Tech ChatGPT Project\n\nAdd these files to the Project's sources.\n\n1. Script: send "TOPIC: … / ANGLE: …" — the master prompt returns the 7-key JSON. Paste it into DYC Studio (Paste Script).\n2. Visuals: in DYC Studio Stage 3 → Manual, click "Copy director prompt (short)". Paste the returned JSON back.\n3. Images: for each image card, click "Copy image prompt", generate in ChatGPT, download, upload to the card, then click on the key prop to set the focus.\n` },
   ];
 }
 

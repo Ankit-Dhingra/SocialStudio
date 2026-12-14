@@ -27,7 +27,7 @@ export async function listMessages(query: z.infer<typeof contactQuery>, pageSize
     ContactMessage.find(filter).sort({ createdAt: -1 }).skip((query.page - 1) * pageSize).limit(pageSize).lean(),
     ContactMessage.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
   ]);
-  // Senders who have a SocialStudio account (same email), so a message can open their user page.
+  // Senders who have a DYC Studio account (same email), so a message can open their user page.
   const emails = [...new Set(messages.map((m: any) => String(m.email).toLowerCase()))];
   const users = new Map((await StudioUser.find({ email: { $in: emails } }, { email: 1 }).lean()).map(user => [user.email, String(user._id)]));
   const byStatus = Object.fromEntries(counts.map((row: any) => [row._id, row.count]));

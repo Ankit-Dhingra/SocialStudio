@@ -5,8 +5,8 @@ import { adminFetch, count, rupees, shortDate } from '../admin-api.js';
 import { Field, Modal } from '../components/Modal.jsx';
 
 const REASONS = [
-  ['gift', 'Gift', 'Gift from SocialStudio'],
-  ['compensation', 'Compensation', 'Compensation from SocialStudio'],
+  ['gift', 'Gift', 'Gift from DYC Studio'],
+  ['compensation', 'Compensation', 'Compensation from DYC Studio'],
   ['promotion', 'Promotion', 'Promotional credits'],
   ['correction', 'Correction', 'Balance correction'],
 ];

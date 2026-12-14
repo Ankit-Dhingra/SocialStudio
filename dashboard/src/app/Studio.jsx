@@ -36,7 +36,6 @@ import {
   RefreshCw,
   ArrowRight,
   Download,
-  Zap,
   Volume2,
   Cpu,
   X,
@@ -48,6 +47,7 @@ import {
   Bookmark,
 } from 'lucide-react';
 import '../styles/app.css';
+import { PlayMark } from '../components/BrandMark.jsx';
 
 const SAMPLE_6KEY_JSON = JSON.stringify(
   {
@@ -288,7 +288,7 @@ export function Studio({ userId, account, accountControls }) {
   // The tab title follows the page (it said "Sign in" after signing in until a reload).
   useEffect(() => {
     const names = { overview: 'Home', create: 'Create reel', drafts: 'Drafts', library: 'Library', preferences: 'Preferences', instagram: 'Instagram', credits: 'Credits', 'payment-success': 'Payment received', advanced: 'Advanced studio' };
-    document.title = `${names[activeNav] ?? 'Studio'} — SocialStudio`;
+    document.title = `${names[activeNav] ?? 'Studio'} — DYC Studio`;
   }, [activeNav]);
   const [buyPlanId, setBuyPlanId] = useState(pendingPlan);
   const [creditsTab, setCreditsTab] = useState('buy');
@@ -757,9 +757,9 @@ export function Studio({ userId, account, accountControls }) {
           {/* BRAND HEADER */}
           <div className="sidebar-header">
             <div className="sidebar-logo">
-              <Zap size={16} fill="#09090b" />
+              <PlayMark size={14} />
             </div>
-            <span className="sidebar-brand-title">SocialStudio</span>
+            <span className="sidebar-brand-title">DYC <span>Studio</span></span>
             <div className="sidebar-account">{accountControls}</div>
           </div>
           <div className="sidebar-credits-box">
@@ -1953,7 +1953,7 @@ export function Studio({ userId, account, accountControls }) {
                         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
                           <a
                             href={toApiUrl(renderedMediaUrl)}
-                            download="socialstudio_reel.mp4"
+                            download="dycstudio_reel.mp4"
                             className="btn btn-emerald"
                             style={{ padding: '8px 24px', gap: 8, fontWeight: 700 }}
                           >

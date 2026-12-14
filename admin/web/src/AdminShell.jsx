@@ -37,7 +37,7 @@ function Access() {
   if (!isLoaded) return <Screen><p className="ad-muted">Loading…</p></Screen>;
   if (!isSignedIn) {
     return <main className="ad-screen"><div className="ad-signin">
-      <div className="ad-brand"><span className="ad-logo">S</span>SocialStudio <b>Admin</b></div>
+      <div className="ad-brand"><span className="ad-logo"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.6 L13.4 8 L5 13.4 Z" fill="#09090b" stroke="#09090b" strokeWidth="1.2" strokeLinejoin="round" /></svg></span>DYC Studio <b>Admin</b></div>
       <SignIn routing="hash" />
     </div></main>;
   }
@@ -46,7 +46,7 @@ function Access() {
     return <Screen>
       <h1>Page not found</h1>
       <p className="ad-muted">There's nothing here for this account.</p>
-      <div className="ad-row"><a className="ad-btn" href="/">Go to SocialStudio</a><button className="ad-btn ad-btn-ghost" onClick={() => signOut({ redirectUrl: '/admin' })}>Sign out</button></div>
+      <div className="ad-row"><a className="ad-btn" href="/">Go to DYC Studio</a><button className="ad-btn ad-btn-ghost" onClick={() => signOut({ redirectUrl: '/admin' })}>Sign out</button></div>
     </Screen>;
   }
   if (state.status === 'needs-2fa') {

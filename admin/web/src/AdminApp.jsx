@@ -38,7 +38,7 @@ export function AdminApp({ me }) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
   const section = SECTIONS.find(item => item.id === current);
-  useEffect(() => { document.title = `${section.label} — SocialStudio Admin`; }, [section]);
+  useEffect(() => { document.title = `${section.label} — DYC Studio Admin`; }, [section]);
   /** Opens a section (and optionally a page inside it, e.g. go('users', event, userId)). */
   const go = (id, event, rest = '') => {
     if (event?.metaKey || event?.ctrlKey) return;
@@ -52,7 +52,7 @@ export function AdminApp({ me }) {
   return (
     <div className="ad-layout">
       <aside className="ad-side">
-        <div className="ad-brand"><span className="ad-logo">S</span>SocialStudio <b>Admin</b></div>
+        <div className="ad-brand"><span className="ad-logo"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.6 L13.4 8 L5 13.4 Z" fill="#09090b" stroke="#09090b" strokeWidth="1.2" strokeLinejoin="round" /></svg></span>DYC Studio <b>Admin</b></div>
         <nav className="ad-nav">
           {SECTIONS.map(({ id, label, icon: Icon, page }) => (
             <a key={id} href={pathOf(id)} onClick={event => go(id, event)}

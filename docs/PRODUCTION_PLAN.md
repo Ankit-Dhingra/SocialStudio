@@ -1,4 +1,4 @@
-# SocialStudio — Production Plan
+# DYC Studio — Production Plan
 
 *Written 5 Dec 2026 · Updated 14 Dec 2026 (branch `cashfree`, made from `admin`). Related: [META_APP_REVIEW.md](META_APP_REVIEW.md), [THEME_PLAN.md](THEME_PLAN.md), [PROJECT_STATUS.md](PROJECT_STATUS.md) (its 12 Dec summary is out of date; this file is current).*
 
@@ -107,7 +107,7 @@ The product is built and tested locally, end to end: reel engine with themes and
 - per-user daily reel cap.
 
 **Accounts and paperwork (owner):**
-1. **Domain:** buy one. Clerk production, Meta and Cashfree's webhook need it, and Vercel Hobby is non-commercial.
+1. **Domain:** **dycstudio.in** bought on 14 Dec, for the new name DYC Studio ("Design Your Content"; SocialStudio was taken). Clerk production, Meta and Cashfree's webhook will use it. Also rename the Meta app, the Cashfree business name and website, the Clerk app and the Instagram profile; grab `@dycstudio` handles; do the IP India trademark search and file in class 42 (and 9).
 2. **Oracle:** Pay As You Go upgrade (support request 17000304). Then create the free Arm server, and stop the old paid E3 instance.
 3. **Payment gateway:**
    - Razorpay: rejected on 13 Dec (ticket #22354257) for an unregistered individual selling reel software; dropped;
@@ -463,7 +463,7 @@ Each phase builds on the one before. Only the payment gateway paperwork should s
 
 **Public launch**
 
-- [ ] Post a "made with SocialStudio" reel on Behind The Tech with the link
+- [ ] Post a "made with DYC Studio" reel on Behind The Tech with the link
 - [ ] Add the link in your Instagram bio and YouTube description
 - [ ] Offer a launch discount for the first month (for example 30% off Creator)
 

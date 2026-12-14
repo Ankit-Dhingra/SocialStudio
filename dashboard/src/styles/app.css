@@ -1,5 +1,5 @@
 /* ==============================================================================
-   SocialStudio — Desktop-First Minimalist Shadcn Dark Theme
+   DYC Studio — Desktop-First Minimalist Shadcn Dark Theme
    Pure Neutral Black (#000000 / #09090b) • Neutral Zinc Borders (#27272a)
    Zero Blue/Navy Tint • Fully Responsive Web Architecture
    ============================================================================== */
@@ -1880,6 +1880,7 @@ textarea.console-area:focus, input.text-field:focus, textarea.text-field:focus, 
   letter-spacing: -0.02em;
   color: #fafafa;
 }
+.sidebar-brand-title span { font-weight: 400; color: #a1a1aa; }
 
 .sidebar-menu-label {
   font-size: 11px;

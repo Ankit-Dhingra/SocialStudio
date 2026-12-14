@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { ClerkProvider, SignIn, SignUp, useAuth, useClerk, UserButton } from '@clerk/react';
-import { ArrowLeft, Check, Zap } from 'lucide-react';
+import { ArrowLeft, Check } from 'lucide-react';
+import { PlayMark } from '../components/BrandMark.jsx';
 import { pipelineFetch, registerPipelineTokenGetter } from '../lib/pipeline-api.js';
 import { Landing, Logo, PhoneVideo } from '../pages/Landing.jsx';
 import { PublicPage, publicPaths } from '../pages/PublicPages.jsx';
@@ -38,7 +39,7 @@ const route = () => window.location.pathname.replace(/\/+$/, '') || '/';
 
 /** Split-screen sign-in / sign-up: brand + demo on the left, the Clerk card on the right. */
 function AuthPage({ mode }) {
-  useEffect(() => { document.title = mode === 'sign-up' ? 'Start your free trial — SocialStudio' : 'Sign in — SocialStudio'; }, [mode]);
+  useEffect(() => { document.title = mode === 'sign-up' ? 'Start your free trial — DYC Studio' : 'Sign in — DYC Studio'; }, [mode]);
   return (
     <div className="auth-split">
       <aside className="auth-side">
@@ -60,7 +61,7 @@ function AuthPage({ mode }) {
             <PhoneVideo demo={{ id: mode === 'sign-up' ? 'fastag' : 'whatsapp' }} />
           </div>
         </div>
-        <p className="auth-quote">Made with SocialStudio — every frame on this page.</p>
+        <p className="auth-quote">Made with DYC Studio — every frame on this page.</p>
       </aside>
       <main className="auth-main">
         <a href="/" className="auth-back"><ArrowLeft size={15} /> Back to home</a>
@@ -78,7 +79,7 @@ function AuthPage({ mode }) {
 
 function AccessScreen({ children }) {
   return <main className="auth-screen">
-    <div className="auth-brand"><span className="sidebar-logo"><Zap size={16} fill="#09090b" /></span>SocialStudio</div>
+    <div className="auth-brand"><span className="sidebar-logo"><PlayMark size={14} /></span>DYC Studio</div>
     {children}
   </main>;
 }
@@ -123,7 +124,7 @@ function StudioAccess({ Studio }) {
   }, [isSignedIn, authPath]);
   // Pricing, legal and contact pages: open to everyone, signed in or not.
   if (publicPath) return <PublicPage path={path} signedIn={Boolean(isLoaded && isSignedIn)} />;
-  if (!isLoaded) return authPath ? <AuthPage mode={path.slice(1)} /> : <AccessScreen><p role="status">Loading SocialStudio…</p></AccessScreen>;
+  if (!isLoaded) return authPath ? <AuthPage mode={path.slice(1)} /> : <AccessScreen><p role="status">Loading DYC Studio…</p></AccessScreen>;
   if (isSignedIn) return <SignedInStudio key={userId} Studio={Studio} getToken={getToken} />;
   if (authPath) return <AuthPage mode={path.slice(1)} />;
   return <Landing />;
@@ -140,8 +141,8 @@ export function AuthShell({ Studio }) {
       .catch(() => { if (!controller.signal.aborted) setKey(''); });
     return () => controller.abort();
   }, [key]);
-  if (key === null) return <AccessScreen><p role="status">Loading SocialStudio…</p></AccessScreen>;
-  if (!key) return <AccessScreen><p role="alert">SocialStudio sign-in is unavailable.</p></AccessScreen>;
+  if (key === null) return <AccessScreen><p role="status">Loading DYC Studio…</p></AccessScreen>;
+  if (!key) return <AccessScreen><p role="alert">DYC Studio sign-in is unavailable.</p></AccessScreen>;
   return <ClerkProvider publishableKey={key} appearance={appearance} afterSignOutUrl="/">
     <StudioAccess Studio={Studio} />
   </ClerkProvider>;

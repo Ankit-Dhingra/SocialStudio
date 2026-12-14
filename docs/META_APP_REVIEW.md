@@ -13,12 +13,12 @@ Until App Review approves the permissions below, only people with a role on the 
 | Terms of Service URL | https://social-studio-olive.vercel.app/terms |
 | Data deletion instructions URL | https://social-studio-olive.vercel.app/data-deletion |
 | Category | Business and pages |
-| App icon | SocialStudio logo, 1024×1024 |
+| App icon | DYC Studio logo (play-button mark), 1024×1024 |
 | Website platform | https://social-studio-olive.vercel.app/ |
 | Use case permissions | `instagram_basic`, `instagram_content_publish` (+ automatic `public_profile`). Removed the template's `ads_management`, `ads_read`, `instagram_manage_comments`, `instagram_manage_messages`. |
 | Login configuration | Assets: Instagram accounts only (Ad accounts removed). Permissions: `instagram_basic`, `instagram_content_publish`. Same configuration ID, so `INSTAGRAM_CONFIG_ID` is unchanged. |
 
-When the real domain is bought, replace `social-studio-olive.vercel.app` everywhere above.
+The real domain is **dycstudio.in** (bought 14 Dec). When the site is live there, replace `social-studio-olive.vercel.app` everywhere above, and rename the Meta app (and the portfolio, if wanted) from SocialStudio to **DYC Studio** so the name on the Instagram login screen matches the site.
 
 ## Still to do, in order
 
@@ -33,7 +33,7 @@ When the real domain is bought, replace `social-studio-olive.vercel.app` everywh
 ## Permission write-ups (paste into App Review)
 
 **instagram_content_publish**
-SocialStudio is a web tool that turns a topic or script into a short vertical video (an Instagram reel). After a reel is rendered, the user can publish it to the Instagram professional account they connected, either immediately or at a time they choose (up to 10 days ahead). We use instagram_content_publish only to create the reel container with the user's video and caption and publish it to that account, when the user clicks Approve in the Publish dialog. We never post without the user's explicit action, and we do not edit or delete existing posts.
+DYC Studio is a web tool that turns a topic or script into a short vertical video (an Instagram reel). After a reel is rendered, the user can publish it to the Instagram professional account they connected, either immediately or at a time they choose (up to 10 days ahead). We use instagram_content_publish only to create the reel container with the user's video and caption and publish it to that account, when the user clicks Approve in the Publish dialog. We never post without the user's explicit action, and we do not edit or delete existing posts.
 
 **instagram_basic**
 After the user connects Instagram, we read the connected account's id, username and profile picture to show which account reels will be published to (on the Instagram page and in the Publish dialog), and to check the account is a professional account before publishing. We don't read the user's media, followers or messages.
@@ -51,7 +51,7 @@ After the user connects Instagram, we read the connected account's id, username 
 ## Screencast script (about 2 minutes, English UI)
 
 1. Landing page → Sign in (show the URL bar with the domain).
-2. Account → Instagram → Connect Instagram → Meta login dialog → Continue with Instagram → select account → permissions screen → back to SocialStudio showing "Connected" with username/picture.
+2. Account → Instagram → Connect Instagram → Meta login dialog → Continue with Instagram → select account → permissions screen → back to DYC Studio showing "Connected" with username/picture.
 3. Library → a finished reel → Publish → Now → caption visible → Approve → "Published".
 4. Switch to the Instagram app/web profile and show the new reel.
-5. Back in SocialStudio: Instagram page lists the post; show Schedule briefly; show Disconnect.
+5. Back in DYC Studio: Instagram page lists the post; show Schedule briefly; show Disconnect.

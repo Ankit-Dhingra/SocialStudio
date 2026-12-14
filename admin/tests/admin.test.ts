@@ -45,7 +45,7 @@ test('credit changes need a positive amount in quarters, a known reason and a re
   const id = '6f1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
   const ok = creditInput.safeParse({ direction: 'add', credits: 2.5, reason: 'gift', requestId: id });
   assert.ok(ok.success);
-  assert.equal(creditReasons.gift, 'Gift from SocialStudio', 'the user sees friendly wording');
+  assert.equal(creditReasons.gift, 'Gift from DYC Studio', 'the user sees friendly wording');
   for (const [input, problem] of [
     [{ direction: 'add', credits: 0, reason: 'gift', requestId: id }, /more than 0/],
     [{ direction: 'add', credits: 1.1, reason: 'gift', requestId: id }, /quarters/],
@@ -129,7 +129,7 @@ test('banner input: links, button pairs, end dates and close timing', async () =
   const base = { active: true, message: 'New Year offer: Creator at ₹899', buttonText: null, buttonLink: null, style: 'offer', where: 'both', endsAt: null, reshowHours: 4 };
   assert.equal(bannerInput.safeParse(base).success, true);
   assert.equal(isBannerLink('/pricing'), true);
-  assert.equal(isBannerLink('https://socialstudio.in/blog'), true);
+  assert.equal(isBannerLink('https://dycstudio.in/blog'), true);
   assert.equal(isBannerLink('//evil.example'), false, 'no protocol-relative links');
   assert.equal(isBannerLink('javascript:alert(1)'), false);
   assert.equal(isBannerLink('http://insecure.example'), false);

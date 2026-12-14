@@ -1,4 +1,4 @@
-# SocialStudio Admin
+# DYC Studio Admin
 
 Everything admin lives in this folder:
 

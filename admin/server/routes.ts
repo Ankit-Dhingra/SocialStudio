@@ -100,7 +100,7 @@ export function adminRouter(auth: StudioAuth) {
   router.get('/payments.csv', handle(async (req, res) => {
     const csv = await paymentsCsv(paymentsQuery.parse(req.query));
     const day = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
-    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="socialstudio-payments-${day}.csv"` });
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="dycstudio-payments-${day}.csv"` });
     res.send(csv);
   }));
 

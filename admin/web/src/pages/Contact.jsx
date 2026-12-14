@@ -8,8 +8,8 @@ const STATUSES = [['new', 'New'], ['answered', 'Answered'], ['all', 'All']];
 /** A mailto link with the subject filled in and their message quoted below the reply. */
 export function replyLink(message) {
   const quoted = message.message.slice(0, 1500).split('\n').map(line => `> ${line}`).join('\n');
-  const subject = `Re: ${message.topic} — SocialStudio`;
-  const body = `Hi ${message.name.split(' ')[0]},\n\n\n\nThanks,\nSocialStudio support\n\n---\nOn ${shortDate(message.createdAt)} you wrote:\n${quoted}`;
+  const subject = `Re: ${message.topic} — DYC Studio`;
+  const body = `Hi ${message.name.split(' ')[0]},\n\n\n\nThanks,\nDYC Studio support\n\n---\nOn ${shortDate(message.createdAt)} you wrote:\n${quoted}`;
   return `mailto:${encodeURIComponent(message.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
@@ -90,7 +90,7 @@ export function Contact({ go }) {
                 <span className={`ad-badge ${open.status === 'new' ? 'is-good' : ''}`}>{open.status === 'new' ? 'New' : `Answered ${shortDate(open.answeredAt)}`}</span>
               </div>
               <p className="ad-read-topic">{open.topic}</p>
-              {open.topic === 'Delete my data' && <div className="ad-note">A data deletion request. {open.userId ? 'Open their user page to check the account, then reply when it’s done.' : 'No SocialStudio account uses this email.'}</div>}
+              {open.topic === 'Delete my data' && <div className="ad-note">A data deletion request. {open.userId ? 'Open their user page to check the account, then reply when it’s done.' : 'No DYC Studio account uses this email.'}</div>}
               <div className="ad-read-body">{open.message}</div>
               <div className="ad-actions">
                 <a className="ad-btn" href={replyLink(open)}><Mail size={14} /> Reply by email</a>

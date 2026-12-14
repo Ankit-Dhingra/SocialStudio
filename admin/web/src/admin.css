@@ -1,4 +1,4 @@
-/* SocialStudio Admin: dark, quiet, dense. Same fonts and greys as the studio. */
+/* DYC Studio Admin: dark, quiet, dense. Same fonts and greys as the studio. */
 :root {
   --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
@@ -35,7 +35,7 @@ h2 { font-size: 13px; font-weight: 600; margin: 0; color: var(--dim); text-trans
 /* Layout */
 .ad-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
 .ad-brand b { color: var(--accent); font-weight: 600; }
-.ad-logo { width: 28px; height: 28px; border-radius: 8px; background: var(--text); color: #09090b; display: grid; place-items: center; font-weight: 700; }
+.ad-logo { width: 28px; height: 28px; border-radius: 8px; background: var(--text); color: #09090b; display: grid; place-items: center; font-weight: 700; flex-shrink: 0; }
 .ad-layout { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
 .ad-side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 22px; padding: 20px 14px; border-right: 1px solid var(--line); background: var(--panel); }
 .ad-side .ad-brand { padding: 0 8px; }

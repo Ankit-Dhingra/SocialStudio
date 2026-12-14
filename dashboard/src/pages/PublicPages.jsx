@@ -10,7 +10,7 @@ import '../styles/public-pages.css';
 export const publicPaths = ['/pricing', '/terms', '/privacy', '/refund-policy', '/data-deletion', '/contact'];
 
 function Shell({ title, signedIn, children }) {
-  useEffect(() => { document.title = `${title} — SocialStudio`; window.scrollTo(0, 0); }, [title]);
+  useEffect(() => { document.title = `${title} — DYC Studio`; window.scrollTo(0, 0); }, [title]);
   return (
     <div className="lp">
       <Nav home={false} signedIn={signedIn} />
@@ -74,9 +74,9 @@ function PricingPage({ signedIn }) {
 function TermsPage({ signedIn }) {
   return (
     <LegalPage title="Terms of service" signedIn={signedIn}
-      intro={`These terms are an agreement between you and ${business.legalName} (“we”, “us”). By creating an account or using SocialStudio you agree to them. If you don’t agree, please don’t use the service.`}>
+      intro={`These terms are an agreement between you and ${business.legalName} (“we”, “us”). By creating an account or using DYC Studio you agree to them. If you don’t agree, please don’t use the service.`}>
       <h2>1. The service</h2>
-      <p>SocialStudio is an online tool that writes scripts, creates Hindi and Hinglish voice-overs, animates scenes and renders short vertical videos (“reels”). It can also publish or schedule your reels to an Instagram account you connect.</p>
+      <p>DYC Studio is an online tool that writes scripts, creates Hindi and Hinglish voice-overs, animates scenes and renders short vertical videos (“reels”). It can also publish or schedule your reels to an Instagram account you connect.</p>
       <h2>2. Your account</h2>
       <ul>
         <li>You must be at least 18 years old, or have a parent or guardian’s consent, and able to enter a binding contract under Indian law.</li>
@@ -98,7 +98,7 @@ function TermsPage({ signedIn }) {
         <li>AI-generated scripts, voices and pictures can contain mistakes. Check every reel before you publish it; you are responsible for what you post.</li>
       </ul>
       <h2>5. Acceptable use</h2>
-      <p>Don’t use SocialStudio to create or publish content that:</p>
+      <p>Don’t use DYC Studio to create or publish content that:</p>
       <ul>
         <li>is unlawful, defamatory, obscene, hateful, harassing or promotes violence;</li>
         <li>infringes someone else’s copyright, trademark or privacy, or impersonates a real person or business;</li>
@@ -107,13 +107,13 @@ function TermsPage({ signedIn }) {
       </ul>
       <p>Don’t try to break, overload, scrape or reverse-engineer the service. We may suspend or close accounts that break these rules, without refund of used credits.</p>
       <h2>6. Instagram publishing</h2>
-      <p>When you connect Instagram, you authorise SocialStudio to publish the reels you approve to that account, at the time you choose. You can disconnect at any time from the Instagram page in the studio or from your Instagram settings. Your use of Instagram remains subject to Meta’s terms. We are not responsible for Instagram refusing, delaying or removing a post.</p>
+      <p>When you connect Instagram, you authorise DYC Studio to publish the reels you approve to that account, at the time you choose. You can disconnect at any time from the Instagram page in the studio or from your Instagram settings. Your use of Instagram remains subject to Meta’s terms. We are not responsible for Instagram refusing, delaying or removing a post.</p>
       <h2>7. Availability and changes</h2>
-      <p>We work to keep SocialStudio available but can’t promise it will always be uninterrupted or error-free. We may add, change or remove features. If we make a material change to these terms, we’ll tell you in the app or by email before it takes effect.</p>
+      <p>We work to keep DYC Studio available but can’t promise it will always be uninterrupted or error-free. We may add, change or remove features. If we make a material change to these terms, we’ll tell you in the app or by email before it takes effect.</p>
       <h2>8. Liability</h2>
       <p>The service is provided “as is”. To the extent the law allows, we are not liable for indirect or consequential losses (such as lost profits or followers), and our total liability for any claim is limited to the amount you paid us in the 3 months before the claim.</p>
       <h2>9. Ending your account</h2>
-      <p>You can stop using SocialStudio and ask us to delete your account at any time (see <a href="/data-deletion">data deletion</a>). Unused credits are lost when an account is deleted.</p>
+      <p>You can stop using DYC Studio and ask us to delete your account at any time (see <a href="/data-deletion">data deletion</a>). Unused credits are lost when an account is deleted.</p>
       <h2>10. Governing law and disputes</h2>
       <p>These terms are governed by the laws of India. Courts in {business.city} have exclusive jurisdiction. Before going to court, please contact us so we can try to resolve the issue.</p>
       <h2>11. Grievance officer</h2>
@@ -148,13 +148,13 @@ function PrivacyPage({ signedIn }) {
       <p>When you choose <b>Connect Instagram</b> and log in through Meta, we receive and store:</p>
       <ul>
         <li>your Instagram account ID, username, display name, account type and profile picture link;</li>
-        <li>an access token that lets SocialStudio publish for you. It is stored encrypted (AES-256) and used only to publish the reels you approve and to check that the connection still works;</li>
-        <li>details of posts you publish or schedule through SocialStudio: the reel, caption, time, status and the link to the published post.</li>
+        <li>an access token that lets DYC Studio publish for you. It is stored encrypted (AES-256) and used only to publish the reels you approve and to check that the connection still works;</li>
+        <li>details of posts you publish or schedule through DYC Studio: the reel, caption, time, status and the link to the published post.</li>
       </ul>
       <p>We use the permissions <i>instagram_business_basic</i> (to show which account is connected) and <i>instagram_business_content_publish</i> (to publish your reels). We don’t read your messages, followers, comments or other posts, and we never post anything you haven’t approved.</p>
-      <p>You can disconnect at any time from the Instagram page in the studio, or by removing SocialStudio in Instagram under <i>Settings → Apps and websites</i>. When you disconnect, we delete the token and account details at once and cancel any scheduled posts. See <a href="/data-deletion">data deletion</a>.</p>
+      <p>You can disconnect at any time from the Instagram page in the studio, or by removing DYC Studio in Instagram under <i>Settings → Apps and websites</i>. When you disconnect, we delete the token and account details at once and cancel any scheduled posts. See <a href="/data-deletion">data deletion</a>.</p>
       <h2>4. Who we share it with</h2>
-      <p>We share data only with service providers who help us run SocialStudio, and only what each needs:</p>
+      <p>We share data only with service providers who help us run DYC Studio, and only what each needs:</p>
       <ul>
         <li><b>Clerk</b> — sign-in and account security.</li>
         <li><b>Cashfree Payments</b> — payments.</li>
@@ -175,7 +175,7 @@ function PrivacyPage({ signedIn }) {
       <h2>7. Your rights</h2>
       <p>You can ask to access, correct or delete your personal data, withdraw consent (for example by disconnecting Instagram), or nominate someone to act for you. Write to <a href={`mailto:${business.email}`}>{business.email}</a>; we reply within 30 days.</p>
       <h2>8. Children</h2>
-      <p>SocialStudio is not meant for children under 18 without a parent or guardian’s consent, and we don’t knowingly collect their data.</p>
+      <p>DYC Studio is not meant for children under 18 without a parent or guardian’s consent, and we don’t knowingly collect their data.</p>
       <h2>9. Changes</h2>
       <p>If we change this policy in a meaningful way, we’ll tell you in the app or by email. The date at the top shows the latest version.</p>
       <h2>10. Grievance officer</h2>
@@ -188,20 +188,20 @@ function PrivacyPage({ signedIn }) {
 function RefundPage({ signedIn }) {
   return (
     <LegalPage title="Refund and cancellation policy" signedIn={signedIn}
-      intro="SocialStudio sells one-time credit packs for a digital service. Please read this before you buy.">
+      intro="DYC Studio sells one-time credit packs for a digital service. Please read this before you buy.">
       <h2>1. Credit packs are not refundable</h2>
-      <p>All credit pack purchases are final. Once a payment succeeds, the credits are added to your account straight away, and we don’t offer refunds or exchanges for packs — whether the credits are used or unused. Credits never expire, so you can use them whenever you like. Try the 2 free credits first to see if SocialStudio is right for you.</p>
+      <p>All credit pack purchases are final. Once a payment succeeds, the credits are added to your account straight away, and we don’t offer refunds or exchanges for packs — whether the credits are used or unused. Credits never expire, so you can use them whenever you like. Try the 2 free credits first to see if DYC Studio is right for you.</p>
       <h2>2. Credits returned for failed reels</h2>
-      <p>If SocialStudio can’t finish a reel because its pictures keep failing for about 24 hours, the credit for that reel is returned to your account automatically. Credits used for reels you delete, edit, or aren’t happy with are not returned.</p>
+      <p>If DYC Studio can’t finish a reel because its pictures keep failing for about 24 hours, the credit for that reel is returned to your account automatically. Credits used for reels you delete, edit, or aren’t happy with are not returned.</p>
       <h2>3. Failed or double payments</h2>
       <ul>
         <li>If your payment fails, no money is taken. If money is debited but the payment fails, Cashfree or your bank returns it automatically, usually within 5–7 working days.</li>
         <li>If you were charged but didn’t receive credits, or were charged twice for one purchase, write to us within 30 days with the payment ID (shown in <i>Credits → Payments</i> and in your receipt). We’ll add the credits or refund the extra charge to the original payment method within 5–7 working days after we confirm it.</li>
       </ul>
       <h2>4. Cancellation</h2>
-      <p>There are no subscriptions and nothing renews automatically, so there is nothing to cancel. You can stop using SocialStudio at any time. Scheduled Instagram posts can be cancelled from the Instagram page before they go out.</p>
+      <p>There are no subscriptions and nothing renews automatically, so there is nothing to cancel. You can stop using DYC Studio at any time. Scheduled Instagram posts can be cancelled from the Instagram page before they go out.</p>
       <h2>5. Delivery</h2>
-      <p>SocialStudio is a fully online service; nothing is shipped. Credits are delivered to your account immediately after a successful payment, and reels are delivered in the studio for you to download or publish, usually within a few minutes.</p>
+      <p>DYC Studio is a fully online service; nothing is shipped. Credits are delivered to your account immediately after a successful payment, and reels are delivered in the studio for you to download or publish, usually within a few minutes.</p>
       <h2>6. Account closure</h2>
       <p>If you delete your account, or we close it for breaking our <a href="/terms">terms</a>, unused credits are not refunded.</p>
     </LegalPage>
@@ -213,20 +213,20 @@ function DataDeletionPage({ signedIn }) {
   const code = new URLSearchParams(window.location.search).get('code')?.replace(/[^a-f0-9]/gi, '').slice(0, 16);
   return (
     <LegalPage title="Data deletion" signedIn={signedIn}
-      intro="How to remove your Instagram connection or delete all your SocialStudio data.">
+      intro="How to remove your Instagram connection or delete all your DYC Studio data.">
       {code && (
         <div className="pp-confirm" role="status">
-          <Check size={18} /><div><b>Deletion request received</b><span>Confirmation code <code>{code}</code>. Your Instagram login and scheduled posts were removed from SocialStudio.</span></div>
+          <Check size={18} /><div><b>Deletion request received</b><span>Confirmation code <code>{code}</code>. Your Instagram login and scheduled posts were removed from DYC Studio.</span></div>
         </div>
       )}
       <h2>1. Remove your Instagram connection</h2>
-      <p>Any one of these deletes your Instagram access token and account details from SocialStudio immediately, and cancels posts that were still scheduled:</p>
+      <p>Any one of these deletes your Instagram access token and account details from DYC Studio immediately, and cancels posts that were still scheduled:</p>
       <ol>
         <li>In the studio, open <b>Instagram</b> (under Account) and click <b>Disconnect</b>.</li>
-        <li>Or in the Instagram app, go to <i>Settings → Apps and websites</i>, find SocialStudio and remove it. Instagram tells us and we delete the data automatically.</li>
+        <li>Or in the Instagram app, go to <i>Settings → Apps and websites</i>, find DYC Studio and remove it. Instagram tells us and we delete the data automatically.</li>
       </ol>
       <p>Reels already published stay on your Instagram account; delete them in Instagram if you want them gone.</p>
-      <h2>2. Delete your whole SocialStudio account</h2>
+      <h2>2. Delete your whole DYC Studio account</h2>
       <p>To delete everything — your account, reels, scripts, voices, pictures, credits and Instagram connection:</p>
       <ol>
         <li>Send a request through the <a href="/contact">contact form</a> with the topic <b>Delete my data</b>, or email <a href={`mailto:${business.email}`}>{business.email}</a> from the email address you sign in with.</li>

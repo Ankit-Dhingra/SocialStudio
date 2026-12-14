@@ -116,7 +116,7 @@ export function instagramRouter({ auth, frontendOrigin, fetcher, env = process.e
       return res.status(400).json({ code: 'not-professional', error: `@${profile.username} is a personal account. In the Instagram app, switch it to a Creator or Business account (Settings → Account type and tools), then connect again.` });
     }
     const takenBy = await InstagramAccount.findOne({ igUserId: profile.igUserId }, { userId: 1 }).lean();
-    if (takenBy && takenBy.userId !== userId) return res.status(409).json({ error: `@${profile.username} is already connected to another SocialStudio account. Disconnect it there first.` });
+    if (takenBy && takenBy.userId !== userId) return res.status(409).json({ error: `@${profile.username} is already connected to another DYC Studio account. Disconnect it there first.` });
     const current = await InstagramAccount.findOne({ userId }, { igUserId: 1, username: 1 }).lean();
     if (current && current.igUserId !== profile.igUserId) return res.status(409).json({ error: `You already connected @${current.username}. Disconnect it first to connect @${profile.username}.` });
     const now = new Date();
@@ -129,7 +129,7 @@ export function instagramRouter({ auth, frontendOrigin, fetcher, env = process.e
         $setOnInsert: { userId, connectedAt: now },
       }, { upsert: true });
     } catch (error) {
-      if ((error as { code?: number }).code === 11000) return res.status(409).json({ error: `@${profile.username} is already connected to another SocialStudio account.` });
+      if ((error as { code?: number }).code === 11000) return res.status(409).json({ error: `@${profile.username} is already connected to another DYC Studio account.` });
       throw error;
     }
     res.json({ account: accountView(await InstagramAccount.findOne({ userId }).lean()) });

@@ -117,8 +117,8 @@ export async function userDetail(id: string) {
 
 /** Shown to the user in their credit history, so the wording is theirs; the admin's own note goes to the audit log. */
 export const creditReasons = {
-  gift: 'Gift from SocialStudio',
-  compensation: 'Compensation from SocialStudio',
+  gift: 'Gift from DYC Studio',
+  compensation: 'Compensation from DYC Studio',
   promotion: 'Promotional credits',
   correction: 'Balance correction',
 } as const;
