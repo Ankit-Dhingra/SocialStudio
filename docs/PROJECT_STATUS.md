@@ -4,7 +4,7 @@
 
 ## Summary
 
-**Brand:** the product is now **DYC Studio** ("Design Your Content"); SocialStudio was taken as a business name. Domain **dycstudio.in** bought on 14 Dec. The repo, folders and internal keys keep the old name on purpose.
+**Brand:** the product is now **DYC Studio** ("Design Your Content"); SocialStudio was taken as a business name. Domain **dycstudio.in** bought on 14 Dec. Renamed everywhere in the app: pages, titles, legal pages, messages, logo (play button with "Design Your Content" below), favicon, and the internal names (browser keys, Instagram token key, package names). The local database is now `dycstudio_development` (`.env` points there); the old `socialstudio_development` is kept as a backup. Only the GitHub repo and folder (`SocialStudio`) and outside services still carry the old name.
 
 
 The product is built and tested locally from end to end:
@@ -56,7 +56,11 @@ The product is built and tested locally from end to end:
 
 **Owner's accounts**
 1. [x] Buy the domain: **dycstudio.in** (14 Dec). Still to do for the new name:
-   - [ ] rename the Meta app, the Cashfree business name and website, the Clerk app and the Instagram profile to DYC Studio;
+   - [x] rename the app itself (code, database, logo): `9205598`, `3b4acf8`;
+   - [ ] Clerk: rename the application to DYC Studio (its name shows on the sign-in box and in verification emails);
+   - [ ] Cashfree: business name and website (dycstudio.in), shown on checkout;
+   - [ ] Meta: rename the app and the business portfolio (the name on the "Continue with Instagram" screen); Instagram profile;
+   - [ ] support email on `@dycstudio.in`, then update it in `dashboard/src/lib/business.js`;
    - [ ] grab `@dycstudio` on Instagram, YouTube and X;
    - [ ] IP India trademark search, then file "DYC Studio" in class 42 (and 9);
    - [ ] optional: `dyc.studio` as a short address that redirects to dycstudio.in.
@@ -294,7 +298,8 @@ See the checklist in [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md#phase-7--launch-che
 
 | Date | Commit | What |
 |---|---|---|
-| 14 Dec 2026 | branch `cashfree` | Brand: SocialStudio renamed to DYC Studio in every page, title, legal page and message; play-button logo with "Design Your Content", favicon |
+| 14 Dec 2026 | `3b4acf8` (branch `cashfree`) | Brand: internal names moved to dycstudio; database copied to `dycstudio_development`, Instagram login re-encrypted (still linked); 93/93 tests pass |
+| 14 Dec 2026 | `9205598` (branch `cashfree`) | Brand: SocialStudio renamed to DYC Studio in every page, title, legal page and message; play-button logo with "Design Your Content", favicon |
 | 14 Dec 2026 | `0a15cd9`, `2093ae4` (branch `cashfree`) | Storage: Cloudflare R2 instead of Cloudinary, usage guard, Admin → Cloudflare page; files copied; Cloudinary and the driver switch removed |
 | 14 Dec 2026 | branch `cashfree` | Payments: "online payment" wording instead of gateway names in code and admin; old purchase records renamed to source `online` with a `gateway` field |
 | 13 Dec 2026 | `c9f1231` (branch `cashfree`) | Payments: Cashfree instead of Razorpay, test/live switch in admin, test payments out of revenue; sandbox payment passed |

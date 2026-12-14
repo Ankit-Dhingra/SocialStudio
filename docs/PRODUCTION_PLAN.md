@@ -99,7 +99,10 @@ The product is built and tested locally, end to end: reel engine with themes and
    - update the `vercel-temp` policy pages from Razorpay to Cashfree;
    - enter real API prices in Admin → API usage → Prices;
    - set a $1 budget alert on the Cloudflare account (Billing → Budget alerts) for an email if R2 ever costs money;
-   - delete the old files in Cloudinary once the reels are checked in the studio (all copied to R2).
+   - delete the old files in Cloudinary once the reels are checked in the studio (all copied to R2);
+   - drop the old local database `socialstudio_development` once `dycstudio_development` has been used for a while (kept as a backup after the rename);
+   - optional: rename the GitHub repo and folder from SocialStudio;
+   - brand colours: the ink-and-coral look (logo preview of 14 Dec) is not applied yet; the site is still black and white.
 
 **Decisions:**
 - trial watermark on reels made with free credits;
@@ -107,7 +110,7 @@ The product is built and tested locally, end to end: reel engine with themes and
 - per-user daily reel cap.
 
 **Accounts and paperwork (owner):**
-1. **Domain:** **dycstudio.in** bought on 14 Dec, for the new name DYC Studio ("Design Your Content"; SocialStudio was taken). Clerk production, Meta and Cashfree's webhook will use it. Also rename the Meta app, the Cashfree business name and website, the Clerk app and the Instagram profile; grab `@dycstudio` handles; do the IP India trademark search and file in class 42 (and 9).
+1. **Domain:** **dycstudio.in** bought on 14 Dec, for the new name DYC Studio ("Design Your Content"; SocialStudio was taken). Clerk production, Meta and Cashfree's webhook will use it. The app is renamed (code, logo, favicon, internal names, local database `dycstudio_development`: commits `9205598`, `3b4acf8`). Still to rename outside the app: the Clerk application, the Cashfree business name and website, the Meta app and portfolio, the Instagram profile. Also grab `@dycstudio` handles, set up a support email on dycstudio.in, and do the IP India trademark search and file in class 42 (and 9).
 2. **Oracle:** Pay As You Go upgrade (support request 17000304). Then create the free Arm server, and stop the old paid E3 instance.
 3. **Payment gateway:**
    - Razorpay: rejected on 13 Dec (ticket #22354257) for an unregistered individual selling reel software; dropped;
