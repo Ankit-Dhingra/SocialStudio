@@ -31,10 +31,9 @@ dashboard/                React + Vite web app
   src/components/         Shared components (visual stage, logos, pronunciation)
   src/lib/                API client and helpers
   src/styles/             CSS
-scripts/                  Developer tools (render a reel from a spec, test the visual flow) and one-off migrations
+scripts/                  Developer tools: render a reel from a spec, test the visual flow, QA galleries (scripts/qa)
 tests/                    Unit tests (node:test)
-docs/                     Production plan and project status
-references/               Reference reels we study for style (not used by the app)
+docs/                     PRODUCTION_PLAN.md (the plan, hosting, runbooks) and PROJECT_STATUS.md (done and left)
 ```
 
 ## Running locally

@@ -111,7 +111,7 @@ export function paymentsRouter(auth: StudioAuth) {
       const subscription = await Subscription.create({
         userId, source: 'online', gateway: 'cashfree', mode, plan: { planId: String(plan._id), name: plan.name, price, credits: plan.credits },
       });
-      const orderId = `ss_${subscription._id}`;
+      const orderId = `dyc_${subscription._id}`;
       try {
         const order = await createOrder(mode, {
           orderId, amount: price, note: `DYC Studio ${plan.name} · ${plan.credits} credits`,
@@ -141,7 +141,10 @@ export function paymentsRouter(auth: StudioAuth) {
       if (outcome.status === 'paid') return res.json(await receipt(subscription, outcome.paymentId));
       res.json({ status: outcome.status, reason: outcome.reason });
     } catch (error) {
-      if (error instanceof PaymentMismatch) return res.status(400).json({ error: 'We could not confirm this payment. If money was taken, contact us with the order id.' });
+      if (error instanceof PaymentMismatch) {
+        console.error('[Payments] Verify:', error.message);
+        return res.status(400).json({ error: 'We could not confirm this payment. If money was taken, contact us with the order id.' });
+      }
       next(error);
     }
   });

@@ -57,6 +57,25 @@ export async function paymentStatus() {
 
 export const paymentsEnabled = async () => hasKeys(await currentMode());
 
+/** Razorpay was only ever used in test mode (the account was rejected), but its purchases were saved without
+ *  `mode: 'test'`, so they counted as revenue. Marks them test; safe to run on every start. */
+export async function markRazorpayPurchasesTest() {
+  const { modifiedCount } = await mongoose.connection.collection('subscriptions')
+    .updateMany({ gateway: 'razorpay', mode: { $exists: false } }, { $set: { mode: 'test' } });
+  if (modifiedCount) console.log(`[Payments] ${modifiedCount} Razorpay test purchase(s) marked as test.`);
+}
+
+/** What would stop real payments working on the hosted site; logged at start-up. Empty when all is well. */
+export function paymentProblems(mode: PayMode, vars: NodeJS.ProcessEnv = process.env): string[] {
+  if (vars.NODE_ENV !== 'production') return [];
+  const problems: string[] = [];
+  const prefix = mode === 'live' ? 'CASHFREE_LIVE' : 'CASHFREE_TEST';
+  if (!vars[`${prefix}_APP_ID`]?.trim() || !vars[`${prefix}_SECRET_KEY`]?.trim()) problems.push(`Payments are off: ${prefix}_APP_ID and ${prefix}_SECRET_KEY are not set.`);
+  if (mode === 'test') problems.push('Payments are in TEST mode (sandbox): no real money is taken. Switch to live in Admin → Payments or set CASHFREE_MODE=live.');
+  if (!vars.PUBLIC_APP_URL?.trim().startsWith('https://')) problems.push('PUBLIC_APP_URL is not an https address, so Cashfree gets no webhook or return URL.');
+  return problems;
+}
+
 // ---- REST API ----
 
 export interface CashfreeOrder {

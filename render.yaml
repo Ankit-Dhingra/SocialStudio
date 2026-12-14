@@ -1,7 +1,7 @@
 # Render blueprint for the DYC Studio API (temporary home until the Oracle server is ready).
 # The website is on Vercel (dashboard/vercel.json), which forwards /api, /admin and /health here.
 # Reel rendering is off on this free instance (RENDER_WORKER=off): it needs ~2 GB and a full CPU.
-# Steps and every value: docs/DEPLOY.md.
+# Every value and the redeploy steps: docs/PRODUCTION_PLAN.md ("How it runs today").
 services:
   - type: web
     name: dycstudio-api
@@ -37,7 +37,7 @@ services:
       - key: INSTAGRAM_REDIRECT_URI
         value: https://dycstudio.in/api/instagram/callback
       # Secrets and account values: paste them in Render (Environment tab). Copy each from your local .env
-      # unless docs/DEPLOY.md says otherwise.
+      # unless docs/PRODUCTION_PLAN.md says otherwise.
       - key: MONGODB_URI
         sync: false
       - key: CLERK_PUBLISHABLE_KEY

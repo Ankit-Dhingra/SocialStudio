@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import test from 'node:test';
-import { envMode, hasKeys, indianMobile, webhookMode, type CashfreePayment } from '../src/modules/payments/cashfree.js';
+import { envMode, hasKeys, indianMobile, paymentProblems, webhookMode, type CashfreePayment } from '../src/modules/payments/cashfree.js';
 import { outcomeOf } from '../src/modules/payments/payments.routes.js';
 
 const attempt = (status: CashfreePayment['payment_status'], extra: Partial<CashfreePayment> = {}): CashfreePayment =>
@@ -60,4 +60,13 @@ test('the default mode and keys come from .env', () => {
     process.env.CASHFREE_LIVE_APP_ID = 'x'; delete process.env.CASHFREE_LIVE_SECRET_KEY; assert.equal(hasKeys('live'), false);
     process.env.CASHFREE_LIVE_SECRET_KEY = 'y'; assert.equal(hasKeys('live'), true);
   } finally { process.env = saved; }
+});
+
+test('start-up warns when the hosted site cannot take real payments', () => {
+  const live = { NODE_ENV: 'production', CASHFREE_LIVE_APP_ID: 'a', CASHFREE_LIVE_SECRET_KEY: 'b', PUBLIC_APP_URL: 'https://dycstudio.in' };
+  assert.deepEqual(paymentProblems('live', live), []);
+  assert.deepEqual(paymentProblems('test', { NODE_ENV: 'development' }), []);
+  assert.match(paymentProblems('live', { ...live, CASHFREE_LIVE_SECRET_KEY: '' }).join(' '), /Payments are off/);
+  assert.match(paymentProblems('test', { ...live, CASHFREE_TEST_APP_ID: 'a', CASHFREE_TEST_SECRET_KEY: 'b' }).join(' '), /TEST mode/);
+  assert.match(paymentProblems('live', { ...live, PUBLIC_APP_URL: 'http://localhost:5179' }).join(' '), /webhook/);
 });
