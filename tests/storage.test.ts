@@ -6,7 +6,7 @@ import { cloudflareTotals, operationClass } from '../admin/server/cloudflare.js'
 
 const GB = 1024 ** 3;
 const r2 = {
-  R2_ACCOUNT_ID: 'a'.repeat(32), R2_ACCESS_KEY_ID: 'key', R2_SECRET_ACCESS_KEY: 'secret', R2_BUCKET: 'socialstudio-reels',
+  R2_ACCOUNT_ID: 'a'.repeat(32), R2_ACCESS_KEY_ID: 'key', R2_SECRET_ACCESS_KEY: 'secret', R2_BUCKET: 'dycstudio-reels',
 };
 
 test('storage: local disk with no R2 values, R2 with all four, an error when half set up', () => {
@@ -23,7 +23,7 @@ test('R2 private links are signed, expire and keep the bucket private', async ()
   const media = privateMediaFromEnv(r2)!;
   const link = new URL(await media.url(`${'b'.repeat(64)}.mp4`));
   assert.equal(link.hostname, `${'a'.repeat(32)}.r2.cloudflarestorage.com`);
-  assert.match(link.pathname, /socialstudio-reels\/socialstudio-private\/b{64}\.mp4$/);
+  assert.match(link.pathname, /dycstudio-reels\/dycstudio-private\/b{64}\.mp4$/);
   assert.equal(link.searchParams.get('X-Amz-Expires'), '900');
   assert.ok(link.searchParams.get('X-Amz-Signature'));
   await assert.rejects(media.url('../escape.mp4'), /Invalid private media key/);

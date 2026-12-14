@@ -11,7 +11,7 @@ export function tokenKey(env: NodeJS.ProcessEnv = process.env): Buffer {
     return key;
   }
   if (env.NODE_ENV === 'production') throw new Error('Set INSTAGRAM_TOKEN_KEY to store Instagram logins.');
-  return createHash('sha256').update(`socialstudio-instagram-token:${env.INSTAGRAM_APP_SECRET ?? 'dev'}`).digest();
+  return createHash('sha256').update(`dycstudio-instagram-token:${env.INSTAGRAM_APP_SECRET ?? 'dev'}`).digest();
 }
 
 export function sealToken(token: string, key = tokenKey()): string {

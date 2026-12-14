@@ -50,7 +50,7 @@ export function privateMediaFromEnv(env: NodeJS.ProcessEnv = process.env): Priva
   const accessKeyId = env.R2_ACCESS_KEY_ID?.trim();
   const secretAccessKey = env.R2_SECRET_ACCESS_KEY?.trim();
   const bucket = env.R2_BUCKET?.trim();
-  const prefix = env.R2_PREFIX?.trim() || 'socialstudio-private';
+  const prefix = env.R2_PREFIX?.trim() || 'dycstudio-private';
   if (!accountId || !/^[a-f0-9]{32}$/.test(accountId) || !accessKeyId || !secretAccessKey ||
       !bucket || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket) || !/^[a-z0-9][a-z0-9-]{0,62}$/.test(prefix)) {
     throw new Error('Required Cloudflare R2 configuration is invalid or missing.');

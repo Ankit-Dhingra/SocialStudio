@@ -240,8 +240,8 @@ function getSceneVisualMeta(type) {
 }
 
 export function Studio({ userId, account, accountControls }) {
-  const activeStageKey = `socialstudio_active_stage:${userId}`;
-  const activeSessionKey = `socialstudio_active_session:${userId}`;
+  const activeStageKey = `dycstudio_active_stage:${userId}`;
+  const activeSessionKey = `dycstudio_active_session:${userId}`;
   // The user's defaults for every new reel (genre, look, channel name), saved per user in MongoDB.
   const isAdmin = !!account?.isAdmin;
   const { confirm, toast } = useDialog();
@@ -259,7 +259,7 @@ export function Studio({ userId, account, accountControls }) {
     return data;
   }
   // The reel open in the simple Create reel flow (kept across reloads).
-  const simpleReelKey = `socialstudio_reel:${userId}`;
+  const simpleReelKey = `dycstudio_reel:${userId}`;
   const [simpleReelId, setSimpleReelId] = useState(() => localStorage.getItem(simpleReelKey) || null);
   // The step to open a reel at (e.g. Visuals from the Library), instead of where it stands.
   const [simpleReelStep, setSimpleReelStep] = useState(null);

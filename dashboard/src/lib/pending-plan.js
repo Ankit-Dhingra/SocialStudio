@@ -1,5 +1,5 @@
 // A plan picked on the landing page before sign-in, kept until the studio opens (sign-up can leave the tab for a moment).
-const KEY = 'socialstudio_pending_plan';
+const KEY = 'dycstudio_pending_plan';
 const MAX_AGE_MS = 60 * 60 * 1000;
 
 export function rememberPendingPlan(planId) {
