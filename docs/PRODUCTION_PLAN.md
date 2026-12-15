@@ -144,7 +144,7 @@ The last checks on the live site:
   - business verification: **on hold**, because there is no business registration document yet (Udyam MSME, GST or shop registration);
   - then App Review (§4.2, part 2). The draft exists (`1878812626907276`).
   - **Until approved, users see Instagram as "Launching Soon"** (see "Turning Instagram back on" in §4.2). Users download reels and post them from the Instagram app.
-- **Clerk:** production instance (§4.3): **done 15 Dec**. Optional: your own Google OAuth credentials for Google sign-in.
+- **Clerk:** production instance + Google OAuth (§4.3): **done 15 Dec**.
 - **Cashfree:** business name and website on checkout → DYC Studio / dycstudio.in: **done 15 Dec**.
 - **Brand:**
   - a support email on `@dycstudio.in` (then update `dashboard/src/lib/business.js`);
@@ -166,7 +166,7 @@ Oracle Always Free Arm in Mumbai, 2 CPU / 12 GB.
    - script and scene plan on `gpt-5-mini` (retry the plan once with `gpt-5`);
    - story image on `gpt-image-1-mini`;
    - then a 20-topic test: 8 of 10 good without edits, under ₹20 a reel.
-2. **Merges:** `cashfree` → `admin`, then a pull request `admin` → `main` (`main` is far behind).
+2. **Merges:** `cashfree` → `admin`, then a pull request `admin` → `main` (`main` has split from `cashfree`: 69 commits behind, with 39 of its own from the old SocialStudio version, so expect conflicts).
    - Render and Vercel deploy from `cashfree`. Change both to `main` once it is merged.
 3. **Phone-size check** of the studio and the landing page.
 4. **Limits:**
@@ -213,7 +213,7 @@ The webhook needs no setup: every order carries `https://dycstudio.in/api/paymen
 
 ### 4.2 Meta: production URLs, then App Review
 **The app:**
-- Meta app **SocialStudio**, App ID `1876222380499634`, use case *Manage messaging & content on Instagram*.
+- Meta app **DYC Studio** (renamed from SocialStudio on 15 Dec), App ID `1876222380499634`, use case *Manage messaging & content on Instagram*.
 - Facebook Login for Business configuration `2193482645385956` ("Instagram API (Unified Login)").
 - Business portfolio "Social Studio" (id `1502453176284293`).
 - Permissions: `instagram_basic` and `instagram_content_publish` (other template permissions removed on 13 Dec).
@@ -260,7 +260,7 @@ Until App Review approves them, only people with a role on the app can connect I
 4. Remove the unused `ig-soon-*` / `lp-ig-soon-*` styles, build, and test publishing with a non-owner account.
 
 ### 4.3 Clerk production instance (done 15 Dec)
-Done: the instance for `dycstudio.in`, DNS at GoDaddy, live keys in Render, `CLERK_TEST_KEYS_IN_PRODUCTION` removed from Render and `render.yaml`, the owner signed up again and `OWNER_CLERK_USER_ID` updated, `/admin/` checked with two-factor. Still optional: step 2 (your own Google OAuth credentials). Kept here as the record of how it was set up.
+Done: the instance for `dycstudio.in`, DNS at GoDaddy, live keys in Render, `CLERK_TEST_KEYS_IN_PRODUCTION` removed from Render and `render.yaml`, the owner signed up again and `OWNER_CLERK_USER_ID` updated, `/admin/` checked with two-factor, and Google OAuth configured with custom credentials (Google Cloud project `dyc-studio`, published to production, enabled for sign-up and sign-in, verified on `dycstudio.in/sign-in`). Kept here as the record of how it was set up.
 
 The code still accepts development keys in production only with `CLERK_TEST_KEYS_IN_PRODUCTION=yes` (`src/modules/accounts/auth.ts`). Don't set it again.
 

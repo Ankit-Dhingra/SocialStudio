@@ -51,7 +51,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 ### 2. Owner: outside accounts on the new domain (plan §3.2)
 - [x] **Meta, part 1:** production redirect (`https://dycstudio.in/api/instagram/callback`), deauthorize (`https://dycstudio.in/api/instagram/deauthorize`) and data-deletion (`https://dycstudio.in/api/instagram/data-deletion`) URLs; privacy/terms URLs, app domain (`dycstudio.in`), category (`Business and pages`), 1024×1024 app icon, and app name (`DYC Studio`, App ID `1876222380499634`) saved; Unified Login config (`2193482645385956`), `instagram_basic` + `instagram_content_publish` testing complete; `@behindthetech.ai` connected on `dycstudio.in` (§4.2)
 - [ ] **Meta, part 2 (on hold: no business registration document yet):** App Review draft `1878812626907276` created (`App settings` complete); Business Verification started up to document upload (needs Udyam MSME / business registration document, then connect verified portfolio), plus `Allowed usage` (descriptions, screencast, compliance), `Data handling`, `Reviewer instructions`, `Submit for review`, and `Publish` (§4.2)
-- [x] **Clerk production instance** (`dycstudio.in` verified, `pk_live_`/`sk_live_` live in Render, `CLERK_TEST_KEYS_IN_PRODUCTION` deleted from Render and `render.yaml`, owner signed up on `dycstudio.in`, `OWNER_CLERK_USER_ID` updated in Render, `/admin/` verified with 2FA gate; optional: add Google OAuth credentials in Clerk SSO) (§4.3)
+- [x] **Clerk production instance** (`dycstudio.in` verified, `pk_live_`/`sk_live_` live in Render, `CLERK_TEST_KEYS_IN_PRODUCTION` deleted from Render and `render.yaml`, owner signed up on `dycstudio.in`, `OWNER_CLERK_USER_ID` updated in Render, `/admin/` verified with 2FA gate, Google OAuth enabled with custom Google Cloud credentials in project `dyc-studio`) (§4.3)
 - [x] **Cashfree:** business name and website → DYC Studio / dycstudio.in
 - [ ] Support email on `@dycstudio.in`, then update `dashboard/src/lib/business.js`
 - [ ] `@dycstudio` on Instagram, YouTube and X
@@ -166,7 +166,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
   - `/health` through Vercel, `no-store` on `/api`;
   - Clerk sign-in (normal and owner);
   - `/admin/` with the Atlas data.
-- Clerk production since 15 Dec: the live site serves a `pk_live_` key; the owner signed up again and `/admin/` opens with two-factor.
+- Clerk production since 15 Dec: the live site serves a `pk_live_` key; the owner signed up again, `/admin/` opens with two-factor, and Google OAuth ("Continue with Google") is live on `/sign-in`.
 
 ---
 
@@ -190,6 +190,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 |---|---|---|
 | 15 Dec 2026 | branch `feat/instagram-launching-soon` | Instagram shown as Launching Soon (Meta verification on hold); caption rewrite costs 0.25 credit with refund on failure; caption card on the Library reel page |
 | 15 Dec 2026 | — | Meta part 1 done in the Meta dashboard: dycstudio.in URLs, app renamed DYC Studio, Connect tested on dycstudio.in |
+| 15 Dec 2026 | — | Google OAuth added to Clerk production (`dyc-studio` Google Cloud project, published, enabled for sign-up/sign-in, verified on `dycstudio.in/sign-in`) |
 | 15 Dec 2026 | branch `feat/instagram-launching-soon` | Clerk production on dycstudio.in (live keys; `CLERK_TEST_KEYS_IN_PRODUCTION` removed from Render and `render.yaml`); Cashfree business name and website set to DYC Studio / dycstudio.in |
 | 14 Dec 2026 | `f3c19e3` | Clean-up: one-off scripts (DB copy, migrations), reference videos, landing-demo source, old PRD and extra docs removed (restore any of them from `bfb1072`); docs merged into these two files; Cashfree start-up checks and `dyc_` order ids |
 | 14 Dec 2026 | `bfb1072` | Live on dycstudio.in (done in the browser by an agent): Atlas Mumbai, data copied, Render, Vercel, GoDaddy DNS, UptimeRobot, Cashfree whitelisting; `/admin/` rewrite |
