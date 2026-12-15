@@ -14,13 +14,15 @@ export const creditCost = {
   plan: 0.25,
   /** Every render after the first. */
   render: 0.25,
+  /** A new AI-written Instagram caption after the first. */
+  caption: 0.25,
 } as const;
 
 export const TRIAL_CREDITS = Number(process.env.TRIAL_CREDITS ?? 2);
 /** The admin (owner) account is charged like everyone else, from a one-time grant, so its use shows in the passbook. */
 export const ADMIN_CREDITS = Number(process.env.ADMIN_CREDITS ?? 50_000);
 
-export const creditReasons = ['trial', 'purchase', 'reel', 'image', 'plan', 'render', 'refund', 'admin'] as const;
+export const creditReasons = ['trial', 'purchase', 'reel', 'image', 'plan', 'render', 'caption', 'refund', 'admin'] as const;
 export type CreditReason = typeof creditReasons[number];
 
 const ledgerSchema = new Schema({

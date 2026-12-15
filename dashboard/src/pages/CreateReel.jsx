@@ -683,7 +683,9 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
                 <a className="cr-btn cr-btn-primary" href={render.mediaUrl} download={`${(view.title || 'reel').replace(/[^\w-]+/g, '_')}.mp4`}>
                   <Download size={14} /><span>Download MP4</span>
                 </a>
-                <button type="button" className="cr-btn cr-btn-secondary" onClick={() => setPublishing(true)}><InstagramIcon size={14} /><span>Publish to Instagram</span></button>
+                <button type="button" className="cr-btn cr-btn-secondary ig-btn-soon" disabled title="Instagram publishing is launching soon">
+                  <InstagramIcon size={14} /><span>Publish to Instagram</span><span className="ig-soon-inline">Launching Soon</span>
+                </button>
                 {render.versions?.length > 1 && <VersionList versions={render.versions.slice(0, -1)} title={view.title} label="Earlier versions" />}
                 <button type="button" className="cr-btn cr-btn-secondary" onClick={() => onReelChange(null)}><Plus size={14} /><span>Create another reel</span></button>
                 <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setStep('visuals')}>Back to visuals</button>
@@ -691,7 +693,7 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
             </div>
           )}
           {(renderStatus === 'completed' || render?.versions?.length > 0) && (
-            <CaptionCard caption={view.caption} busy={busy}
+            <CaptionCard caption={view.caption} captionCost={view.captionCost} busy={busy}
               onSave={caption => run('caption', async () => { setView(await api(`${base}/caption`, { method: 'PUT', body: { caption } })); return true; })}
               onWrite={() => run('caption', async () => setView(await api(`${base}/caption/write`, { method: 'POST' })))} />
           )}
@@ -713,13 +715,23 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
 }
 
 /** The Instagram caption under the finished reel: read, copy, edit, or have it written again. */
-function CaptionCard({ caption, busy, onSave, onWrite }) {
+export function CaptionCard({ caption, captionCost, busy, onSave, onWrite }) {
+  const { confirm } = useDialog();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(caption ?? '');
   const [copied, setCopied] = useState(false);
   useEffect(() => { if (!editing) setDraft(caption ?? ''); }, [caption, editing]);
   const tags = (draft.match(/#[\p{L}\p{N}_]+/gu) ?? []).length;
   const tooLong = draft.length > 2200 || tags > 30;
+  const cost = captionCost ?? (caption ? 0.25 : 0);
+  async function writeWithConfirm() {
+    if (cost > 0 && !(await confirm({
+      title: 'Write a new caption?',
+      message: `Writing a new caption uses ${cost} credit. Your current caption is replaced when it is ready. If it fails, the credit is put back.`,
+      confirmLabel: `Write for ${cost} credit`,
+    }))) return;
+    onWrite?.();
+  }
   async function copy() {
     try { await navigator.clipboard.writeText(caption); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* the text is selectable */ }
   }
@@ -731,7 +743,7 @@ function CaptionCard({ caption, busy, onSave, onWrite }) {
           <span className="cr-caption-actions">
             <button type="button" className="cr-btn cr-btn-quiet" onClick={copy}>{copied ? <Check size={14} /> : <Copy size={14} />}<span>{copied ? 'Copied' : 'Copy'}</span></button>
             <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setEditing(true)} disabled={!!busy}><Pencil size={14} /><span>Edit</span></button>
-            <button type="button" className="cr-btn cr-btn-quiet" onClick={onWrite} disabled={!!busy}><RefreshCw size={14} /><span>Write again</span></button>
+            <button type="button" className="cr-btn cr-btn-quiet" onClick={writeWithConfirm} disabled={!!busy}><RefreshCw size={14} /><span>Write again</span></button>
           </span>
         )}
       </div>
@@ -741,7 +753,7 @@ function CaptionCard({ caption, busy, onSave, onWrite }) {
         : (
           <div className="cr-caption-empty">
             <span className="cr-muted">This reel has no caption yet.</span>
-            <button type="button" className="cr-btn cr-btn-secondary" onClick={onWrite} disabled={!!busy}><Sparkles size={14} /><span>Write a caption</span></button>
+            <button type="button" className="cr-btn cr-btn-secondary" onClick={writeWithConfirm} disabled={!!busy}><Sparkles size={14} /><span>Write a caption</span></button>
             <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setEditing(true)} disabled={!!busy}><Pencil size={14} /><span>Write my own</span></button>
           </div>
         ))}

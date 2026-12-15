@@ -397,7 +397,10 @@ function InstagramSection({ demos }) {
     <section id="instagram" className="lp-section">
       <div className="lp-container lp-ig">
         <div className="lp-ig-copy" data-reveal>
-          <span className="lp-eyebrow">New · Instagram publishing</span>
+          <div className="lp-ig-eyebrow-row">
+            <span className="lp-eyebrow">New · Instagram publishing</span>
+            <span className="lp-ig-soon-pill"><i aria-hidden="true" />Launching Soon</span>
+          </div>
           <h2>Made in minutes.<br /><span className="lp-gradient-text">Posted in one click.</span></h2>
           <p>Your reel doesn’t stop at a download. Send it straight to Instagram, or line up a week of posts and let DYC Studio publish them on time.</p>
           <ul className="lp-ig-points">

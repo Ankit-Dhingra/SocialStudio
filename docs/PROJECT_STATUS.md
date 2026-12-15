@@ -1,17 +1,16 @@
 # DYC Studio — Project Status
 
-*Updated 14 Dec 2026 · working branch `cashfree` (made from `admin`, which holds all earlier work) · the plan, hosting and step-by-step guides: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
+*Updated 15 Dec 2026 · working branch `cashfree` (made from `admin`, which holds all earlier work; the live site deploys from it). Feature branch `feat/instagram-launching-soon` (Launching Soon + caption credits) merges into it · the plan, hosting and step-by-step guides: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
 
 This file and PRODUCTION_PLAN.md are the only source of truth. This one is **what is done and what is left**; tick items here in the same commit as the work.
 
 ## Where we are
 
 - **Live:** **https://dycstudio.in** has been live since 14 Dec 2026, unannounced. Vercel serves the site, Render (free) runs the API, and MongoDB Atlas M0 (Mumbai) holds the data.
-- **What works there:** sign-in, the studio up to stills, Cashfree in **live** mode, and the admin panel.
+- **What works there:** Clerk production sign-in (`pk_live_`/`sk_live_` on `dycstudio.in`), the studio up to stills, Cashfree in **live** mode, and the admin panel (with owner 2FA).
 - **What doesn't yet:**
   - Rendering is off until the Oracle server exists (the free host has 512 MB, and Remotion needs ~2 GB).
-  - Clerk still uses development keys.
-  - Instagram Connect waits for Meta's production redirect URI.
+  - Instagram publishing is shown as **Launching Soon** to users: Meta Business Verification is on hold (no business registration document yet), so App Review can't be submitted. Connect itself works in Standard Access on `dycstudio.in` for people with a role on the Meta app (`@behindthetech.ai` connected).
 - **Built and tested:** the product is finished end to end:
   - the reel engine (4 looks, 5 genres);
   - the user studio and credits;
@@ -19,7 +18,7 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
   - Instagram publishing;
   - the public website and the admin panel.
 - **What's left:**
-  - mostly owner tasks: Meta, Clerk production, paid AI keys, and the Oracle server;
+  - mostly owner tasks: Meta part 2, paid AI keys, and the Oracle server;
   - plus a few pieces of code: the OpenAI provider, limits, safety.
 
 | Area | Status |
@@ -28,7 +27,8 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 | User studio (Create reel, Drafts, Library, Preferences) | ✅ Done |
 | Credits and plan packs | ✅ Done |
 | Payments (Cashfree) | ✅ Live mode on; ₹1 real payment not yet run |
-| Instagram publishing | ✅ Built and live-tested locally; on dycstudio.in after the Meta URIs; for everyone after App Review |
+| Instagram publishing | 🟡 Built; Meta part 1 done; shown to users as **Launching Soon** until Business Verification + App Review |
+| Instagram caption | ✅ Written with the script (free); edit free; rewrite 0.25 credit, refunded on failure; in Create reel and the Library reel page. Separate Caption tab not built |
 | Admin panel | ✅ Done; real API prices not entered |
 | Website and legal pages | ✅ Live on dycstudio.in; phone-size check left |
 | Hosting | 🟡 Live on free services without rendering; Oracle blocked on the PAYG upgrade |
@@ -49,10 +49,10 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 - [ ] Vercel → Settings → Git → Production Branch = `cashfree` (the 14 Dec builds were promoted by hand)
 
 ### 2. Owner: outside accounts on the new domain (plan §3.2)
-- [ ] **Meta, part 1:** production redirect, deauthorize and data-deletion URLs; policy URLs and app domain to dycstudio.in; rename the app to DYC Studio; test Connect (§4.2)
-- [ ] **Meta, part 2:** business verification (needs Udyam/GST/shop registration), reviewer account, screencast, App Review, publish (§4.2)
-- [ ] **Clerk production instance** for dycstudio.in; `pk_live_`/`sk_live_` in Render; remove `CLERK_TEST_KEYS_IN_PRODUCTION`; new `OWNER_CLERK_USER_ID`; rename to DYC Studio (§4.3)
-- [ ] **Cashfree:** business name and website → DYC Studio / dycstudio.in
+- [x] **Meta, part 1:** production redirect (`https://dycstudio.in/api/instagram/callback`), deauthorize (`https://dycstudio.in/api/instagram/deauthorize`) and data-deletion (`https://dycstudio.in/api/instagram/data-deletion`) URLs; privacy/terms URLs, app domain (`dycstudio.in`), category (`Business and pages`), 1024×1024 app icon, and app name (`DYC Studio`, App ID `1876222380499634`) saved; Unified Login config (`2193482645385956`), `instagram_basic` + `instagram_content_publish` testing complete; `@behindthetech.ai` connected on `dycstudio.in` (§4.2)
+- [ ] **Meta, part 2 (on hold: no business registration document yet):** App Review draft `1878812626907276` created (`App settings` complete); Business Verification started up to document upload (needs Udyam MSME / business registration document, then connect verified portfolio), plus `Allowed usage` (descriptions, screencast, compliance), `Data handling`, `Reviewer instructions`, `Submit for review`, and `Publish` (§4.2)
+- [x] **Clerk production instance** (`dycstudio.in` verified, `pk_live_`/`sk_live_` live in Render, `CLERK_TEST_KEYS_IN_PRODUCTION` deleted from Render and `render.yaml`, owner signed up on `dycstudio.in`, `OWNER_CLERK_USER_ID` updated in Render, `/admin/` verified with 2FA gate; optional: add Google OAuth credentials in Clerk SSO) (§4.3)
+- [x] **Cashfree:** business name and website → DYC Studio / dycstudio.in
 - [ ] Support email on `@dycstudio.in`, then update `dashboard/src/lib/business.js`
 - [ ] `@dycstudio` on Instagram, YouTube and X
 - [ ] IP India trademark search, then file "DYC Studio" in class 42 (and 9)
@@ -67,6 +67,9 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 - [ ] Create the Arm server, stop the old E3 instance, Docker + Caddy, rendering on, backups, retire Render
 
 ### 5. Code (any time; plan §3.5)
+- [ ] Merge `feat/instagram-launching-soon` into `cashfree` (puts Launching Soon and caption credits live)
+- [ ] Caption tab: give the caption its own tab/step (today it is a card under the finished reel and on the Library reel page); same rules: written with the script, edit free, rewrite 0.25 credit
+- [ ] When Meta approves: switch Instagram back on (plan §4.2, "Turning Instagram back on")
 - [ ] OpenAI provider behind a `.env` switch, then the 20-topic quality test
 - [ ] Merge `cashfree` → `admin` → `main` (pull request); then point Render and Vercel at `main`
 - [ ] Phone-size check of the studio and landing page
@@ -137,10 +140,12 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
   - order ids start `dyc_`.
 
 **Instagram**
+- **Launching Soon (15 Dec):** the Instagram page shows a Launching Soon card, "Publish to Instagram" is disabled with a Launching Soon tag in Create reel and the Library, and the landing Instagram section has a Launching Soon pill. The full page is kept as `InstagramPageFull` in `dashboard/src/pages/Instagram.jsx`; the API is unchanged.
 - An English caption and hashtags come with every script.
+- **Caption credits (15 Dec):** the caption written with the script is the free one; editing is free; "Write again" asks first and costs 0.25 credit (ledger reason `caption`, shown as "Caption written again"), refunded if it fails. The caption card is also on the Library reel page.
 - Connect through Meta's Unified login ("Continue with Instagram"); publish now, or schedule up to 10 days ahead.
 - Live post to @behindthetech.ai on 12 Dec.
-- Meta app permissions trimmed to `instagram_basic` + `instagram_content_publish`; policy URLs set (on the old Vercel address).
+- Meta app renamed DYC Studio; production URLs, policy URLs and app domain on dycstudio.in; permissions `instagram_basic` + `instagram_content_publish`; App Review draft `1878812626907276`.
 
 **Public website**
 - Landing page: demo reels, how it works, Instagram, pricing from the plan master, FAQ, a menu on narrow screens.
@@ -161,6 +166,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
   - `/health` through Vercel, `no-store` on `/api`;
   - Clerk sign-in (normal and owner);
   - `/admin/` with the Atlas data.
+- Clerk production since 15 Dec: the live site serves a `pk_live_` key; the owner signed up again and `/admin/` opens with two-factor.
 
 ---
 
@@ -169,7 +175,6 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 | Issue | Effect | Fix |
 |---|---|---|
 | No rendering on the live site | Reels can be planned but not rendered | Oracle server (plan §4.4) |
-| Clerk development keys in production | "Development mode" badge; development limits | Clerk production (plan §4.3) |
 | Render free sleeps | First request after a sleep is slow if the ping misses | UptimeRobot every 5 min; Oracle later |
 | Free Cloudflare picture quota | About 8 Flux pictures a day; Flux is off for now | Workers Paid; users can upload their own pictures free |
 | Groq free tier | Slow or refused when busy; scenes planned one at a time | Paid Groq or OpenAI; then raise `PLAN_PARALLEL_SCENES` |
@@ -183,7 +188,10 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 | Date | Commit | What |
 |---|---|---|
-| 14 Dec 2026 | branch `cashfree` | Clean-up: one-off scripts (DB copy, migrations), reference videos, landing-demo source, old PRD and extra docs removed (restore any of them from `bfb1072`); docs merged into these two files; Cashfree start-up checks and `dyc_` order ids |
+| 15 Dec 2026 | branch `feat/instagram-launching-soon` | Instagram shown as Launching Soon (Meta verification on hold); caption rewrite costs 0.25 credit with refund on failure; caption card on the Library reel page |
+| 15 Dec 2026 | — | Meta part 1 done in the Meta dashboard: dycstudio.in URLs, app renamed DYC Studio, Connect tested on dycstudio.in |
+| 15 Dec 2026 | branch `feat/instagram-launching-soon` | Clerk production on dycstudio.in (live keys; `CLERK_TEST_KEYS_IN_PRODUCTION` removed from Render and `render.yaml`); Cashfree business name and website set to DYC Studio / dycstudio.in |
+| 14 Dec 2026 | `f3c19e3` | Clean-up: one-off scripts (DB copy, migrations), reference videos, landing-demo source, old PRD and extra docs removed (restore any of them from `bfb1072`); docs merged into these two files; Cashfree start-up checks and `dyc_` order ids |
 | 14 Dec 2026 | `bfb1072` | Live on dycstudio.in (done in the browser by an agent): Atlas Mumbai, data copied, Render, Vercel, GoDaddy DNS, UptimeRobot, Cashfree whitelisting; `/admin/` rewrite |
 | 14 Dec 2026 | `f354084`, `45835ef` | Deploy setup: `render.yaml`, `dashboard/vercel.json`, TRUST_PROXY, temporary Clerk test-key switch, no caching of `/api` |
 | 14 Dec 2026 | `9205598`, `3b4acf8`, `0bf7e11` | Rebrand to DYC Studio (visible and internal names; local DB `dycstudio_development`) |

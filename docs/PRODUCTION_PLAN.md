@@ -1,6 +1,6 @@
 # DYC Studio — Production Plan
 
-*Updated 14 Dec 2026 · working branch `cashfree` · the live site deploys from it.*
+*Updated 15 Dec 2026 · working branch `cashfree` · the live site deploys from it.*
 
 **The two source-of-truth files.** This file says **how the product runs and the plan from here**: hosting, settings, deploys, and the step-by-step guides for the work still ahead. [PROJECT_STATUS.md](PROJECT_STATUS.md) says **what is done and what is left**, as checklists. There are no other planning docs. Update both in the same commit as the work they describe.
 
@@ -47,7 +47,7 @@ visitor ──► https://dycstudio.in   Vercel: landing page, legal pages, stud
 | Domain + DNS | GoDaddy: `A @ → 216.198.79.1`, `CNAME www → 98e362a816ff9f08.vercel-dns-017.com.`; `www` redirects to the apex; SSL from Vercel | — | by hand |
 | Keep-awake | UptimeRobot checks `https://dycstudio-api.onrender.com/health` every 5 minutes and emails on failure | Free | by hand |
 | Payments | Cashfree **production** (`CASHFREE_MODE=live`); `https://dycstudio.in` whitelisted (Approved) | — | Render settings + Admin → Payments |
-| Sign-in | Clerk **development** instance, allowed in production by `CLERK_TEST_KEYS_IN_PRODUCTION=yes` (the sign-in box shows a "Development mode" badge) | Free | Render settings |
+| Sign-in | Clerk **production** instance for `dycstudio.in` (since 15 Dec; `pk_live_`/`sk_live_` keys, DNS verified at GoDaddy) | Free | Render settings |
 
 **Limits we accept until Oracle:**
 - **No reel rendering.** `RENDER_WORKER=off`, because Remotion and Chrome need about 2 GB and the free instance has 512 MB. Script, voice, scene plans, stills, payments, admin and Instagram publishing all work. Render jobs wait in the queue.
@@ -100,7 +100,6 @@ They are never written in chat, in a commit or in these docs. Agents list settin
 | `TRUST_PROXY` | `2` |
 | `RENDER_WORKER` | `off` |
 | `CASHFREE_MODE` | `live` |
-| `CLERK_TEST_KEYS_IN_PRODUCTION` | `yes` |
 | `R2_BUCKET`, `R2_PREFIX` | `social-media`, `user-videos` |
 | `INSTAGRAM_REDIRECT_URI` | `https://dycstudio.in/api/instagram/callback` |
 
@@ -123,7 +122,7 @@ Every setting is described in `.env.example`.
 | Problem | What to do |
 |---|---|
 | The deploy log names a missing setting | Fix it in Render → Environment → Save, rebuild and deploy. |
-| Sign-in fails with an origin or "development instance" error | Do the Clerk production guide (§4.3) now. |
+| Sign-in fails with an origin error | Check the Clerk production instance's domain and DNS records (§4.3), and that Render has the `pk_live_`/`sk_live_` keys. |
 | The site works but `/api` calls fail | Check that the Render address in `dashboard/vercel.json` still matches the service. |
 
 ---
@@ -141,12 +140,12 @@ The last checks on the live site:
 
 ### 3.2 Move the outside accounts to dycstudio.in (owner)
 - **Meta:**
-  - production URLs (§4.2, part 1);
-  - rename the app to DYC Studio;
-  - business verification;
-  - then App Review (§4.2, part 2).
-- **Clerk:** production instance (§4.3). Rename the application to DYC Studio.
-- **Cashfree:** business name and website shown on checkout → DYC Studio / dycstudio.in.
+  - production URLs and the rename to DYC Studio (§4.2, part 1): **done 15 Dec**;
+  - business verification: **on hold**, because there is no business registration document yet (Udyam MSME, GST or shop registration);
+  - then App Review (§4.2, part 2). The draft exists (`1878812626907276`).
+  - **Until approved, users see Instagram as "Launching Soon"** (see "Turning Instagram back on" in §4.2). Users download reels and post them from the Instagram app.
+- **Clerk:** production instance (§4.3): **done 15 Dec**. Optional: your own Google OAuth credentials for Google sign-in.
+- **Cashfree:** business name and website on checkout → DYC Studio / dycstudio.in: **done 15 Dec**.
 - **Brand:**
   - a support email on `@dycstudio.in` (then update `dashboard/src/lib/business.js`);
   - the `@dycstudio` handles;
@@ -221,7 +220,7 @@ The webhook needs no setup: every order carries `https://dycstudio.in/api/paymen
 
 Until App Review approves them, only people with a role on the app can connect Instagram.
 
-**Part 1: production URLs** (makes Instagram Connect work on dycstudio.in)
+**Part 1: production URLs** (done 15 Dec: all of the steps below, and Connect tested with `@behindthetech.ai` on dycstudio.in)
 1. Instagram → API setup with Instagram login → Business login settings:
    - OAuth redirect URI `https://dycstudio.in/api/instagram/callback`;
    - Deauthorize callback `https://dycstudio.in/api/instagram/deauthorize`;
@@ -229,7 +228,6 @@ Until App Review approves them, only people with a role on the app can connect I
 2. App settings → Basic:
    - privacy `https://dycstudio.in/privacy`, terms `https://dycstudio.in/terms`, data deletion `https://dycstudio.in/data-deletion`;
    - app domain `dycstudio.in`, website `https://dycstudio.in/`.
-   - These currently say `social-studio-olive.vercel.app`, which serves the same Vercel project.
 3. Rename the app (and the portfolio if wanted) to **DYC Studio**, so the Instagram login screen matches the site.
 4. Test: Studio → Instagram → Connect on dycstudio.in with the owner's Instagram.
 
@@ -255,7 +253,17 @@ Until App Review approves them, only people with a role on the app can connect I
      6. Disconnect from the Instagram page. Data deletion is described at /data-deletion.
 5. After approval: **Publish** the app (all required settings are already complete).
 
-### 4.3 Clerk production instance
+**Turning Instagram back on** (after App Review is approved). Since 15 Dec the studio shows Instagram as Launching Soon; only the dashboard changed, and the API still connects and publishes:
+1. `dashboard/src/pages/Instagram.jsx`: export the full page (`InstagramPageFull`) as `InstagramPage` again, and delete the Launching Soon card.
+2. `dashboard/src/pages/CreateReel.jsx` and `dashboard/src/pages/Library.jsx`: give "Publish to Instagram" back its `onClick={() => setPublishing(true)}`, remove `disabled` and the Launching Soon tag.
+3. `dashboard/src/pages/Landing.jsx`: remove the Launching Soon pill from the Instagram section.
+4. Remove the unused `ig-soon-*` / `lp-ig-soon-*` styles, build, and test publishing with a non-owner account.
+
+### 4.3 Clerk production instance (done 15 Dec)
+Done: the instance for `dycstudio.in`, DNS at GoDaddy, live keys in Render, `CLERK_TEST_KEYS_IN_PRODUCTION` removed from Render and `render.yaml`, the owner signed up again and `OWNER_CLERK_USER_ID` updated, `/admin/` checked with two-factor. Still optional: step 2 (your own Google OAuth credentials). Kept here as the record of how it was set up.
+
+The code still accepts development keys in production only with `CLERK_TEST_KEYS_IN_PRODUCTION=yes` (`src/modules/accounts/auth.ts`). Don't set it again.
+
 1. Clerk → create the **production** instance for `dycstudio.in`. Add the DNS records it lists at GoDaddy and wait for them to verify.
 2. Set up Google sign-in with your own Google OAuth credentials, as Clerk's production instance asks.
 3. Rename the application to **DYC Studio** (it shows on the sign-in box and in emails).
@@ -290,7 +298,8 @@ Until App Review approves them, only people with a role on the app can connect I
 **Before the soft launch**
 - [ ] Cashfree live: a real small payment tested (§4.1)
 - [ ] Rendering works on the live site (Oracle, §4.4)
-- [ ] Clerk production (§4.3) and Instagram for every user (Meta App Review, §4.2)
+- [x] Clerk production (§4.3)
+- [ ] Instagram for every user (Meta App Review, §4.2), or launch with Instagram still "Launching Soon"
 - [ ] Paid AI keys, with spend limits on every dashboard
 - [ ] Backups, uptime alert and error tracking on
 - [ ] A support email that is actually checked
@@ -341,7 +350,8 @@ Never theme the reels, previews, banner styles, brand colours or the logo. The c
 | Pro | ₹2,499 | 100 |
 
 - New accounts get 2 free credits.
-- A reel costs 1 credit. A new plan, a redrawn picture or an extra render costs 0.25.
+- A reel costs 1 credit. A new plan, a redrawn picture, an extra render or a rewritten Instagram caption costs 0.25.
+- The first of each is included: the caption written with the script, the first plan, the first render. Editing a caption by hand is free.
 - Our failures give the credit back.
 
 **Expected API cost per reel with OpenAI** (check the price pages before launch):

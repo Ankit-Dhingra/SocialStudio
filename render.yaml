@@ -28,8 +28,6 @@ services:
         value: "off"
       - key: CASHFREE_MODE
         value: live
-      - key: CLERK_TEST_KEYS_IN_PRODUCTION
-        value: "yes"
       - key: R2_BUCKET
         value: social-media
       - key: R2_PREFIX

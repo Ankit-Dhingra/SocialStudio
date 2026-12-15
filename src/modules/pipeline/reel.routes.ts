@@ -1,6 +1,8 @@
 // Create reel (simple flow): read the script and scenes in Roman Hinglish, edit a script block or a scene.
 // The saved text stays Devanagari for the voice; edits are converted back (see hinglish-edit.ts).
+import { randomUUID } from 'node:crypto';
 import express, { type RequestHandler } from 'express';
+import { chargeAccount, creditCost, NotEnoughCredits, refundAccount } from '../accounts/credits.js';
 import { captionIssues } from '../ai-script/post-caption.js';
 import { masterScriptService, type ScriptSession } from '../ai-script/master-script-service.js';
 import { hinglishToDevanagari, toHinglish } from '../ai-script/hinglish-edit.js';
@@ -55,6 +57,7 @@ export function reelView(session: ScriptSession) {
     fullAudioUrl: session.audioResult?.fullAudioUrl ?? null,
     renderState: session.renderState ?? { status: 'idle', progress: 0 },
     caption: session.postCaption ?? null,
+    captionCost: (session.postCaption || (session.usage?.captions ?? 0) >= 1) ? creditCost.caption : 0,
   };
 }
 
@@ -105,9 +108,28 @@ export function reelRouter({ persist, work }: { persist: (session: ScriptSession
   router.post('/:sessionId/caption/write', work(async (req, res) => {
     const session = masterScriptService.getSession(req.params.sessionId);
     if (!session?.sevenKeyScript) return res.status(404).json({ error: 'Write the script first.' });
-    const caption = await masterScriptService.writePostCaption(session);
-    if (!caption) return res.status(502).json({ error: "The caption couldn't be written right now. Try again, or write your own." });
+    // The first caption is part of the reel's credit; rewriting an existing caption costs extra.
+    const extra = Boolean(session.postCaption || (session.usage?.captions ?? 0) >= 1);
+    let charge: string | null;
+    try {
+      charge = await chargeAccount(res, extra ? creditCost.caption : 0, 'caption', `caption:${session.id}:${randomUUID()}`, session.id);
+    } catch (error) {
+      if (error instanceof NotEnoughCredits) return res.status(402).json({ error: error.message, code: 'credits' });
+      throw error;
+    }
+    let caption: string | undefined;
+    try {
+      caption = await masterScriptService.writePostCaption(session);
+    } catch (error) {
+      await refundAccount(res, charge, 'Caption could not be written');
+      throw error;
+    }
+    if (!caption) {
+      await refundAccount(res, charge, 'Caption could not be written');
+      return res.status(502).json({ error: "The caption couldn't be written right now. Try again, or write your own." });
+    }
     session.postCaption = caption;
+    session.usage = { ...session.usage, captions: (session.usage?.captions ?? 0) + 1 };
     await persist(session);
     res.json(reelView(session));
   }));

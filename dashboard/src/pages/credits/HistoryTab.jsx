@@ -4,7 +4,7 @@ import { formatCredits, shortDate, signedCredits } from './format.js';
 
 const REASONS = {
   trial: 'Free credits', purchase: 'Credit pack', reel: 'New reel', plan: 'Scenes planned again',
-  image: 'Picture redrawn', render: 'Reel rendered again', refund: 'Refund', admin: 'Credits from DYC Studio',
+  image: 'Picture redrawn', render: 'Reel rendered again', caption: 'Caption written again', refund: 'Refund', admin: 'Credits from DYC Studio',
 };
 
 /** What a ledger line was for: the reason, and the reel's title when the line belongs to a reel. */

@@ -79,8 +79,8 @@ export interface ScriptSession {
   genre?: import('../kit/genres.js').GenreId;
   /** Channel name spoken in the CTA and shown in the reel header; default Behind The Tech. */
   brand?: string;
-  /** Finished automatic plans and renders: the first of each is included in the reel's credit, later ones cost extra. */
-  usage?: { plans?: number; renders?: number };
+  /** Finished automatic plans, renders, and caption rewrites: the first of each is included in the reel's credit, later ones cost extra. */
+  usage?: { plans?: number; renders?: number; captions?: number };
   versions?: ReelVersion[];
   /** The Instagram caption (English): written with the script, editable after the render. */
   postCaption?: string;
@@ -896,6 +896,8 @@ export class MasterScriptService {
       currentMarkdown: rawText,
       sevenKeyScript: scriptObj,
       ...(caption ? { postCaption: caption } : {}),
+      // The caption written with the script is the free one; any later rewrite costs extra.
+      ...(caption && !existing?.usage?.captions ? { usage: { ...existing?.usage, captions: 1 } } : {}),
       sections: {
         voiceoverScript: storyboard.scenes.map((s) => s.narration).join('\n\n'),
         remotionSceneJson: {

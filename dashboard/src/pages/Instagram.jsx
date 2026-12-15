@@ -5,8 +5,38 @@ import { captionCount, captionTooLong, igApi, InstagramIcon, showTime, statusLab
 import '../styles/create-reel.css';
 import '../styles/instagram.css';
 
-// Account → Instagram: connect once (no Facebook needed), see what is scheduled, change or cancel it, see what went out.
-export function InstagramPage({ onOpenReel }) {
+// Account → Instagram: currently showing Launching Soon on the right-side panel.
+export function InstagramPage() {
+  return (
+    <div className="cr">
+      <header className="cr-header">
+        <div>
+          <nav className="cr-crumbs" aria-label="Breadcrumb"><span>Studio</span><span aria-hidden="true">/</span><span className="current">Instagram</span></nav>
+          <h1>Instagram</h1>
+        </div>
+      </header>
+
+      <section className="cr-card ig-soon-card">
+        <div className="ig-connect">
+          <span className="ig-badge"><InstagramIcon size={22} /></span>
+          <div className="ig-stack">
+            <div className="ig-soon-head">
+              <span className="ig-soon-capsule"><i aria-hidden="true" />Launching Soon</span>
+            </div>
+            <h3>Direct Instagram publishing is launching soon</h3>
+            <p className="ig-muted">
+              One-click Instagram connection, publishing, and scheduling are currently being finalized.
+              Until then, you can download any rendered reel from your Library and post it directly from the Instagram app.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// Preserved full InstagramPage implementation for post-launch re-enablement.
+export function InstagramPageFull({ onOpenReel }) {
   const { confirm, toast } = useDialog();
   const [setup, setSetup] = useState(null);
   const [posts, setPosts] = useState({ pending: [], recent: [] });

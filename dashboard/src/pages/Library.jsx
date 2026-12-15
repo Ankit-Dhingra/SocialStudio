@@ -2,15 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { Download, Edit3, Film, Play, PlusCircle, RefreshCw, Trash2, X } from 'lucide-react';
 import { pipelineFetch } from '../lib/pipeline-api.js';
 import { PublishDialog } from '../components/PublishDialog.jsx';
+import { CaptionCard } from './CreateReel.jsx';
 import { InstagramIcon } from '../lib/instagram.jsx';
 
 const fileName = (title, n) => `${(title || 'reel').replace(/[^\w-]+/g, '_')}${n ? `_v${n}` : ''}.mp4`;
 
 /** One finished reel: its newest video, every kept version, and what can be done with it. */
-function ReelPage({ reel, genre, onClose, onEdit, onDelete, onOpenInstagram }) {
+function ReelPage({ reel, genre, onClose, onEdit, onDelete, onOpenInstagram, onCreditsChange }) {
   const [publishing, setPublishing] = useState(false);
   const [status, setStatus] = useState(null);
   const [error, setError] = useState('');
+  const [captionBusy, setCaptionBusy] = useState('');
   useEffect(() => {
     let live = true;
     pipelineFetch(`/api/pipeline/status/${encodeURIComponent(reel.id)}`)
@@ -24,6 +26,24 @@ function ReelPage({ reel, genre, onClose, onEdit, onDelete, onOpenInstagram }) {
   const [shown, setShown] = useState(null);
   const current = versions.find(version => version.n === shown) ?? versions.at(-1);
   const renderStatus = status?.renderState?.status;
+
+  async function updateCaption(path, options) {
+    setCaptionBusy('caption');
+    setError('');
+    try {
+      const response = await pipelineFetch(`/api/pipeline/reel/${encodeURIComponent(reel.id)}${path}`, options);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not update caption.');
+      setStatus(prev => prev ? { ...prev, captionCost: data.captionCost, session: { ...prev.session, postCaption: data.caption ?? '' } } : prev);
+      return true;
+    } catch (failure) {
+      setError(failure.message);
+      return false;
+    } finally {
+      setCaptionBusy('');
+      onCreditsChange?.();
+    }
+  }
   return (
     <div className="app-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="reel-page" role="dialog" aria-modal="true" aria-label={reel.title || reel.topic}>
@@ -44,7 +64,11 @@ function ReelPage({ reel, genre, onClose, onEdit, onDelete, onOpenInstagram }) {
                 <Download size={13} /><span>Download{versions.length > 1 && current.n ? ` version ${current.n}` : ''}</span>
               </a>
             )}
-            {current && status && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPublishing(true)}><InstagramIcon size={13} /><span>Publish to Instagram</span></button>}
+            {current && status && (
+              <button type="button" className="btn btn-secondary btn-sm ig-btn-soon" disabled title="Instagram publishing is launching soon">
+                <InstagramIcon size={13} /><span>Publish to Instagram</span><span className="ig-soon-inline">Launching Soon</span>
+              </button>
+            )}
             <button type="button" className="btn btn-secondary btn-sm" onClick={onEdit}><Edit3 size={13} /><span>Edit visuals</span></button>
             <button type="button" className="btn-danger-ghost reel-page-delete" onClick={onDelete}><Trash2 size={13} /><span>Delete reel</span></button>
             {versions.length > 1 && (
@@ -60,6 +84,15 @@ function ReelPage({ reel, genre, onClose, onEdit, onDelete, onOpenInstagram }) {
             )}
           </div>
         </div>
+        {status && (
+          <CaptionCard
+            caption={status.session?.postCaption ?? ''}
+            captionCost={status.captionCost ?? ((status.session?.postCaption || (status.session?.usage?.captions ?? 0) >= 1) ? 0.25 : 0)}
+            busy={captionBusy}
+            onSave={caption => updateCaption('/caption', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ caption }) })}
+            onWrite={() => updateCaption('/caption/write', { method: 'POST' })}
+          />
+        )}
       </div>
       {publishing && (
         <PublishDialog reel={{ id: reel.id, title: reel.title || reel.topic, caption: status?.session?.postCaption ?? '', versions: status?.versions?.length ? status.versions : [{ n: null, mediaUrl: current.mediaUrl }] }}
@@ -70,7 +103,7 @@ function ReelPage({ reel, genre, onClose, onEdit, onDelete, onOpenInstagram }) {
 }
 
 // Finished reels with their video.
-export function LibraryPage({ handleDeleteSession, libraryReels, loadSessions, openSimpleReel, reelOptions, setActiveNav }) {
+export function LibraryPage({ handleDeleteSession, libraryReels, loadSessions, openSimpleReel, reelOptions, setActiveNav, onCreditsChange }) {
   const [openId, setOpenId] = useState(null);
   const open = libraryReels.find(reel => reel.id === openId);
   const genreLabel = id => reelOptions?.genres?.find(genre => genre.id === id)?.label;
@@ -195,7 +228,8 @@ export function LibraryPage({ handleDeleteSession, libraryReels, loadSessions, o
         <ReelPage reel={open} genre={genreLabel(open.genre)} onClose={close}
           onEdit={() => { setOpenId(null); openSimpleReel(open.id, 'visuals'); }}
           onDelete={async () => { if (await handleDeleteSession(open.id)) setOpenId(null); }}
-          onOpenInstagram={() => setActiveNav('instagram')} />
+          onOpenInstagram={() => setActiveNav('instagram')}
+          onCreditsChange={onCreditsChange} />
       )}
     </div>
   );

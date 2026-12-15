@@ -12,7 +12,7 @@ const REASONS = [
 ];
 const LEDGER = {
   trial: 'Free trial', purchase: 'Credit pack', reel: 'New reel', plan: 'Scenes planned again', image: 'Picture redrawn',
-  render: 'Rendered again', refund: 'Refund', admin: 'From admin',
+  render: 'Rendered again', caption: 'Caption written again', refund: 'Refund', admin: 'From admin',
 };
 const STAGES = {
   started: 'Started', script: 'Script', voice: 'Voice', 'scenes-partial': 'Planning scenes', scenes: 'Scenes ready', pictures: 'Waiting for pictures',

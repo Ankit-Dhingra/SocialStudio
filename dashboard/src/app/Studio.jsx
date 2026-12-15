@@ -937,7 +937,7 @@ export function Studio({ userId, account, accountControls }) {
         {/* =====================================================================
             VIEW 3: LIBRARY (RENDERED MP4 VIDEOS)
             ===================================================================== */}
-        {activeNav === 'library' && <LibraryPage {...pageProps} />}
+        {activeNav === 'library' && <LibraryPage {...pageProps} onCreditsChange={refreshCredits} />}
 
         {/* =====================================================================
             VIEW 2: CREATE REEL (WORKFLOW TIMELINE NAVBAR)

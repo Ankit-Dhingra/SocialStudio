@@ -310,6 +310,23 @@
 
 /* ---------- Instagram publishing ---------- */
 .lp-ig { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+.lp-ig-eyebrow-row { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lp-ig-soon-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: 999px; margin-bottom: 14px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: #f9a8d4;
+  background: linear-gradient(135deg, rgba(244, 114, 182, .16), rgba(167, 139, 250, .18));
+  border: 1px solid rgba(244, 114, 182, .45);
+  box-shadow: 0 0 18px rgba(244, 114, 182, .32), inset 0 0 10px rgba(167, 139, 250, .14);
+}
+.lp-ig-soon-pill i {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #f472b6;
+  box-shadow: 0 0 8px #f472b6, 0 0 14px #a78bfa;
+  animation: lp-soon-pulse 2s ease-in-out infinite;
+}
+@keyframes lp-soon-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.85); } }
 .lp-ig-copy h2 { font-size: clamp(32px, 4.2vw, 52px); letter-spacing: -0.045em; line-height: 1.06; font-weight: 650; margin: 0; }
 .lp-ig-copy > p { color: var(--lp-dim); font-size: 17px; line-height: 1.65; margin: 18px 0 28px; max-width: 520px; }
 .lp-ig-copy .lp-gradient-text { background: linear-gradient(100deg, #fbbf24, #f472b6 35%, #a78bfa 65%, #fbbf24); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; animation: lp-shine 7s linear infinite; }
