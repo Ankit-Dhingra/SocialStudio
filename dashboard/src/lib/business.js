@@ -3,7 +3,7 @@ export const business = {
   /** Legal name of the business that runs DYC Studio. */
   legalName: 'DYC Studio',
   /** Support inbox shown on every page; also where data-deletion requests and grievances go. */
-  email: 'ankitdhingra.work@gmail.com',
+  email: 'support@dycstudio.in',
   address: 'Patel Nagar, New Delhi 110008',
   /** City whose courts handle disputes (Terms → governing law). */
   city: 'New Delhi',
