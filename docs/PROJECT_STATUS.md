@@ -1,6 +1,6 @@
 # DYC Studio — Project Status
 
-*Updated 15 Dec 2026 · final branch `final/dycstudio` = `cashfree` + `feat/instagram-launching-soon` + clean-up, watermark, daily limit and payment fixes (**not live yet**). The live site deploys from `cashfree`, which is kept as it was · the plan, hosting and step-by-step guides: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
+*Updated 15 Dec 2026 · final branch `final/dycstudio` (`cashfree` + `feat/instagram-launching-soon` + clean-up, watermark, daily limit, payment fixes, support email, responsive studio) — **live on both Render and Vercel** · the plan, hosting and step-by-step guides: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
 
 This file and PRODUCTION_PLAN.md are the only source of truth. This one is **what is done and what is left**; tick items here in the same commit as the work.
 
@@ -43,11 +43,11 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 ### 1. Finish the quiet go-live (plan §3.1)
-- [ ] **Put `final/dycstudio` live:** switch the branch in Render and Vercel (plan §3.1). Do it before the ₹1 test: the live code can refuse a second purchase
+- [x] **Put `final/dycstudio` live:** Render (`dycstudio-api`) and Vercel (`social-studio` Production environment) both switched to `final/dycstudio` and verified live (15 Dec)
 - [ ] ₹1 real Cashfree payment with a normal account, then set the test pack inactive (§4.1)
 - [ ] Studio on dycstudio.in: write a script and make the voice (rendering stays queued, as expected)
 - [ ] Contact form: send a message and see it in Admin → Contact us
-- [ ] Vercel → Settings → Git → Production Branch = `final/dycstudio` (the 14 Dec builds were promoted by hand)
+- [x] Vercel → Settings → Environments → Production → Branch Tracking = `final/dycstudio` (15 Dec)
 
 ### 2. Owner: outside accounts on the new domain (plan §3.2)
 - [x] **Meta, part 1:** production redirect (`https://dycstudio.in/api/instagram/callback`), deauthorize (`https://dycstudio.in/api/instagram/deauthorize`) and data-deletion (`https://dycstudio.in/api/instagram/data-deletion`) URLs; privacy/terms URLs, app domain (`dycstudio.in`), category (`Business and pages`), 1024×1024 app icon, and app name (`DYC Studio`, App ID `1876222380499634`) saved; Unified Login config (`2193482645385956`), `instagram_basic` + `instagram_content_publish` testing complete; `@behindthetech.ai` connected on `dycstudio.in` (§4.2)

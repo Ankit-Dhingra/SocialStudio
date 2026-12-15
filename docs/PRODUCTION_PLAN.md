@@ -1,6 +1,6 @@
 # DYC Studio — Production Plan
 
-*Updated 15 Dec 2026 · final branch `final/dycstudio` (not live yet) · the live site still deploys from `cashfree`.*
+*Updated 15 Dec 2026 · live branch `final/dycstudio` · both Render and Vercel deploy from it.*
 
 **The two source-of-truth files.** This file says **how the product runs and the plan from here**: hosting, settings, deploys, and the step-by-step guides for the work still ahead. [PROJECT_STATUS.md](PROJECT_STATUS.md) says **what is done and what is left**, as checklists. There are no other planning docs. Update both in the same commit as the work they describe.
 
@@ -41,7 +41,7 @@ visitor ──► https://dycstudio.in   Vercel: landing page, legal pages, stud
 | Piece | Service | Plan | Configured in |
 |---|---|---|---|
 | Website + studio | Vercel, existing project `social-studio`, Root Directory `dashboard` | Hobby (free) | `dashboard/vercel.json` (build, rewrites to Render, headers) |
-| API + admin panel | Render web service `dycstudio-api`, Singapore, branch `cashfree`, Blueprint `dycstudio` | Free (512 MB) | `render.yaml` |
+| API + admin panel | Render web service `dycstudio-api`, Singapore, branch `final/dycstudio`, Blueprint `dycstudio` | Free (512 MB) | `render.yaml` |
 | Database | MongoDB Atlas project and cluster `dycstudio`, **AWS Mumbai (ap-south-1)**, user `dycstudio_app`, network `0.0.0.0/0` | M0 (free) | by hand |
 | Files (videos, voice, pictures) | Cloudflare R2, private bucket `social-media`, folder `user-videos`, 15-minute links | Free tier; the app's guard stops new uploads at 9.5 GB, 900K uploads or 9M reads a month | `R2_*` settings |
 | Domain + DNS | GoDaddy: `A @ → 216.198.79.1`, `CNAME www → 98e362a816ff9f08.vercel-dns-017.com.`; `www` redirects to the apex; SSL from Vercel | — | by hand |
@@ -57,9 +57,7 @@ visitor ──► https://dycstudio.in   Vercel: landing page, legal pages, stud
 
 ### Deploying
 
-- **Push to `cashfree`, and both sides update.** Render redeploys the API (`autoDeploy: true`). Vercel builds the site.
-  - **Going live with `final/dycstudio`:** see §3.1. Until then a push to `final/dycstudio` changes nothing on the live site.
-  - Make sure Vercel's **Settings → Git → Production Branch** says `cashfree`. On 14 Dec the builds were promoted to production by hand (see PROJECT_STATUS).
+- **Push to `final/dycstudio`, and both sides update.** Render redeploys the API (`autoDeploy: true`). Vercel builds the site (Production Branch Tracking = `final/dycstudio`).
 - Render runs: build `npm ci --include=dev && npm --prefix admin/web ci --include=dev && npm run build:admin`, start `npm start`, health check `/health`.
 - **Roll back:** Render → service → Events → an earlier deploy → Rollback. Vercel → Deployments → an earlier one → Promote to Production.
 - **Before every push:** `npx tsc --noEmit -p .`, `npm test`, `npm run build:dashboard`, `npm run build:admin`.
