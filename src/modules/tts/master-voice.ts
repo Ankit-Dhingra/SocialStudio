@@ -26,7 +26,6 @@ export function masterVoice(clip: SynthesizedAudioClip, tempo = 1): void {
     const durationMs = Math.round(durationSeconds(output) * 1000);
     fs.renameSync(output, clip.filePath);
     if (tempo !== 1) {
-      if (clip.alignment) clip.alignment.starts = clip.alignment.starts.map(t => t / tempo);
       clip.wordTimestamps = clip.wordTimestamps?.map(w => ({ ...w, start: w.start / tempo, end: w.end / tempo }));
     }
     clip.durationMs = durationMs;

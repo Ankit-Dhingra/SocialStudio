@@ -1,14 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import dotenv from 'dotenv';
 import { Storyboard, StoryboardSchema, SceneTypeEnum } from '../contracts/storyboard.js';
 import { brandName, scriptPrompt, scriptRequest } from './script-prompts.js';
 import { convertCreatorScriptToStoryboard, decodePastedScript, isCreatorScript, parseCustomScriptToStoryboard } from './custom-script-parser.js';
 import { completeScriptVersions } from './script-versions.js';
 import { cleanCaption, writeCaption } from './post-caption.js';
-
-dotenv.config();
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -42,6 +39,8 @@ export interface ReelVersion {
   /** Fingerprint of what went into it (script, voice, plan, pictures, look): same fingerprint = same video. */
   revision: string;
   durationSec?: number;
+  /** Carries the DYC Studio watermark (made by an account that had not bought a pack yet). */
+  watermark?: boolean;
 }
 
 export interface ScriptSession {

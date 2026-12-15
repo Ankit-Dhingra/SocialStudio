@@ -1,7 +1,10 @@
 // Loaded first by every process (API and render worker): environment, temp folder and Remotion's ffmpeg on PATH.
-import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
+import dotenv from 'dotenv';
+import { envFile } from './env-file.mjs';
+
+dotenv.config({ path: envFile(), quiet: true });
 
 // Temporary files go to disk (media/tmp), not to a RAM-backed /tmp in containers.
 const diskTmpDir = path.resolve('media/tmp');

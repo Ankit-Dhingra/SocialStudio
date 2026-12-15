@@ -51,9 +51,10 @@ const subscriptionSchema = new Schema({
     credits: { type: Number, required: true },
   },
   status: { type: String, required: true, enum: ['created', 'paid', 'failed'], default: 'created' },
-  /** Online payments: the payment gateway used ('cashfree') and its order and payment ids. */
+  /** Online payments: the payment gateway used ('cashfree') and its order and payment ids.
+   *  The two unique ids (gatewayOrderId, requestId) have no null default: a sparse unique index allows only one null. */
   gateway: { type: String, default: null },
-  gatewayOrderId: { type: String, default: null, index: { unique: true, sparse: true } },
+  gatewayOrderId: { type: String, index: { unique: true, sparse: true } },
   gatewayPaymentId: { type: String, default: null },
   /** Online payments: 'test' (sandbox, not real money; left out of revenue) or 'live'. */
   mode: { type: String, enum: ['test', 'live'], default: null },
@@ -68,10 +69,17 @@ const subscriptionSchema = new Schema({
   reference: { type: String, default: null },
   note: { type: String, default: null },
   /** Manual sales: the admin form's request id, so a double click records one sale. */
-  requestId: { type: String, default: null, index: { unique: true, sparse: true } },
+  requestId: { type: String, index: { unique: true, sparse: true } },
 }, { timestamps: true, versionKey: false, collection: 'subscriptions' });
 
 export const Subscription = mongoose.model('Subscription', subscriptionSchema);
+
+/** Purchases saved with a null id (before 15 Dec 2026) block every later one, or stop the unique indexes being built:
+ *  removes those nulls, then builds the indexes. Safe to run on every start. */
+export async function preparePurchases() {
+  for (const field of ['gatewayOrderId', 'requestId']) await Subscription.collection.updateMany({ [field]: { $type: 'null' } }, { $unset: { [field]: '' } });
+  await Subscription.createIndexes();
+}
 
 export class NotEnoughCredits extends Error {
   constructor(public needed: number, public balance: number) {
@@ -105,7 +113,7 @@ export async function purchaseHistory(userId: string, limit = 100) {
     status: purchase.status === 'failed' && purchase.failureReason === 'Checkout closed' ? 'cancelled'
       : purchase.status === 'created' ? 'incomplete' : purchase.status,
     reason: purchase.status === 'failed' && purchase.failureReason !== 'Checkout closed' ? purchase.failureReason : null,
-    orderId: purchase.gatewayOrderId, paymentId: purchase.gatewayPaymentId ?? purchase.reference ?? null,
+    orderId: purchase.gatewayOrderId ?? null, paymentId: purchase.gatewayPaymentId ?? purchase.reference ?? null,
     creditsGiven: purchase.creditsGiven, test: purchase.mode === 'test',
   }));
 }
@@ -165,7 +173,7 @@ export async function grantAdminCredits(userId: string) {
   if (ADMIN_CREDITS > 0) await moveCredits({ userId, change: ADMIN_CREDITS, reason: 'admin', key: `admin-grant:${userId}`, note: 'Owner account credits' });
 }
 
-/** Marks a purchase paid and adds its credits, once (call it only from the verified payment webhook). */
+/** Marks a purchase paid and adds its credits, once (call it only for a payment Cashfree confirmed). */
 export async function completePurchase(subscriptionId: string, gatewayPaymentId: string) {
   const subscription = await Subscription.findById(subscriptionId).lean();
   const plan = subscription?.plan;
@@ -175,9 +183,40 @@ export async function completePurchase(subscriptionId: string, gatewayPaymentId:
     subscriptionId, note: `${plan.name} · ₹${plan.price}`,
   }, async session => {
     await Subscription.updateOne({ _id: subscriptionId }, {
-      $set: { status: 'paid', gatewayPaymentId, creditsGiven: plan.credits, paidAt: new Date() },
+      $set: { status: 'paid', gatewayPaymentId, creditsGiven: plan.credits, paidAt: new Date(), failureReason: null },
     }, { session });
   });
+}
+
+/**
+ * Whether a reel rendered now carries the DYC Studio watermark: only until the account's first paid pack.
+ * Buying any pack clears it for every reel rendered after that, including ones made with the free credits.
+ * Sandbox purchases count only outside production; gifted credits don't count; the owner never gets one.
+ */
+export async function needsWatermark(userId: string): Promise<boolean> {
+  const paid = { userId, status: 'paid' as const, ...(process.env.NODE_ENV === 'production' ? { mode: { $ne: 'test' as const } } : {}) };
+  if (await Subscription.exists(paid)) return false;
+  return !(await StudioUser.exists({ _id: userId, role: 'admin' }));
+}
+
+/** New reels one account can start in an Indian day. */
+export const DAILY_REELS = Number(process.env.DAILY_REEL_LIMIT ?? 10);
+if (!Number.isInteger(DAILY_REELS) || DAILY_REELS < 1) throw new Error('DAILY_REEL_LIMIT must be a whole number, 1 or more.');
+
+export class DailyReelLimit extends Error {
+  constructor() { super(`You've made ${DAILY_REELS} reels today, which is the daily limit. You can start new ones after midnight; reels you already started can still be finished.`); }
+}
+
+const IST_MS = 330 * 60_000;
+const DAY_MS = 86_400_000;
+export const istDayStart = (now = Date.now()) => new Date(Math.floor((now + IST_MS) / DAY_MS) * DAY_MS - IST_MS);
+
+/** Reels started today whose credit was not put back (one that failed to write doesn't use up the day). */
+export async function reelsToday(userId: string, now = Date.now()): Promise<number> {
+  const lines = await CreditLedger.find({ userId, reason: 'reel', createdAt: { $gte: istDayStart(now) } }, { key: 1 }).lean();
+  // "reel:<id>:again:…" is an older reel being finished, not a new one.
+  const keys = lines.map(line => line.key).filter(key => !key.includes(':again:'));
+  return keys.length - (keys.length ? await CreditLedger.countDocuments({ key: { $in: keys.map(key => `refund:${key}`) } }) : 0);
 }
 
 /** Puts back a charge after a failure on our side, once. */
@@ -188,6 +227,12 @@ export async function refundCredits(userId: string, chargeKey: string, note: str
 }
 
 type Locals = { locals: Record<string, any> };
+
+/** Charges for a new reel, within the daily limit (the owner has none). */
+export async function chargeNewReel(res: Locals, reelId: string) {
+  if (!res.locals.studioOwner && await reelsToday(String(res.locals.studioUserId)) >= DAILY_REELS) throw new DailyReelLimit();
+  return chargeAccount(res, creditCost.reel, 'reel', `reel:${reelId}`, reelId);
+}
 
 /**
  * Charges the signed-in account for one action and returns the charge key (for a refund on failure),

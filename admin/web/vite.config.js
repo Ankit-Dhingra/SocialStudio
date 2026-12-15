@@ -1,13 +1,19 @@
 // Admin app, served at /admin. In development open it through the dashboard address (FRONTEND_URL + /admin):
 // the dashboard dev server forwards /admin here, so sign-in works on the same origin as in production.
+import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const envDir = fileURLToPath(new URL('../..', import.meta.url));
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, envDir, ['CLERK_PUBLISHABLE_KEY', 'API_PORT', 'PORT', 'ADMIN_DEV_PORT']);
+  // Local settings live in env.dev at the repo root (.env also works); real environment variables win.
+  const devFile = path.join(envDir, 'env.dev');
+  const dev = fs.existsSync(devFile) ? parseEnv(fs.readFileSync(devFile, 'utf8')) : {};
+  const env = { ...loadEnv(mode, envDir, ['CLERK_PUBLISHABLE_KEY', 'API_PORT', 'PORT', 'ADMIN_DEV_PORT']), ...dev, ...process.env };
   return {
     envDir,
     base: '/admin/',

@@ -3,14 +3,9 @@ import {masterVoice} from './master-voice.js';
 import { applyPronunciations, loadPronunciations } from './pronunciations.js';
 import fs from 'node:fs';
 import path from 'node:path';
-import dotenv from 'dotenv';
 import { Storyboard } from '../contracts/storyboard.js';
 import { TTSProvider, SynthesizedAudioClip } from './tts-provider.js';
-import { EdgeTTSProvider } from './edge-tts-provider.js';
-import { ElevenLabsProvider } from './elevenlabs-provider.js';
 import { SarvamTTSProvider } from './sarvam-provider.js';
-
-dotenv.config();
 
 export interface StoryboardAudioResult {
   totalDurationMs: number;
@@ -19,35 +14,17 @@ export interface StoryboardAudioResult {
 }
 
 export function getTTSProvider(): TTSProvider {
-  const provider = process.env.TTS_PROVIDER || 'sarvam';
-
-  if (provider === 'sarvam') {
-    const key = process.env.SARVAM_API_KEY;
-    if (key) {
-      return new SarvamTTSProvider(
-        key,
-        process.env.SARVAM_SPEAKER || 'sunny_hi_reels',
-        process.env.SARVAM_MODEL || 'bulbul:v4-flash',
-        Number(process.env.SARVAM_PACE || '1.15'),
-        process.env.SARVAM_LANGUAGE_CODE || undefined,
-        Number(process.env.SARVAM_TEMPERATURE || '0.35'),
-        process.env.SARVAM_PREPROCESSING !== 'false',
-      );
-    }
-    console.warn('Sarvam API key missing in environment; falling back to edge-tts.');
-  }
-
-  if (provider === 'elevenlabs') {
-    const key = process.env.ELEVENLABS_API_KEY;
-    const voiceId = process.env.ELEVENLABS_VOICE_ID;
-    if (key && voiceId) {
-      return new ElevenLabsProvider(key, voiceId, process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2');
-    }
-    console.warn('ElevenLabs credentials missing; falling back to free Edge-TTS neural voice.');
-  }
-
-  const defaultVoice = process.env.EDGE_TTS_VOICE || 'hi-IN-MadhurNeural';
-  return new EdgeTTSProvider(defaultVoice);
+  const key = process.env.SARVAM_API_KEY;
+  if (!key) throw new Error('SARVAM_API_KEY is not set, so the voice cannot be made.');
+  return new SarvamTTSProvider(
+    key,
+    process.env.SARVAM_SPEAKER || 'sunny_hi_reels',
+    process.env.SARVAM_MODEL || 'bulbul:v4-flash',
+    Number(process.env.SARVAM_PACE || '1.15'),
+    process.env.SARVAM_LANGUAGE_CODE || undefined,
+    Number(process.env.SARVAM_TEMPERATURE || '0.35'),
+    process.env.SARVAM_PREPROCESSING !== 'false',
+  );
 }
 
 type HeardWord = { word: string; start: number; end: number };
@@ -133,7 +110,6 @@ export async function synthesizeStoryboardNarration(
 ): Promise<StoryboardAudioResult> {
   const clips: SynthesizedAudioClip[] = [];
   const fresh = new Set<number>();
-  const isHindiProvider = provider.name === 'sarvam' || provider.name === 'edge';
   // The user's pronunciation list changes only what the voice hears; captions keep the script's own words.
   const pronunciations = loadPronunciations();
   for (const [sceneIndex, scene] of storyboard.scenes.entries()) {
@@ -145,7 +121,7 @@ export async function synthesizeStoryboardNarration(
       continue;
     }
     fresh.add(sceneIndex);
-    const spokenText = prepareSpeech(applyPronunciations(scene.spokenNarration || scene.narration, pronunciations), isHindiProvider);
+    const spokenText = prepareSpeech(applyPronunciations(scene.spokenNarration || scene.narration, pronunciations), true);
     console.log(`[TTS] Synthesizing Scene ${sceneIndex + 1}/${storyboard.scenes.length} (${scene.type})...`);
     let clip: SynthesizedAudioClip;
     try {
@@ -160,7 +136,7 @@ export async function synthesizeStoryboardNarration(
   for (const clip of clips) {
     if (!fresh.has(clip.sceneIndex)) continue;
     masterVoice(clip);
-    if (options.align !== false && !clip.alignment && process.env.GROQ_API_KEY) {
+    if (options.align !== false && process.env.GROQ_API_KEY) {
       const words = await alignClip(clip.filePath, clip.spokenText ?? '', clip.durationMs / 1000);
       if (words.length) clip.wordTimestamps = words;
     }

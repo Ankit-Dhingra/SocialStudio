@@ -318,3 +318,5 @@
 .cr-caption-input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
 .cr-caption-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .cr-over { color: var(--status-rose-text, #fb7185); }
+
+.cr-watermark-note { margin: 12px 0 0; text-align: right; }

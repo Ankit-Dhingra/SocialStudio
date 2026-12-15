@@ -10,6 +10,8 @@ pnpm-debug.log*
 # Environment & Secrets
 .env
 .env.*
+env.dev
+env.live
 !.env.example
 
 # Logs

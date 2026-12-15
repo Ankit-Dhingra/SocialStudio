@@ -34,7 +34,7 @@ const FEATURES = [
 ];
 
 // The free trial card is fixed; paid credit packs come from the plan master (MongoDB `plans`, GET /api/plans).
-const TRIAL_PLAN = { name: 'Free trial', price: '₹0', note: 'to start', reels: '2 free credits', points: ['Full studio access', 'Hindi voice + captions', 'No card needed'] };
+const TRIAL_PLAN = { name: 'Free trial', price: '₹0', note: 'to start', reels: '2 free credits', points: ['Full studio access', 'Hindi voice + captions', 'Reels carry a DYC Studio watermark', 'No card needed'] };
 const rupees = value => `₹${Number(value).toLocaleString('en-IN')}`;
 
 function usePlans() {
@@ -502,7 +502,7 @@ export function Pricing() {
             </article>
           ))}
         </div>
-        <p className="lp-fine">Prices include GST. Every account starts with 2 free credits. Credit packs are not refundable — see the <a href="/refund-policy">refund policy</a>.</p>
+        <p className="lp-fine">Prices include GST. Every account starts with 2 free credits. Free reels carry a DYC Studio watermark; any credit pack removes it from all your reels. Credit packs are not refundable — see the <a href="/refund-policy">refund policy</a>.</p>
       </div>
     </section>
   );

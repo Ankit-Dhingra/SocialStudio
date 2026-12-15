@@ -4,6 +4,8 @@
 // 2. Checkout runs in the browser (a pop-up); when it closes, POST /verify asks Cashfree for the order's payments
 //    and adds the credits for a successful one.
 // 3. POST /webhook (Cashfree → us) does the same for payments whose tab was closed before /verify ran.
+// 4. startPaymentCheck: every 10 minutes the server asks Cashfree about the last day's unpaid orders, in case both
+//    /verify and the webhook were missed (tab closed while the server was restarting).
 // Credits are added once per purchase whichever path gets there first (ledger key "purchase:<subscription>").
 import express from 'express';
 import mongoose from 'mongoose';
@@ -48,6 +50,42 @@ async function settle(subscription: SubscriptionDoc): Promise<Outcome> {
   return outcome;
 }
 
+const CHECK_EVERY_MS = 10 * 60_000;
+
+/** Settles orders of the last day that were paid without us hearing about it. Returns how many were. */
+export async function checkUnpaidOrders(now = Date.now()): Promise<number> {
+  const orders = await Subscription.find({
+    gateway: 'cashfree', status: { $in: ['created', 'failed'] }, gatewayOrderId: { $type: 'string' },
+    // The first minutes belong to the open checkout window.
+    createdAt: { $gte: new Date(now - 86_400_000), $lte: new Date(now - CHECK_EVERY_MS) },
+  }).sort({ createdAt: -1 }).limit(100).lean<SubscriptionDoc[]>();
+  let found = 0;
+  for (const order of orders) {
+    try {
+      const outcome = outcomeOf(await fetchPayments(order.mode ?? 'test', order.gatewayOrderId!), order.plan.price, order.gatewayOrderId!);
+      if (outcome.status === 'paid' && await completePurchase(String(order._id), outcome.paymentId)) {
+        found++;
+        console.log(`[Payments] ${order.gatewayOrderId} was paid but not reported; credits added.`);
+      }
+    } catch (error) { console.error(`[Payments] Could not check ${order.gatewayOrderId}:`, error instanceof Error ? error.message : error); }
+  }
+  return found;
+}
+
+/** Runs checkUnpaidOrders now and every 10 minutes. Returns a stop function. */
+export function startPaymentCheck() {
+  let running = false;
+  const tick = async () => {
+    if (running) return;
+    running = true;
+    try { await checkUnpaidOrders(); } catch (error) { console.error('[Payments] Unpaid order check failed:', error); } finally { running = false; }
+  };
+  const timer = setInterval(tick, CHECK_EVERY_MS);
+  timer.unref();
+  void tick();
+  return () => clearInterval(timer);
+}
+
 const markFailed = (filter: Record<string, unknown>, reason: string) =>
   Subscription.updateOne({ ...filter, status: 'created' }, { $set: { status: 'failed', failureReason: reason.slice(0, 300) } });
 
@@ -78,6 +116,7 @@ export function paymentsRouter(auth: StudioAuth) {
     try {
       const event = JSON.parse(body.toString('utf8'));
       const orderId = event?.data?.order?.order_id;
+      console.log(`[Payments] Webhook (${mode}): ${event?.type ?? 'unknown'} ${orderId ?? ''}`.trimEnd());
       const subscription = orderId ? await Subscription.findOne({ gatewayOrderId: String(orderId) }).lean<SubscriptionDoc>() : null;
       // Only events signed with the key of the mode the order was made in.
       if (subscription && (subscription.mode ?? 'test') === mode && String(event.type || '').startsWith('PAYMENT_')) await settle(subscription);

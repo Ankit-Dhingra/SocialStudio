@@ -3,6 +3,7 @@ import './bootstrap/runtime-env.js';
 import { createApp } from './app.js';
 import { masterScriptService } from './modules/ai-script/master-script-service.js';
 import { studioAuthConfig } from './modules/accounts/auth.js';
+import { preparePurchases } from './modules/accounts/credits.js';
 import { seedPlans } from './modules/accounts/plans.js';
 import { connectAccounts } from './modules/accounts/users.js';
 import { isStudioUserBusy } from './modules/pipeline/work-limit.js';
@@ -13,6 +14,7 @@ import { initReelStorage, reelMedia } from './modules/storage/reel-store.js';
 import { initInstagramStorage } from './modules/instagram/instagram-store.js';
 import { startPublishWorker } from './modules/instagram/publish-queue.js';
 import { currentMode, markRazorpayPurchasesTest, paymentProblems } from './modules/payments/cashfree.js';
+import { startPaymentCheck } from './modules/payments/payments.routes.js';
 import { installApiMeter } from './modules/usage/api-meter.js';
 
 const authConfig = studioAuthConfig(process.env);
@@ -26,8 +28,10 @@ if (reelMedia) {
   setInterval(() => masterScriptService.pruneCachedSessions(isStudioUserBusy), 60_000).unref();
 }
 await seedPlans();
+await preparePurchases();
 await markRazorpayPurchasesTest();
 for (const problem of paymentProblems(await currentMode())) console.warn(`[Payments] ${problem}`);
+startPaymentCheck();
 // Render jobs run in this process unless RENDER_WORKER=off (then separate `npm run worker` processes render them).
 if (process.env.RENDER_WORKER !== 'off') startRenderWorker();
 // Plans and picture retries stay in this process: they change reels through its session cache.

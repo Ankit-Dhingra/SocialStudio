@@ -5,7 +5,7 @@ import { AlertTriangle, X } from 'lucide-react';
 import { adminFetch, count, rupees, shortDate } from '../admin-api.js';
 
 const RANGES = [['today', 'Today'], ['7d', '7 days'], ['month', 'This month'], ['lastmonth', 'Last month'], ['all', 'All time'], ['custom', 'Custom']];
-const PROVIDERS = { gemini: 'Gemini', groq: 'Groq', sarvam: 'Sarvam', elevenlabs: 'ElevenLabs', cloudflare: 'Cloudflare' };
+const PROVIDERS = { gemini: 'Gemini', groq: 'Groq', sarvam: 'Sarvam', cloudflare: 'Cloudflare' };
 const KINDS = { text: 'Script & plan', voice: 'Voice', transliterate: 'Hinglish spelling', transcribe: 'Voice timing', image: 'Pictures' };
 const providerName = id => PROVIDERS[id] ?? id;
 

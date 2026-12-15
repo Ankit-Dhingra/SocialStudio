@@ -364,6 +364,7 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
     if (!reelId) return null;
     const data = await api(`/api/pipeline/status/${encodeURIComponent(reelId)}`);
     setRender(previous => ({ state: data.renderState, queue: data.renderJob, mediaUrl: data.mediaUrl, versions: data.versions ?? [], upToDate: !!data.upToDate,
+      watermark: !!data.watermark, canRemoveWatermark: !!data.canRemoveWatermark,
       note: previous?.note && data.renderState?.status === 'completed' ? previous.note : '' }));
     return data;
   }, [reelId]);
@@ -637,6 +638,9 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
                   </button>
                 </div>
               )}
+              {kit?.kit && !autoRunning && kit.watermark && (
+                <p className="cr-muted cr-watermark-note">Free reels carry a moving DYC Studio watermark. Buy any credit pack and all your reels are made without it.</p>
+              )}
             </>
           )}
         </section>
@@ -680,6 +684,18 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
               <div className="cr-result-side">
                 <p className="cr-done"><Check size={16} /> Ready to post{render.versions?.length > 1 ? ` · version ${render.versions.at(-1).n}` : ''}</p>
                 {render.note && <p className="cr-muted">{render.note}</p>}
+                {render.canRemoveWatermark && (
+                  <div className="cr-note">
+                    <span>You have a credit pack now, so this reel can be made without the watermark, free.</span>
+                    <button type="button" className="cr-btn cr-btn-secondary" onClick={generateReel} disabled={!!busy}><Sparkles size={14} /><span>Remove watermark</span></button>
+                  </div>
+                )}
+                {render.watermark && render.versions?.at(-1)?.watermark && (
+                  <div className="cr-note">
+                    <span>This reel has the free-trial watermark. Buy any credit pack to make it again without one, free.</span>
+                    {onBuyCredits && <button type="button" className="cr-btn cr-btn-secondary" onClick={onBuyCredits}><span>Buy credits</span></button>}
+                  </div>
+                )}
                 <a className="cr-btn cr-btn-primary" href={render.mediaUrl} download={`${(view.title || 'reel').replace(/[^\w-]+/g, '_')}.mp4`}>
                   <Download size={14} /><span>Download MP4</span>
                 </a>

@@ -12,19 +12,14 @@ const production = {
   MONGODB_URI: 'mongodb+srv://user:pass@cluster0.example.mongodb.net/dycstudio_production',
 } as NodeJS.ProcessEnv;
 
-test('production refuses Clerk development keys unless the temporary switch is on', () => {
+test('production refuses Clerk development keys', () => {
   assert.throws(() => studioAuthConfig(production), /Clerk production keys/);
-  const warn = console.warn; console.warn = () => {};
-  try {
-    const config = studioAuthConfig({ ...production, CLERK_TEST_KEYS_IN_PRODUCTION: 'yes' });
-    assert.equal(config.frontendOrigin, 'https://dycstudio.in');
-    assert.equal(config.issuer, 'https://example.clerk.accounts.dev');
-  } finally { console.warn = warn; }
-  assert.throws(() => studioAuthConfig({ ...production, CLERK_TEST_KEYS_IN_PRODUCTION: 'no' }), /Clerk production keys/);
 });
 
-test('production still demands a TLS database with the temporary Clerk switch', () => {
-  assert.throws(() => studioAuthConfig({ ...production, CLERK_TEST_KEYS_IN_PRODUCTION: 'yes', MONGODB_URI: 'mongodb://127.0.0.1:27029/x' }), /TLS/);
+test('production accepts live keys, and demands a TLS database', () => {
+  const live = { ...production, CLERK_PUBLISHABLE_KEY: testKey.replace('pk_test_', 'pk_live_'), CLERK_SECRET_KEY: 'sk_live_x' };
+  assert.equal(studioAuthConfig(live).frontendOrigin, 'https://dycstudio.in');
+  assert.throws(() => studioAuthConfig({ ...live, MONGODB_URI: 'mongodb://127.0.0.1:27029/x' }), /TLS/);
 });
 
 test('TRUST_PROXY: hop counts become numbers, empty keeps loopback', () => {

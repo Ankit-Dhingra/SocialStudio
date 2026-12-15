@@ -1,6 +1,6 @@
 # DYC Studio — Production Plan
 
-*Updated 15 Dec 2026 · working branch `cashfree` · the live site deploys from it.*
+*Updated 15 Dec 2026 · final branch `final/dycstudio` (not live yet) · the live site still deploys from `cashfree`.*
 
 **The two source-of-truth files.** This file says **how the product runs and the plan from here**: hosting, settings, deploys, and the step-by-step guides for the work still ahead. [PROJECT_STATUS.md](PROJECT_STATUS.md) says **what is done and what is left**, as checklists. There are no other planning docs. Update both in the same commit as the work they describe.
 
@@ -58,6 +58,7 @@ visitor ──► https://dycstudio.in   Vercel: landing page, legal pages, stud
 ### Deploying
 
 - **Push to `cashfree`, and both sides update.** Render redeploys the API (`autoDeploy: true`). Vercel builds the site.
+  - **Going live with `final/dycstudio`:** see §3.1. Until then a push to `final/dycstudio` changes nothing on the live site.
   - Make sure Vercel's **Settings → Git → Production Branch** says `cashfree`. On 14 Dec the builds were promoted to production by hand (see PROJECT_STATUS).
 - Render runs: build `npm ci --include=dev && npm --prefix admin/web ci --include=dev && npm run build:admin`, start `npm start`, health check `/health`.
 - **Roll back:** Render → service → Events → an earlier deploy → Rollback. Vercel → Deployments → an earlier one → Promote to Production.
@@ -84,7 +85,7 @@ If any of these lines shows, fix it before anyone pays.
 ### Settings (environment variables)
 
 **Where secrets live.** Keys, passwords and connection strings are kept in only three places:
-- `.env` on the owner's laptop (git-ignored);
+- `env.dev` (local development, read by the app) and `env.live` (private copy of Render's values, never read by the app) on the owner's laptop, both git-ignored. The old `.env` is only read when there is no `env.dev`, and can be deleted;
 - Render → `dycstudio-api` → Environment;
 - the owner's password manager (including the Atlas address and `INSTAGRAM_TOKEN_KEY`).
 
@@ -109,7 +110,7 @@ They are never written in chat, in a commit or in these docs. Agents list settin
 - Instagram: `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_CONFIG_ID`, `INSTAGRAM_TOKEN_KEY`.
   - The live server's `INSTAGRAM_TOKEN_KEY` is its own key, different from local. Never change it, or saved Instagram logins stop opening.
 - Payments: `CASHFREE_LIVE_APP_ID`, `CASHFREE_LIVE_SECRET_KEY`, `CASHFREE_TEST_APP_ID`, `CASHFREE_TEST_SECRET_KEY`.
-- AI: `GROQ_API_KEY`, `GROQ_API_KEYS`, `GROQ_MODEL`, `TTS_PROVIDER`, `SARVAM_*`, `EDGE_TTS_VOICE`, `REEL_DIRECTOR_PROVIDER`, `GEMINI_*`, `ELEVENLABS_*` (empty where `.env` has none).
+- AI: `GROQ_API_KEY`, `GROQ_API_KEYS`, `GROQ_MODEL`, `SARVAM_*`, `REEL_DIRECTOR_PROVIDER`, `GEMINI_*`. Optional: `DAILY_REEL_LIMIT` (default 10).
 
 Every setting is described in `.env.example`.
 
@@ -132,11 +133,18 @@ Every setting is described in `.env.example`.
 In order. Each stage waits on the one before; the code work in 3.5 can happen any time.
 
 ### 3.1 Finish the quiet go-live
-The last checks on the live site:
+**First, put `final/dycstudio` live** (it holds `cashfree` + Launching Soon + the clean-up, watermark, daily limit and payment fixes):
+1. Render → `dycstudio-api` → Settings → Branch → `final/dycstudio` (and the Blueprint's branch), then deploy.
+2. Vercel → Settings → Git → Production Branch → `final/dycstudio`, then deploy.
+3. Run the quick checks in §2. Then delete `TTS_PROVIDER`, `EDGE_TTS_VOICE` and `ELEVENLABS_*` in Render (nothing reads them).
+
+Do this **before** the ₹1 test: the older code can refuse a second purchase (see §4.1). To go back, set both branches to `cashfree`.
+
+Then the last checks on the live site:
 - the ₹1 live payment (§4.1);
 - write a script and make the voice in the studio;
 - send a contact-form message and see it in Admin → Contact us;
-- confirm Vercel's Production Branch is `cashfree`.
+- confirm Render and Vercel both build `final/dycstudio`.
 
 ### 3.2 Move the outside accounts to dycstudio.in (owner)
 - **Meta:**
@@ -147,7 +155,7 @@ The last checks on the live site:
 - **Clerk:** production instance + Google OAuth (§4.3): **done 15 Dec**.
 - **Cashfree:** business name and website on checkout → DYC Studio / dycstudio.in: **done 15 Dec**.
 - **Brand:**
-  - a support email on `@dycstudio.in` (then update `dashboard/src/lib/business.js`);
+  - support email `support@dycstudio.in` (ImprovMX → `dycstudioofficial@gmail.com`, MX + SPF at GoDaddy DNS, `dashboard/src/lib/business.js` updated): **done 15 Dec**;
   - the `@dycstudio` handles;
   - the IP India trademark search and filing (class 42, and 9).
 
@@ -166,12 +174,12 @@ Oracle Always Free Arm in Mumbai, 2 CPU / 12 GB.
    - script and scene plan on `gpt-5-mini` (retry the plan once with `gpt-5`);
    - story image on `gpt-image-1-mini`;
    - then a 20-topic test: 8 of 10 good without edits, under ₹20 a reel.
-2. **Merges:** `cashfree` → `admin`, then a pull request `admin` → `main` (`main` has split from `cashfree`: 69 commits behind, with 39 of its own from the old SocialStudio version, so expect conflicts).
-   - Render and Vercel deploy from `cashfree`. Change both to `main` once it is merged.
+2. **Merges:** `final/dycstudio` → `admin`, then a pull request `admin` → `main` (`main` has split from `cashfree`: 69 commits behind, with 39 of its own from the old SocialStudio version, so expect conflicts).
+   - Change Render and Vercel to `main` once it is merged.
 3. **Phone-size check** of the studio and the landing page.
 4. **Limits:**
-   - a per-user daily reel cap and an image-regeneration cap;
-   - a watermark on reels made with free credits (decision first).
+   - per-user daily reel cap (10) and the free-reel watermark: **done 15 Dec**;
+   - an image-regeneration cap.
 5. **Safety:**
    - OpenAI moderation on topics and scripts;
    - Sentry;
@@ -191,7 +199,7 @@ Soft launch to 20–50 people, then public.
 ## 4. Guides for the work ahead
 
 ### 4.1 Cashfree: the ₹1 live test
-The webhook needs no setup: every order carries `https://dycstudio.in/api/payments/webhook` (from `PUBLIC_APP_URL`).
+The webhook needs no setup: every order carries `https://dycstudio.in/api/payments/webhook` (from `PUBLIC_APP_URL`). Checked on the live site on 15 Dec: unsigned events are refused (400), events signed with the live and the test key are accepted (200). Each event is one `[Payments] Webhook (live): …` line in Render's logs; look for it after the ₹1 test.
 1. `https://dycstudio.in/admin` → **Plans** → add "Test ₹1": 1 credit, price ₹1, Active.
 2. Sign in on `https://dycstudio.in` with a **normal** account (not the owner) → Credits → buy "Test ₹1" → pay with UPI.
 3. Check:
@@ -206,10 +214,12 @@ The webhook needs no setup: every order carries `https://dycstudio.in/api/paymen
 - Each purchase is a `subscriptions` row, and the Cashfree order id is `dyc_<subscription id>` (older orders: `ss_…`).
 - When the checkout pop-up closes, `POST /api/payments/verify` reads the order's payments from Cashfree. It checks the amount (in paise) and the currency, then adds the credits.
 - `POST /api/payments/webhook` does the same for tabs closed early. It accepts only events signed with the secret of the mode the order was made in.
+- Every 10 minutes the server also asks Cashfree about the last day's unpaid orders (`startPaymentCheck`), so a payment still counts if the browser and the webhook were both missed.
+- `subscriptions.gatewayOrderId` and `requestId` are unique and must be left out, never saved as null: the null default allowed only one online purchase at a time wherever the unique index existed. Fixed 15 Dec; `preparePurchases` cleans old rows at start-up.
 - Credits are added once per purchase, whichever path arrives first (ledger key `purchase:<subscription id>`, in a MongoDB transaction).
 - Test-mode purchases carry `mode: 'test'`, show a Test badge, and stay out of revenue.
 - Admin → Payments can switch test/live; the choice is saved in `payment_settings` and is currently "follow `.env`", i.e. live.
-- Tests: `tests/payments.test.ts`.
+- Tests: `tests/payments.test.ts`, `tests/purchases.test.ts` (needs local MongoDB).
 
 ### 4.2 Meta: production URLs, then App Review
 **The app:**
@@ -262,7 +272,7 @@ Until App Review approves them, only people with a role on the app can connect I
 ### 4.3 Clerk production instance (done 15 Dec)
 Done: the instance for `dycstudio.in`, DNS at GoDaddy, live keys in Render, `CLERK_TEST_KEYS_IN_PRODUCTION` removed from Render and `render.yaml`, the owner signed up again and `OWNER_CLERK_USER_ID` updated, `/admin/` checked with two-factor, and Google OAuth configured with custom credentials (Google Cloud project `dyc-studio`, published to production, enabled for sign-up and sign-in, verified on `dycstudio.in/sign-in`). Kept here as the record of how it was set up.
 
-The code still accepts development keys in production only with `CLERK_TEST_KEYS_IN_PRODUCTION=yes` (`src/modules/accounts/auth.ts`). Don't set it again.
+Production accepts only `pk_live_` / `sk_live_` keys; the temporary `CLERK_TEST_KEYS_IN_PRODUCTION` switch was removed from the code on 15 Dec.
 
 1. Clerk → create the **production** instance for `dycstudio.in`. Add the DNS records it lists at GoDaddy and wait for them to verify.
 2. Set up Google sign-in with your own Google OAuth credentials, as Clerk's production instance asks.
@@ -280,7 +290,7 @@ The code still accepts development keys in production only with `CLERK_TEST_KEYS
 ### 4.4 Moving to the Oracle server
 1. After the PAYG upgrade, create the Ampere A1 server in Mumbai (Ubuntu, 2 OCPU / 12 GB) and stop the old paid E3 instance.
 2. Install Docker. Build from the repo's `Dockerfile` (it installs Chrome's libraries and ffmpeg and builds the admin panel). Add Caddy for HTTPS.
-3. Copy every Render setting into the server's `.env`, then:
+3. Copy every Render setting (`env.live`) into the server's `.env`, then:
    - **remove** `RENDER_WORKER=off`, so renders run;
    - drop `TRUST_PROXY` or set it to match Caddy (1 hop);
    - keep the same `MONGODB_URI` (Atlas) and `INSTAGRAM_TOKEN_KEY`.
@@ -302,7 +312,7 @@ The code still accepts development keys in production only with `CLERK_TEST_KEYS
 - [ ] Instagram for every user (Meta App Review, §4.2), or launch with Instagram still "Launching Soon"
 - [ ] Paid AI keys, with spend limits on every dashboard
 - [ ] Backups, uptime alert and error tracking on
-- [ ] A support email that is actually checked
+- [x] A support email that is actually checked (`support@dycstudio.in` → `dycstudioofficial@gmail.com` via ImprovMX)
 - [ ] The 20-topic quality test passes (§3.5)
 
 **Soft launch (weeks 1–2)**
@@ -349,7 +359,8 @@ Never theme the reels, previews, banner styles, brand colours or the logo. The c
 | Creator | ₹1,199 | 40 |
 | Pro | ₹2,499 | 100 |
 
-- New accounts get 2 free credits.
+- New accounts get 2 free credits. Until the first paid pack, every reel carries a large moving DYC Studio watermark. Any paid pack removes it for all credits, free ones included; a reel made earlier is rendered again without it at no cost. Gifted credits don't remove it.
+- An account can start 10 new reels a day (India time). Reels that failed and were refunded don't count; the owner has no limit.
 - A reel costs 1 credit. A new plan, a redrawn picture, an extra render or a rewritten Instagram caption costs 0.25.
 - The first of each is included: the caption written with the script, the first plan, the first render. Editing a caption by hand is free.
 - Our failures give the credit back.

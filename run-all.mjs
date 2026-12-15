@@ -8,9 +8,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import { envFile } from './src/bootstrap/env-file.mjs';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.join(rootDir, '.env'), quiet: true });
+dotenv.config({ path: envFile(rootDir), quiet: true });
 
 const colors = {
   reset: '\x1b[0m',

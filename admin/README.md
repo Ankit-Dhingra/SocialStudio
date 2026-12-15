@@ -9,7 +9,7 @@ Everything admin lives in this folder:
 
 ## Who can open it
 
-Only the owner account (`OWNER_CLERK_USER_ID` + `OWNER_EMAIL` in `.env`), and only in a session that signed in with
+Only the owner account (`OWNER_CLERK_USER_ID` + `OWNER_EMAIL` in `env.dev`, or Render's settings), and only in a session that signed in with
 two-factor authentication (Clerk's second factor). Anyone else gets "not found" from the API; the owner without 2FA gets
 a page explaining how to sign in again with it. Every change made from admin is saved in the `admin_audit` collection.
 

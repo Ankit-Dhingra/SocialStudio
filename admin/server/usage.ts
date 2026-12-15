@@ -52,7 +52,6 @@ export function configuredModels(env = process.env): Array<Pick<PriceRow, 'provi
     { provider: 'sarvam', kind: 'transliterate', model: 'transliterate' },
     { provider: 'cloudflare', kind: 'image', model: env.REEL_KIT_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-klein-9b' },
   ];
-  if (env.ELEVENLABS_API_KEY) list.push({ provider: 'elevenlabs', kind: 'voice', model: env.ELEVENLABS_MODEL || 'eleven_multilingual_v2' });
   if (env.REEL_KIT_DIRECTOR_MODEL?.startsWith('gemini')) list.splice(2, 1, { provider: 'gemini', kind: 'text', model: env.REEL_KIT_DIRECTOR_MODEL });
   return list;
 }

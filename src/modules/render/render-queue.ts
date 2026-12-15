@@ -9,7 +9,7 @@ import { pinnedVersions } from '../instagram/instagram-store.js';
 import { readStoredReel, reelMedia, removeVersionFiles, restoreRenderInputs, saveStoredReel } from '../storage/reel-store.js';
 import { renderKitReel, renderRevision } from '../kit/session-kit.js';
 import { KitCueError } from '../kit/resolve.js';
-import { refundCredits } from '../accounts/credits.js';
+import { needsWatermark, refundCredits } from '../accounts/credits.js';
 
 // Render job queue in MongoDB (no Redis): the API adds a job, a worker claims it, renders and marks it done.
 // Workers run inside the API process by default (RENDER_WORKER=inline). On a bigger setup, set RENDER_WORKER=off on the API
@@ -130,7 +130,9 @@ async function runJob(job: InstanceType<typeof RenderJob>, workerId: string) {
     const filename = `final-${randomUUID()}.mp4`;
     const output = path.resolve('media/runs', session.id, filename);
     let lastSaved = 0;
-    const result = await renderKitReel(session, output, percent => {
+    // Decided when the render starts, so a pack bought while waiting in line already counts.
+    const watermark = await needsWatermark(job.userId);
+    const result = await renderKitReel(session, output, watermark, percent => {
       const progress = Math.min(99, Math.max(2, Math.round(percent)));
       if (session.renderState?.status === 'rendering' && progress > session.renderState.progress) {
         session.renderState = { status: 'rendering', progress };
@@ -149,7 +151,7 @@ async function runJob(job: InstanceType<typeof RenderJob>, workerId: string) {
     delete session.renderJobId;
     // Keep the newest versions; older files are deleted once the new one is saved.
     const previous = session.versions ?? [];
-    const version = { n: (previous.at(-1)?.n ?? 0) + 1, mediaUrl, createdAt: Date.now(), revision,
+    const version = { n: (previous.at(-1)?.n ?? 0) + 1, mediaUrl, createdAt: Date.now(), revision, ...(watermark ? { watermark } : {}),
       ...(Number.isFinite(qa?.durationSec) ? { durationSec: Math.round(qa.durationSec) } : {}) };
     // A version waiting to be posted on Instagram stays until it has gone out.
     const all = [...previous, version];

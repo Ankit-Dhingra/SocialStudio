@@ -8,7 +8,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    branch: cashfree
+    branch: final/dycstudio
     buildCommand: npm ci --include=dev && npm --prefix admin/web ci --include=dev && npm run build:admin
     startCommand: npm start
     healthCheckPath: /health
@@ -34,7 +34,7 @@ services:
         value: user-videos
       - key: INSTAGRAM_REDIRECT_URI
         value: https://dycstudio.in/api/instagram/callback
-      # Secrets and account values: paste them in Render (Environment tab). Copy each from your local .env
+      # Secrets and account values: paste them in Render (Environment tab). Copy each from env.live
       # unless docs/PRODUCTION_PLAN.md says otherwise.
       - key: MONGODB_URI
         sync: false
@@ -78,21 +78,11 @@ services:
         sync: false
       - key: GEMINI_MODEL
         sync: false
-      - key: TTS_PROVIDER
-        sync: false
       - key: SARVAM_API_KEY
         sync: false
       - key: SARVAM_SPEAKER
         sync: false
       - key: SARVAM_MODEL
-        sync: false
-      - key: EDGE_TTS_VOICE
-        sync: false
-      - key: ELEVENLABS_API_KEY
-        sync: false
-      - key: ELEVENLABS_VOICE_ID
-        sync: false
-      - key: ELEVENLABS_MODEL
         sync: false
       - key: REEL_DIRECTOR_PROVIDER
         sync: false

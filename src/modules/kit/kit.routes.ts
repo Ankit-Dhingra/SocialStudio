@@ -16,7 +16,7 @@ import { defaultTheme, themeIds, themes, type ThemeId } from './themes.js';
 import { defaultGenre, genreIds, genres, type GenreId } from './genres.js';
 import { scriptPrompt } from '../ai-script/script-prompts.js';
 import { channelFor } from '../accounts/preferences.js';
-import { chargeAccount, creditCost, NotEnoughCredits, refundAccount } from '../accounts/credits.js';
+import { chargeAccount, creditCost, needsWatermark, NotEnoughCredits, refundAccount } from '../accounts/credits.js';
 import { activeRenderJob, enqueueRender } from '../render/render-queue.js';
 
 type Deps = { persist: (session: ScriptSession) => Promise<void>; work: (handler: RequestHandler) => RequestHandler };
@@ -49,6 +49,8 @@ async function kitState(session: ScriptSession) {
     busy: busy.has(session.id) || picturesBusy.has(session.id),
     // What the paid extras cost now, so the page can ask first (the first plan is part of the reel's credit).
     costs: { plan: (session.usage?.plans ?? 0) >= 1 ? creditCost.plan : 0 },
+    // The render will carry the DYC Studio watermark (no pack bought yet).
+    watermark: session.userId ? await needsWatermark(session.userId) : false,
     // What each missing picture should show, so the creator can upload their own.
     missingPictures: kit ? missingAssets(kit).map(id => ({ id, about: shortAbout(kit.spec.assets.find(asset => asset.id === id)?.prompt) })) : [],
     pictures: session.pictureWait
@@ -309,7 +311,9 @@ export function kitRouter({ persist, work }: Deps) {
     if (await activeRenderJob(id)) return res.status(409).json({ error: 'This reel is already waiting to render.' });
     // Nothing changed since the newest version: show that one again, free.
     const latest = current!.versions?.at(-1);
-    if (latest?.revision && latest.revision === renderRevision(current!)) {
+    // A pack was bought since the watermarked version: the render that removes the watermark is free.
+    const removesWatermark = Boolean(latest?.watermark && !(await needsWatermark(current!.userId!)));
+    if (latest?.revision && latest.revision === renderRevision(current!) && !removesWatermark) {
       if (current!.renderState?.mediaUrl !== latest.mediaUrl) {
         current!.renderState = { status: 'completed', progress: 100, mediaUrl: latest.mediaUrl };
         await persist(current!);
@@ -317,7 +321,7 @@ export function kitRouter({ persist, work }: Deps) {
       return res.json({ ok: true, unchanged: true, version: latest, renderState: current!.renderState });
     }
     // The first render is part of the reel's credit; each render after it costs extra (put back if the render fails).
-    const cost = (current!.usage?.renders ?? 0) >= 1 ? creditCost.render : 0;
+    const cost = (current!.usage?.renders ?? 0) >= 1 && !removesWatermark ? creditCost.render : 0;
     if (cost > 0 && req.body?.confirm !== true) {
       return res.status(409).json({ error: `A new version costs ${cost} credit.`, code: 'confirm', cost });
     }

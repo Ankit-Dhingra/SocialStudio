@@ -214,9 +214,10 @@ export async function renderKitStills(session: ScriptSession) {
   }
 }
 
-export async function renderKitReel(session: ScriptSession, outputFilePath: string, onProgress: (percent: number) => void): Promise<RenderResult> {
+export async function renderKitReel(session: ScriptSession, outputFilePath: string, watermark: boolean, onProgress: (percent: number) => void): Promise<RenderResult> {
   const started = Date.now();
-  const { serveUrl, inputProps, reel } = await prepareRender(session);
+  const { serveUrl, inputProps: baseProps, reel } = await prepareRender(session);
+  const inputProps = { ...baseProps, watermark };
   const { concurrency, gl, browserExecutable } = getRenderingConfig();
   fs.mkdirSync(path.dirname(outputFilePath), { recursive: true });
   const chromiumOptions = { gl, enableMultiProcessOnLinux: true, disableWebSecurity: true };

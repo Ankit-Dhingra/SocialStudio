@@ -3,6 +3,8 @@
 .codex
 .env
 .env.*
+env.dev
+env.live
 **/.env
 **/.env.*
 **/*.pem

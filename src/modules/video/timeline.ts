@@ -178,11 +178,7 @@ export function buildVideoTimeline(
       cursor = Math.max(cursor, quiet.end);
     }
     if (cursor < duration) speechRanges.push({start: cursor, end: duration});
-    const alignment = clip?.alignment;
-    const nativeWords = alignment && Array.from(alignment.text.matchAll(/\S+/g), m => ({
-      word: m[0], start: alignment.starts[m.index!], end: alignment.starts[m.index! + m[0].length] ?? duration,
-    }));
-    const spoken = (nativeWords ?? clip?.wordTimestamps)?.filter(word =>
+    const spoken = clip?.wordTimestamps?.filter(word =>
       typeof word.word === 'string' && Number.isFinite(word.start) && Number.isFinite(word.end)
     ).sort((a, b) => a.start - b.start);
     let wordFrames: number[] | undefined;

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, Edit3, Film, Play, PlusCircle, RefreshCw, Trash2, X } from 'lucide-react';
+import { Download, Edit3, Film, Play, PlusCircle, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
 import { pipelineFetch } from '../lib/pipeline-api.js';
 import { PublishDialog } from '../components/PublishDialog.jsx';
 import { CaptionCard } from './CreateReel.jsx';
@@ -26,6 +26,18 @@ function ReelPage({ reel, genre, onClose, onEdit, onDelete, onOpenInstagram, onC
   const [shown, setShown] = useState(null);
   const current = versions.find(version => version.n === shown) ?? versions.at(-1);
   const renderStatus = status?.renderState?.status;
+
+  /** A pack was bought since this reel was made: makes it again without the watermark, free. */
+  async function removeWatermark() {
+    setCaptionBusy('watermark');
+    setError('');
+    try {
+      const response = await pipelineFetch(`/api/pipeline/kit/${encodeURIComponent(reel.id)}/render`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not start the render.');
+      setStatus(prev => prev ? { ...prev, renderState: data.renderState, canRemoveWatermark: false } : prev);
+    } catch (failure) { setError(failure.message); } finally { setCaptionBusy(''); }
+  }
 
   async function updateCaption(path, options) {
     setCaptionBusy('caption');
@@ -64,6 +76,12 @@ function ReelPage({ reel, genre, onClose, onEdit, onDelete, onOpenInstagram, onC
                 <Download size={13} /><span>Download{versions.length > 1 && current.n ? ` version ${current.n}` : ''}</span>
               </a>
             )}
+            {status?.canRemoveWatermark && renderStatus !== 'queued' && renderStatus !== 'rendering' && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={removeWatermark} disabled={!!captionBusy}>
+                <Sparkles size={13} /><span>Remove watermark (free)</span>
+              </button>
+            )}
+            {status?.watermark && current?.watermark && <p className="reel-page-note">This reel has the free-trial watermark. Buy any credit pack to remove it.</p>}
             {current && status && (
               <button type="button" className="btn btn-secondary btn-sm ig-btn-soon" disabled title="Instagram publishing is launching soon">
                 <InstagramIcon size={13} /><span>Publish to Instagram</span><span className="ig-soon-inline">Launching Soon</span>

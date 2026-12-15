@@ -86,6 +86,8 @@ function TermsPage({ signedIn }) {
       <h2>3. Credits and payments</h2>
       <ul>
         <li>Reels are made with credits. One credit makes one finished reel. New accounts get 2 free credits, which have no cash value.</li>
+        <li>Until your first credit pack, reels carry a DYC Studio watermark. After you buy any pack, new reels have none, and a reel made earlier can be made again without it at no cost.</li>
+        <li>To keep the service fair for everyone, an account can start up to 10 new reels a day.</li>
         <li>Credit packs are one-time purchases at the price shown at checkout, including GST. Payments are processed by Cashfree Payments; we never see or store your card or bank details.</li>
         <li>Credits never expire and can’t be exchanged for cash or transferred to another account.</li>
         <li>A credit is used when the script for a reel is created. Deleting a reel doesn’t return its credit. Refunds are covered by our <a href="/refund-policy">refund policy</a>.</li>
@@ -159,7 +161,7 @@ function PrivacyPage({ signedIn }) {
         <li><b>Clerk</b> — sign-in and account security.</li>
         <li><b>Cashfree Payments</b> — payments.</li>
         <li><b>Cloudflare R2</b> — storing your videos and pictures.</li>
-        <li><b>AI providers</b> (for example Groq, Google Gemini, OpenAI, Sarvam AI, ElevenLabs, Cloudflare) — your script text or picture descriptions are sent to them to write scripts, create voices and draw pictures.</li>
+        <li><b>AI providers</b> (for example Groq, Google Gemini, OpenAI, Sarvam AI, Cloudflare) — your script text or picture descriptions are sent to them to write scripts, create voices and draw pictures.</li>
         <li><b>Meta (Instagram)</b> — the reel and caption you choose to publish.</li>
       </ul>
       <p>Some of these providers process data outside India; they are bound by their own security and privacy commitments. We may also disclose data if the law requires it.</p>

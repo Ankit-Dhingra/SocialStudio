@@ -62,10 +62,6 @@ export function identifyApiCall(url: string, init?: RequestInit): ApiCallMatch |
   if (host === 'api.sarvam.ai' && path === '/transliterate') {
     return { provider: 'sarvam', kind: 'transliterate', model: 'transliterate', units: { characters: textLength(jsonBody(init).input) } };
   }
-  if (host === 'api.elevenlabs.io' && path.startsWith('/v1/text-to-speech/')) {
-    const body = jsonBody(init);
-    return { provider: 'elevenlabs', kind: 'voice', model: String(body.model_id ?? 'unknown'), units: { characters: textLength(body.text) } };
-  }
   if (host === 'api.cloudflare.com' && path.includes('/ai/run/')) {
     return { provider: 'cloudflare', kind: 'image', model: decodeURIComponent(path.split('/ai/run/')[1] ?? 'unknown'), units: {}, readUsage: 'image' };
   }

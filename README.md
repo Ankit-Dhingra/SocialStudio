@@ -18,7 +18,7 @@ src/                      API and render worker (Node, TypeScript, Express)
     pipeline/             Reel routes: script, voice, Hinglish view/edits, media, session ownership
     kit/                  Scene-kit director, reel spec, story images, stills, kit routes
     render/               MongoDB render queue, Remotion render, ffmpeg
-    tts/                  Voice providers (Sarvam, Edge, ElevenLabs), pronunciations
+    tts/                  Sarvam voice, word timing, pronunciations
     video/                Remotion compositions and scenes
     storage/              Reel storage (local disk or private Cloudflare R2), with a usage guard
     payments/             Cashfree: orders, payment check, webhook, test/live mode
@@ -31,7 +31,6 @@ dashboard/                React + Vite web app
   src/components/         Shared components (visual stage, logos, pronunciation)
   src/lib/                API client and helpers
   src/styles/             CSS
-scripts/                  Developer tools: render a reel from a spec, test the visual flow, QA galleries (scripts/qa)
 tests/                    Unit tests (node:test)
 docs/                     PRODUCTION_PLAN.md (the plan, hosting, runbooks) and PROJECT_STATUS.md (done and left)
 ```
@@ -46,7 +45,7 @@ First time:
 npm install
 npm --prefix dashboard install
 npm --prefix admin/web install
-copy .env.example .env      # then fill in the keys
+copy .env.example env.dev   # then fill in the keys (git-ignored)
 ```
 
 Every day, one command starts everything in one terminal; Ctrl+C stops it all:
@@ -75,10 +74,9 @@ If one part stops, everything stops, so nothing is left half-running. To run a p
 | `npm run build:dashboard` | Build the dashboard into `dashboard/dist` (served by the API) |
 | `npm run check` | Type-check |
 | `npm test` | Unit tests |
-| `npm run reel:render` | Render a reel from a spec file (developer tool) |
 
 ## Credits
 
-Every account starts with 2 free credits; the admin account gets a one-time 50,000 and is charged like everyone else. A reel costs 1 credit, taken when its script is written. Planning the scenes again, redrawing a picture or rendering again costs 0.25. Balances live on the user, every change is a line in `credit_ledger`, and purchases go in `subscriptions`, all written in MongoDB transactions. Credit packs are bought on the Credits page through online payment (Cashfree checkout); the same page shows the credit history and payments.
+Every account starts with 2 free credits. Until its first paid pack its reels carry a moving DYC Studio watermark (`needsWatermark` in credits.ts), and an account can start 10 new reels a day (`DAILY_REEL_LIMIT`). The admin account gets a one-time 50,000 and is charged like everyone else. A reel costs 1 credit, taken when its script is written. Planning the scenes again, redrawing a picture or rendering again costs 0.25. Balances live on the user, every change is a line in `credit_ledger`, and purchases go in `subscriptions`, all written in MongoDB transactions. Credit packs are bought on the Credits page through online payment (Cashfree checkout); the same page shows the credit history and payments.
 
 More detail: [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) and [docs/PRODUCTION_PLAN.md](docs/PRODUCTION_PLAN.md).

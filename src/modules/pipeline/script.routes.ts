@@ -5,7 +5,7 @@ import express from 'express';
 import { masterScriptService } from '../ai-script/master-script-service.js';
 import { brandName } from '../ai-script/script-prompts.js';
 import { accountId } from '../accounts/auth.js';
-import { chargeAccount, creditCost, NotEnoughCredits, refundAccount } from '../accounts/credits.js';
+import { chargeNewReel, DailyReelLimit, needsWatermark, NotEnoughCredits, refundAccount } from '../accounts/credits.js';
 import { channelFor } from '../accounts/preferences.js';
 import { genreIds, genres, type GenreId } from '../kit/genres.js';
 import { themeIds, themes, type ThemeId } from '../kit/themes.js';
@@ -82,12 +82,13 @@ export function scriptRouter() {
     tagApiUsageReel(id);
     let charge: string | null = null;
     try {
-      charge = await chargeAccount(res, creditCost.reel, 'reel', `reel:${id}`, id);
+      charge = await chargeNewReel(res, id);
       const session = await masterScriptService.startScriptSession(topic, typeof angle === 'string' ? angle : undefined, id, accountId(res), setup);
       await saveStoredReel(session);
       res.status(201).json(session);
     } catch (err: any) {
       if (err instanceof NotEnoughCredits) return res.status(402).json({ error: err.message, code: 'credits' });
+      if (err instanceof DailyReelLimit) return res.status(429).json({ error: err.message, code: 'daily-limit' });
       await refundAccount(res, charge, 'Script could not be written');
       masterScriptService.deleteSession(id);
       console.error('[API /pipeline/script/start Error]:', err);
@@ -106,12 +107,13 @@ export function scriptRouter() {
     tagApiUsageReel(id);
     let charge: string | null = null;
     try {
-      if (!sessionId) charge = await chargeAccount(res, creditCost.reel, 'reel', `reel:${id}`, id);
+      if (!sessionId) charge = await chargeNewReel(res, id);
       const session = await masterScriptService.createCustomSession(customScript, topic, id, undefined, accountId(res), await reelSetup(req.body, res));
       await saveStoredReel(session);
       res.status(201).json(session);
     } catch (err: any) {
       if (err instanceof NotEnoughCredits) return res.status(402).json({ error: err.message, code: 'credits' });
+      if (err instanceof DailyReelLimit) return res.status(429).json({ error: err.message, code: 'daily-limit' });
       await refundAccount(res, charge, 'Script could not be read');
       if (!sessionId) masterScriptService.deleteSession(id);
       console.error('[API /pipeline/script/custom Error]:', err);
@@ -163,6 +165,8 @@ export function scriptRouter() {
         }
       }
 
+      const latest = session.versions?.at(-1);
+      const watermark = await needsWatermark(accountId(res));
       res.json({
         ok: true,
         sessionId: session.id,
@@ -172,8 +176,11 @@ export function scriptRouter() {
         renderState: session.renderState || { status: 'idle', progress: 0 },
         mediaUrl: session.renderState?.mediaUrl || null,
         // Newest last. upToDate: nothing changed since the newest one, so making it again is free and instant.
-        versions: (session.versions ?? []).map(({ n, mediaUrl, createdAt, durationSec }) => ({ n, mediaUrl, createdAt, durationSec })),
-        upToDate: Boolean(session.versions?.at(-1)?.revision && session.versions.at(-1)!.revision === renderRevision(session)),
+        versions: (session.versions ?? []).map(({ n, mediaUrl, createdAt, durationSec, watermark: marked }) => ({ n, mediaUrl, createdAt, durationSec, watermark: !!marked })),
+        // The next render carries the watermark (no pack bought yet) / the newest version has one that a free render now removes.
+        watermark,
+        canRemoveWatermark: Boolean(latest?.watermark && !watermark),
+        upToDate: Boolean(latest?.revision && latest.revision === renderRevision(session) && !(latest.watermark && !watermark)),
       });
     } catch (error) { next(error); }
   });

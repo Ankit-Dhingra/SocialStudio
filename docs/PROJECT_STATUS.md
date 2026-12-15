@@ -1,6 +1,6 @@
 # DYC Studio — Project Status
 
-*Updated 15 Dec 2026 · working branch `cashfree` (made from `admin`, which holds all earlier work; the live site deploys from it). Feature branch `feat/instagram-launching-soon` (Launching Soon + caption credits) merges into it · the plan, hosting and step-by-step guides: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
+*Updated 15 Dec 2026 · final branch `final/dycstudio` = `cashfree` + `feat/instagram-launching-soon` + clean-up, watermark, daily limit and payment fixes (**not live yet**). The live site deploys from `cashfree`, which is kept as it was · the plan, hosting and step-by-step guides: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
 
 This file and PRODUCTION_PLAN.md are the only source of truth. This one is **what is done and what is left**; tick items here in the same commit as the work.
 
@@ -33,7 +33,7 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 | Website and legal pages | ✅ Live on dycstudio.in; phone-size check left |
 | Hosting | 🟡 Live on free services without rendering; Oracle blocked on the PAYG upgrade |
 | Automation with OpenAI | 🟡 Runs on Groq; OpenAI provider not written |
-| Limits and safety | 🟡 Credits and concurrency limits done; daily caps, watermark, moderation, Sentry left |
+| Limits and safety | 🟡 Credits and concurrency limits done; daily reel limit and free-reel watermark done; moderation, Sentry left |
 | Launch | ⬜ Not started |
 
 ---
@@ -43,17 +43,18 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 ### 1. Finish the quiet go-live (plan §3.1)
+- [ ] **Put `final/dycstudio` live:** switch the branch in Render and Vercel (plan §3.1). Do it before the ₹1 test: the live code can refuse a second purchase
 - [ ] ₹1 real Cashfree payment with a normal account, then set the test pack inactive (§4.1)
 - [ ] Studio on dycstudio.in: write a script and make the voice (rendering stays queued, as expected)
 - [ ] Contact form: send a message and see it in Admin → Contact us
-- [ ] Vercel → Settings → Git → Production Branch = `cashfree` (the 14 Dec builds were promoted by hand)
+- [ ] Vercel → Settings → Git → Production Branch = `final/dycstudio` (the 14 Dec builds were promoted by hand)
 
 ### 2. Owner: outside accounts on the new domain (plan §3.2)
 - [x] **Meta, part 1:** production redirect (`https://dycstudio.in/api/instagram/callback`), deauthorize (`https://dycstudio.in/api/instagram/deauthorize`) and data-deletion (`https://dycstudio.in/api/instagram/data-deletion`) URLs; privacy/terms URLs, app domain (`dycstudio.in`), category (`Business and pages`), 1024×1024 app icon, and app name (`DYC Studio`, App ID `1876222380499634`) saved; Unified Login config (`2193482645385956`), `instagram_basic` + `instagram_content_publish` testing complete; `@behindthetech.ai` connected on `dycstudio.in` (§4.2)
 - [ ] **Meta, part 2 (on hold: no business registration document yet):** App Review draft `1878812626907276` created (`App settings` complete); Business Verification started up to document upload (needs Udyam MSME / business registration document, then connect verified portfolio), plus `Allowed usage` (descriptions, screencast, compliance), `Data handling`, `Reviewer instructions`, `Submit for review`, and `Publish` (§4.2)
 - [x] **Clerk production instance** (`dycstudio.in` verified, `pk_live_`/`sk_live_` live in Render, `CLERK_TEST_KEYS_IN_PRODUCTION` deleted from Render and `render.yaml`, owner signed up on `dycstudio.in`, `OWNER_CLERK_USER_ID` updated in Render, `/admin/` verified with 2FA gate, Google OAuth enabled with custom Google Cloud credentials in project `dyc-studio`) (§4.3)
 - [x] **Cashfree:** business name and website → DYC Studio / dycstudio.in
-- [ ] Support email on `@dycstudio.in`, then update `dashboard/src/lib/business.js`
+- [x] Support email on `@dycstudio.in` (`support@dycstudio.in` via ImprovMX → `dycstudioofficial@gmail.com`, MX + SPF at GoDaddy DNS), and `dashboard/src/lib/business.js` updated (§4.5 / Brand)
 - [ ] `@dycstudio` on Instagram, YouTube and X
 - [ ] IP India trademark search, then file "DYC Studio" in class 42 (and 9)
 - [ ] Optional: `dyc.studio` redirecting to dycstudio.in
@@ -67,14 +68,15 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 - [ ] Create the Arm server, stop the old E3 instance, Docker + Caddy, rendering on, backups, retire Render
 
 ### 5. Code (any time; plan §3.5)
-- [ ] Merge `feat/instagram-launching-soon` into `cashfree` (puts Launching Soon and caption credits live)
+- [x] Final branch `final/dycstudio` made from `cashfree` + `feat/instagram-launching-soon`
 - [ ] Caption tab: give the caption its own tab/step (today it is a card under the finished reel and on the Library reel page); same rules: written with the script, edit free, rewrite 0.25 credit
 - [ ] When Meta approves: switch Instagram back on (plan §4.2, "Turning Instagram back on")
 - [ ] OpenAI provider behind a `.env` switch, then the 20-topic quality test
-- [ ] Merge `cashfree` → `admin` → `main` (pull request); then point Render and Vercel at `main`
+- [ ] Merge `final/dycstudio` → `admin` → `main` (pull request); then point Render and Vercel at `main`
 - [ ] Phone-size check of the studio and landing page
-- [ ] Per-user daily reel cap and image-regeneration cap
-- [ ] Trial watermark on reels made with free credits (decision first)
+- [x] Per-user daily reel limit: 10 (`DAILY_REEL_LIMIT`)
+- [ ] Image-regeneration cap
+- [x] Watermark on reels made before the first paid pack
 - [ ] Moderation of topics and scripts; Sentry; daily API-cost alert
 - [ ] Oracle server setup: backups script, deploy on push
 - [ ] Pronunciation list for normal users (today they respell the word in the scene; the saved list is admin only)
@@ -82,9 +84,9 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 - [ ] Later scenes: calculator, zoom-in, top-N list, map, old-photo frame
 
 ### 6. Decisions
-- [ ] Trial watermark: yes or no
+- [x] Trial watermark: yes, large and moving, gone after any paid pack
 - [ ] GST invoices, or Cashfree receipts for now
-- [ ] Per-user daily reel cap: how many
+- [x] Per-user daily reel cap: 10
 
 ### 7. Clean-ups
 - [ ] Enter real API prices in Admin → API usage → Prices
@@ -130,7 +132,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 **Payments (Cashfree; Razorpay rejected the account on 13 Dec)**
 - The server sets the price; checkout is a pop-up (UPI, cards, net banking, wallets); a mobile number is asked once.
-- Verify after the pop-up, plus a signed webhook; credits are added once.
+- Verify after the pop-up, plus a signed webhook (checked on the live site 15 Dec), plus a check of unpaid orders every 10 minutes; credits are added once.
 - Amount and currency are checked; the return from Cashfree's page (`/?cf_order=`) is handled.
 - Test/live switch in Admin → Payments; test payments carry a badge and stay out of revenue.
 - Sandbox payment passed on 13 Dec. Live mode is on at dycstudio.in, and dycstudio.in is whitelisted in Cashfree.
@@ -188,8 +190,11 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 | Date | Commit | What |
 |---|---|---|
+| 15 Dec 2026 | branch `final/dycstudio` | Final branch: moving watermark until the first paid pack; 10 new reels a day; unpaid-order check; **fix: a null id could block every online purchase after the first**; Edge and ElevenLabs voices, dev scripts, the Clerk test-key switch and 191 unused CSS rules removed; `env.dev` / `env.live` structured and `env.dev` read by the app; 8 new tests |
 | 15 Dec 2026 | branch `feat/instagram-launching-soon` | Instagram shown as Launching Soon (Meta verification on hold); caption rewrite costs 0.25 credit with refund on failure; caption card on the Library reel page |
 | 15 Dec 2026 | — | Meta part 1 done in the Meta dashboard: dycstudio.in URLs, app renamed DYC Studio, Connect tested on dycstudio.in |
+| 15 Dec 2026 | — | Support email `support@dycstudio.in` (and catch-all `*@dycstudio.in`) set up via ImprovMX → `dycstudioofficial@gmail.com` with MX + SPF records at GoDaddy DNS; `dashboard/src/lib/business.js` updated |
+| 15 Dec 2026 | — | Created git-ignored `env.dev` (from local `.env`) and `env.live` (exported from Render `dycstudio-api`) |
 | 15 Dec 2026 | — | Google OAuth added to Clerk production (`dyc-studio` Google Cloud project, published, enabled for sign-up/sign-in, verified on `dycstudio.in/sign-in`) |
 | 15 Dec 2026 | branch `feat/instagram-launching-soon` | Clerk production on dycstudio.in (live keys; `CLERK_TEST_KEYS_IN_PRODUCTION` removed from Render and `render.yaml`); Cashfree business name and website set to DYC Studio / dycstudio.in |
 | 14 Dec 2026 | `f3c19e3` | Clean-up: one-off scripts (DB copy, migrations), reference videos, landing-demo source, old PRD and extra docs removed (restore any of them from `bfb1072`); docs merged into these two files; Cashfree start-up checks and `dyc_` order ids |
@@ -221,7 +226,5 @@ npx tsc --noEmit -p .  # typecheck
   - admin: http://127.0.0.1:5179/admin.
 - Local data is in `dycstudio_development`, separate from the live database.
 - Code map: see the README.
-- Developer tools are in `scripts/`:
-  - `reel:render` renders a spec;
-  - `scripts/kit/test-flow.ts` tests the visual flow;
-  - `scripts/qa/` has the scene gallery and the genre reels.
+- Settings come from `env.dev`.
+- The old developer scripts (`scripts/`) were removed on 15 Dec; they are in git history at `e8313cc`.

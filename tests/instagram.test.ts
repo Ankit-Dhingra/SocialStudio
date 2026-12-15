@@ -126,10 +126,10 @@ describe('Instagram API client', () => {
 });
 
 // ── Queue and routes: a throwaway database on the local MongoDB (skipped when it isn't running).
-const testUri = process.env.INSTAGRAM_TEST_MONGODB_URI ?? 'mongodb://127.0.0.1:27029/dycstudio_instagram_test?directConnection=true';
+const testUri = process.env.TEST_MONGODB_URI ?? 'mongodb://127.0.0.1:27029/?directConnection=true';
 let dbReady = false;
 before(async () => {
-  try { await mongoose.connect(testUri, { serverSelectionTimeoutMS: 1500 }); dbReady = true; await mongoose.connection.db!.dropDatabase(); }
+  try { await mongoose.connect(testUri, { serverSelectionTimeoutMS: 1500, dbName: 'dycstudio_instagram_test' }); dbReady = true; await mongoose.connection.db!.dropDatabase(); }
   catch { dbReady = false; }
 });
 after(async () => {

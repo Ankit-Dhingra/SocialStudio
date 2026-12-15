@@ -6,11 +6,12 @@ import { KineticCaptions } from '../KineticCaptions.js';
 import { EditorialFonts, PremiumGridBackground } from '../PremiumVisuals.js';
 import { C, T, alpha, applyTheme, clamp, display, glow, line, mono, radius, sans, stroke } from './primitives.js';
 import { CardsScene, CtaScene, FlowScene, PhoneScene, RecordScene, StoryScene, WindowScene, registerLogos, toneColor } from './scenes.js';
+import { Watermark } from './Watermark.js';
 import type { KitLogo } from '../../kit/logo-key.js';
 import { ChartScene, CompareScene, DiagramScene, StatScene, TimelineScene } from './scenes-data.js';
 
 export type KitNarration = { src: string; text: string; wordFrames: number[]; start: number; duration: number };
-export type KitReelProps = { reel: ResolvedReel; images: Record<string, string>; narration: KitNarration[]; logos?: Record<string, KitLogo>; theme?: string };
+export type KitReelProps = { reel: ResolvedReel; images: Record<string, string>; narration: KitNarration[]; logos?: Record<string, KitLogo>; theme?: string; watermark?: boolean };
 
 /** The page behind the tech scenes: a glowing grid (Dark), a dot grid (Light), comic halftone (Cartoon) or a whiteboard. */
 function ThemeBackground() {
@@ -135,7 +136,7 @@ function soundCues(reel: ResolvedReel) {
   return cues.sort((a, b) => a[1] - b[1]).filter((cue, i, all) => i === 0 || cue[1] - all[i - 1][1] >= 6);
 }
 
-export function KitReel({ reel, images, narration, logos, theme }: KitReelProps) {
+export function KitReel({ reel, images, narration, logos, theme, watermark }: KitReelProps) {
   applyTheme(theme);
   registerLogos(logos);
   const ctaFrom = reel.shots.find(s => s.scene.kind === 'cta')?.from ?? reel.total;
@@ -168,6 +169,7 @@ export function KitReel({ reel, images, narration, logos, theme }: KitReelProps)
         <Sequence key={`sfx${i}`} from={Math.max(0, at)} durationInFrames={45}><Audio src={staticFile(src)} volume={volume} /></Sequence>
       ))}
       <Progress total={reel.total} />
+      {watermark && <Watermark />}
     </AbsoluteFill>
   );
 }
