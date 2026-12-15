@@ -24,13 +24,13 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 | Area | Status |
 |---|---|
 | Reel engine, looks, genres | ✅ Done |
-| User studio (Create reel, Drafts, Library, Preferences) | ✅ Done |
+| User studio (Create reel, Drafts, Library, Preferences) | ✅ Done; works on phones and tablets |
 | Credits and plan packs | ✅ Done |
 | Payments (Cashfree) | ✅ Live mode on; ₹1 real payment not yet run |
 | Instagram publishing | 🟡 Built; Meta part 1 done; shown to users as **Launching Soon** until Business Verification + App Review |
 | Instagram caption | ✅ Written with the script (free); edit free; rewrite 0.25 credit, refunded on failure; in Create reel and the Library reel page. Separate Caption tab not built |
 | Admin panel | ✅ Done; real API prices not entered |
-| Website and legal pages | ✅ Live on dycstudio.in; phone-size check left |
+| Website and legal pages | ✅ Live on dycstudio.in; landing page phone-size check left |
 | Hosting | 🟡 Live on free services without rendering; Oracle blocked on the PAYG upgrade |
 | Automation with OpenAI | 🟡 Runs on Groq; OpenAI provider not written |
 | Limits and safety | 🟡 Credits and concurrency limits done; daily reel limit and free-reel watermark done; moderation, Sentry left |
@@ -45,6 +45,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 ### 1. Finish the quiet go-live (plan §3.1)
 - [x] **Put `final/dycstudio` live:** Render (`dycstudio-api`) and Vercel (`social-studio` Production environment) both switched to `final/dycstudio` and verified live (15 Dec)
 - [ ] ₹1 real Cashfree payment with a normal account, then set the test pack inactive (§4.1)
+- [ ] Render → Environment: delete `TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*` (unused)
 - [ ] Studio on dycstudio.in: write a script and make the voice (rendering stays queued, as expected)
 - [ ] Contact form: send a message and see it in Admin → Contact us
 - [x] Vercel → Settings → Environments → Production → Branch Tracking = `final/dycstudio` (15 Dec)
@@ -94,7 +95,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 - [ ] Delete the old files in Cloudinary (everything is on R2)
 - [ ] Drop the old local database `socialstudio_development` (backup from the rename)
 - [x] Old test purchases copied to the live database: the 2 paid Razorpay ones (₹599 each, Razorpay was only ever in test mode) had no test mark and counted as revenue; the API now marks them test at start-up. Deleting all 4 old test purchases in Atlas is optional
-- [ ] Optional: delete the `vercel-temp` branch (the Vercel project now builds `cashfree`); rename the GitHub repo and folder from SocialStudio; tidy the many old branches
+- [ ] Optional: delete the `vercel-temp` branch (the Vercel project now builds `final/dycstudio`); rename the GitHub repo and folder from SocialStudio; tidy the many old branches
 - [ ] Brand colours (coral from the 14 Dec logo preview) not applied; then the themes (plan §6)
 
 ---
@@ -191,6 +192,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 | Date | Commit | What |
 |---|---|---|
+| 15 Dec 2026 | `eb38f6e` | **`final/dycstudio` put live** on Render and Vercel; checked after the switch: new site and admin build served, `/health`, plans, admin, webhook refuses unsigned events |
 | 15 Dec 2026 | branch `final/dycstudio` | Studio made responsive: top bar and slide-in menu at 900 px and below, phone layouts for every page and dialog; checked at 320, 390 and 768 px with sample data |
 | 15 Dec 2026 | branch `final/dycstudio` | Final branch: moving watermark until the first paid pack; 10 new reels a day; unpaid-order check; **fix: a null id could block every online purchase after the first**; Edge and ElevenLabs voices, dev scripts, the Clerk test-key switch and 191 unused CSS rules removed; `env.dev` / `env.live` structured and `env.dev` read by the app; 8 new tests |
 | 15 Dec 2026 | branch `feat/instagram-launching-soon` | Instagram shown as Launching Soon (Meta verification on hold); caption rewrite costs 0.25 credit with refund on failure; caption card on the Library reel page |

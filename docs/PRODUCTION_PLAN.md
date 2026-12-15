@@ -131,18 +131,15 @@ Every setting is described in `.env.example`.
 In order. Each stage waits on the one before; the code work in 3.5 can happen any time.
 
 ### 3.1 Finish the quiet go-live
-**First, put `final/dycstudio` live** (it holds `cashfree` + Launching Soon + the clean-up, watermark, daily limit and payment fixes):
-1. Render → `dycstudio-api` → Settings → Branch → `final/dycstudio` (and the Blueprint's branch), then deploy.
-2. Vercel → Settings → Git → Production Branch → `final/dycstudio`, then deploy.
-3. Run the quick checks in §2. Then delete `TTS_PROVIDER`, `EDGE_TTS_VOICE` and `ELEVENLABS_*` in Render (nothing reads them).
+`final/dycstudio` is live on Render and Vercel since 15 Dec (site, API, admin panel and webhook address checked after the switch). `cashfree` is kept as it was: to go back, set both branches to `cashfree`.
 
-Do this **before** the ₹1 test: the older code can refuse a second purchase (see §4.1). To go back, set both branches to `cashfree`.
+Left over in Render: delete `TTS_PROVIDER`, `EDGE_TTS_VOICE` and `ELEVENLABS_*` (nothing reads them).
 
-Then the last checks on the live site:
+The last checks on the live site:
 - the ₹1 live payment (§4.1);
 - write a script and make the voice in the studio;
 - send a contact-form message and see it in Admin → Contact us;
-- confirm Render and Vercel both build `final/dycstudio`.
+- open the studio on a real phone and make one reel up to the preview.
 
 ### 3.2 Move the outside accounts to dycstudio.in (owner)
 - **Meta:**
