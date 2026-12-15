@@ -73,7 +73,8 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 - [ ] When Meta approves: switch Instagram back on (plan §4.2, "Turning Instagram back on")
 - [ ] OpenAI provider behind a `.env` switch, then the 20-topic quality test
 - [ ] Merge `final/dycstudio` → `admin` → `main` (pull request); then point Render and Vercel at `main`
-- [ ] Phone-size check of the studio and landing page
+- [x] Studio on phones and tablets (320–900 px): slide-in menu, phone layouts on every page, desktop unchanged (`dashboard/src/styles/studio-mobile.css`)
+- [ ] Phone-size check of the landing page, and of the studio on a real iPhone and Android phone
 - [x] Per-user daily reel limit: 10 (`DAILY_REEL_LIMIT`)
 - [ ] Image-regeneration cap
 - [x] Watermark on reels made before the first paid pack
@@ -190,6 +191,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 | Date | Commit | What |
 |---|---|---|
+| 15 Dec 2026 | branch `final/dycstudio` | Studio made responsive: top bar and slide-in menu at 900 px and below, phone layouts for every page and dialog; checked at 320, 390 and 768 px with sample data |
 | 15 Dec 2026 | branch `final/dycstudio` | Final branch: moving watermark until the first paid pack; 10 new reels a day; unpaid-order check; **fix: a null id could block every online purchase after the first**; Edge and ElevenLabs voices, dev scripts, the Clerk test-key switch and 191 unused CSS rules removed; `env.dev` / `env.live` structured and `env.dev` read by the app; 8 new tests |
 | 15 Dec 2026 | branch `feat/instagram-launching-soon` | Instagram shown as Launching Soon (Meta verification on hold); caption rewrite costs 0.25 credit with refund on failure; caption card on the Library reel page |
 | 15 Dec 2026 | — | Meta part 1 done in the Meta dashboard: dycstudio.in URLs, app renamed DYC Studio, Connect tested on dycstudio.in |

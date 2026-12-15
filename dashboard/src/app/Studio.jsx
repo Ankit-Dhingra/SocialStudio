@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { KitVisualStage } from '../components/KitVisualStage.jsx';
 import { useDialog } from '../components/AppDialog.jsx';
 import { cleanPastedText } from '../lib/paste-clean.js';
@@ -45,8 +45,10 @@ import {
   Sliders,
   Headphones,
   Bookmark,
+  Menu,
 } from 'lucide-react';
 import '../styles/app.css';
+import '../styles/studio-mobile.css';
 import { PlayMark } from '../components/BrandMark.jsx';
 
 const SAMPLE_6KEY_JSON = JSON.stringify(
@@ -290,6 +292,23 @@ export function Studio({ userId, account, accountControls }) {
     const names = { overview: 'Home', create: 'Create reel', drafts: 'Drafts', library: 'Library', preferences: 'Preferences', instagram: 'Instagram', credits: 'Credits', 'payment-success': 'Payment received', advanced: 'Advanced studio' };
     document.title = `${names[activeNav] ?? 'Studio'} — DYC Studio`;
   }, [activeNav]);
+  // Phones and tablets: the sidebar is a menu that slides in from the top bar (studio-mobile.css).
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef(null);
+  const menuClose = useRef(null);
+  const mainArea = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    menuClose.current?.focus();
+    const close = () => setMenuOpen(false);
+    const onKey = event => { if (event.key === 'Escape') close(); };
+    // Turned to a wide screen: the normal sidebar is back.
+    const wide = window.matchMedia('(min-width: 901px)');
+    window.addEventListener('keydown', onKey);
+    wide.addEventListener('change', close);
+    return () => { window.removeEventListener('keydown', onKey); wide.removeEventListener('change', close); menuButton.current?.focus(); };
+  }, [menuOpen]);
+  useEffect(() => { mainArea.current?.scrollTo(0, 0); }, [activeNav]);
   const [buyPlanId, setBuyPlanId] = useState(pendingPlan);
   const [creditsTab, setCreditsTab] = useState('buy');
   const [purchase, setPurchase] = useState(null);
@@ -749,10 +768,23 @@ export function Studio({ userId, account, accountControls }) {
 
   return (
     <div className="app-layout">
+      {/* Phones and tablets only: top bar with the menu button */}
+      <header className="mobile-bar">
+        <button type="button" ref={menuButton} className="mobile-bar-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="studio-menu">
+          <Menu size={20} />
+        </button>
+        <div className="sidebar-logo"><PlayMark size={14} /></div>
+        <span className="sidebar-brand-title">DYC <span>Studio</span></span>
+        <button type="button" className={`sidebar-credits mobile-bar-credits level-${creditLevel(credits)}`} onClick={() => openCredits('buy')} aria-label={`${creditsText} credits. Buy credits`}>
+          <Coins size={13} /><strong>{creditsText}</strong>
+        </button>
+      </header>
+      {menuOpen && <div className="mobile-menu-backdrop" onClick={() => setMenuOpen(false)} />}
       {/* =========================================================================
           LEFT SIDEBAR NAVIGATION
           ========================================================================= */}
-      <aside className="sidebar">
+      <aside id="studio-menu" className={`sidebar${menuOpen ? ' is-open' : ''}`}
+        onClick={event => { if (event.target.closest('.sidebar-nav-item, .sidebar-credits, .sidebar-buy')) setMenuOpen(false); }}>
         <div>
           {/* BRAND HEADER */}
           <div className="sidebar-header">
@@ -761,6 +793,7 @@ export function Studio({ userId, account, accountControls }) {
             </div>
             <span className="sidebar-brand-title">DYC <span>Studio</span></span>
             <div className="sidebar-account">{accountControls}</div>
+            <button type="button" ref={menuClose} className="mobile-menu-close" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={18} /></button>
           </div>
           <div className="sidebar-credits-box">
             <button type="button" className={`sidebar-credits level-${creditLevel(credits)}`} onClick={() => openCredits('history')}
@@ -889,7 +922,7 @@ export function Studio({ userId, account, accountControls }) {
       {/* =========================================================================
           MAIN CONTENT VIEWPORT
           ========================================================================= */}
-      <main className="main-content">
+      <main className="main-content" ref={mainArea}>
         <SiteBanner place="studio" />
         {/* =====================================================================
             VIEW 1: OVERVIEW & ANALYTICS (Clean workspace overview)
@@ -943,7 +976,7 @@ export function Studio({ userId, account, accountControls }) {
             VIEW 2: CREATE REEL (WORKFLOW TIMELINE NAVBAR)
             ===================================================================== */}
         {activeNav === 'advanced' && isAdmin && (
-          <div className="dashboard-viewport" style={{ padding: '24px 32px' }}>
+          <div className="dashboard-viewport advanced-view">
             <div className="studio-main-container">
               {/* STUDIO WORKFLOW BREADCRUMB / HEADER */}
               <div className="studio-workflow-header">

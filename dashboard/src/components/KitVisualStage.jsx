@@ -126,7 +126,7 @@ export function KitVisualStage({ sessionId, toApiUrl, onReadyChange, onRender, o
   const locked = Boolean(busy) || running || state.busy;
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div className="kit-stage" style={{ display: 'grid', gap: 16 }}>
       {/* MODE */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div className="visual-mode-switch" role="group" aria-label="Visual generation mode" style={{ marginTop: 0 }}>
@@ -207,7 +207,7 @@ export function KitVisualStage({ sessionId, toApiUrl, onReadyChange, onRender, o
         <section style={box}>
           <h4 style={stepTitle}><span className="badge-mono">2</span>Story image{kit.spec.assets.length > 1 ? 's' : ''}</h4>
           <p style={hint}>Generate with Cloudflare, or copy the prompt into ChatGPT (portrait), download and upload it. Then <b>click on the key prop</b> (phone, car, counter…) — the overlays and the dive into the tech scenes start there.</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: 14 }}>
             {state.imagePrompts.map(item => {
               const asset = kit.assets[item.id] || {};
               const focus = asset.focus || kit.spec.beats.flatMap(b => b.shots).map(s => s.scene).find(s => s.kind === 'story' && s.image === item.id)?.focus;
@@ -288,8 +288,8 @@ export function KitVisualStage({ sessionId, toApiUrl, onReadyChange, onRender, o
 
       {enlarged && (
         <div className="still-lightbox-overlay" onClick={() => setEnlarged(null)} style={{ zIndex: 100 }}>
-          <div style={{ position: 'relative', height: '92vh' }} onClick={event => event.stopPropagation()}>
-            <img src={toApiUrl(enlarged.url)} alt={enlarged.label} style={{ height: '100%', borderRadius: 12 }} />
+          <div className="still-enlarged" onClick={event => event.stopPropagation()}>
+            <img src={toApiUrl(enlarged.url)} alt={enlarged.label} style={{ borderRadius: 12 }} />
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEnlarged(null)} style={{ position: 'absolute', top: 10, right: 10 }}><X size={12} /></button>
           </div>
         </div>

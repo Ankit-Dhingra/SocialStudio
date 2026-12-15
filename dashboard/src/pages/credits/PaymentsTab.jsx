@@ -36,7 +36,7 @@ export function PaymentsTab({ credits, onBuy }) {
           <button type="button" className="cr-btn cr-btn-primary" onClick={onBuy}>Buy credits</button>
         </div>
       ) : (
-        <table className="pf-ledger">
+        <table className="pf-ledger pf-payments">
           <thead><tr><th>Date</th><th>Pack</th><th className="num">Amount</th><th>Status</th><th>Payment id</th></tr></thead>
           <tbody>
             {payments.map(payment => {

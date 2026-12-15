@@ -50,7 +50,7 @@ export function LogosPanel({ sessionId, toApiUrl, planRevision }) {
         Every brand in the plan gets its real logo. Missing ones show a neutral icon — upload the logo once (PNG/SVG from the company's site),
         or point the name at a library logo (e.g. Postgres → PostgreSQL). Saved for every future reel.
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))', gap: 10 }}>
         {logos.map(logo => (
           <div key={logo.key} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: 10, borderRadius: 10, background: 'var(--bg-surface)',
             border: `1px solid ${logo.source === 'missing' ? 'rgba(251,191,36,0.4)' : 'var(--border)'}` }}>

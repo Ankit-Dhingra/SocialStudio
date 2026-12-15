@@ -54,7 +54,7 @@ export function HistoryTab({ credits, onOpenReel }) {
       <p className="cr-muted cl-intro">1 credit makes a reel. Drawing a picture again, planning the scenes again or rendering again uses 0.25. If something fails on our side, the credit comes back.</p>
       {error && <p className="cr-error-text">{error}</p>}
       {lines.length === 0 ? <p className="cr-muted">No credit changes yet.</p> : (
-        <table className="pf-ledger">
+        <table className="pf-ledger pf-history">
           <thead><tr><th>Date</th><th>What</th><th className="num">Change</th><th className="num">Balance</th></tr></thead>
           <tbody>
             {lines.map(line => (

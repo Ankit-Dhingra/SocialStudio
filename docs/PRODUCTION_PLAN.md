@@ -176,7 +176,7 @@ Oracle Always Free Arm in Mumbai, 2 CPU / 12 GB.
    - then a 20-topic test: 8 of 10 good without edits, under ₹20 a reel.
 2. **Merges:** `final/dycstudio` → `admin`, then a pull request `admin` → `main` (`main` has split from `cashfree`: 69 commits behind, with 39 of its own from the old SocialStudio version, so expect conflicts).
    - Change Render and Vercel to `main` once it is merged.
-3. **Phone-size check** of the studio and the landing page.
+3. **Phone-size check:** the studio is responsive since 15 Dec (small-screen rules are in `dashboard/src/styles/studio-mobile.css`, imported last). Left: the landing page, and one pass on real phones.
 4. **Limits:**
    - per-user daily reel cap (10) and the free-reel watermark: **done 15 Dec**;
    - an image-regeneration cap.
