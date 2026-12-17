@@ -200,14 +200,14 @@ function Busy({ text }) {
   return <div className="cr-busy"><RefreshCw size={15} className="cr-spin" /><span>{text}</span></div>;
 }
 
-export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, preferences, onSavePreferences, reelOptions, onCreditsChange, onBuyCredits, onOpenAdvanced, onDone, onOpenInstagram }) {
+export function CreateReel({ reelId, starter, initialStep, onReelChange, isAdmin, preferences, onSavePreferences, reelOptions, onCreditsChange, onBuyCredits, onOpenAdvanced, onDone, onOpenInstagram }) {
   const [publishing, setPublishing] = useState(false);
   const [view, setView] = useState(null);
   const [step, setStep] = useState('script');
   const setupFrom = saved => ({ genre: saved.genre, theme: saved.theme, brand: saved.channelName || '', language: saved.language || 'hinglish', voice: saved.voice, speed: saved.speed || 'normal' });
-  const [setup, setSetup] = useState(setupFrom(preferences));
+  const [setup, setSetup] = useState(() => ({ ...setupFrom(preferences), ...(starter?.genre && { genre: starter.genre }) }));
   const [voiceEdit, setVoiceEdit] = useState(null);
-  const [topic, setTopic] = useState('');
+  const [topic, setTopic] = useState(starter?.topic ?? '');
   const [angle, setAngle] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -244,7 +244,7 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
   }, [reelId, loadView]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!reelId) setSetup(setupFrom(preferences));
+    if (!reelId) setSetup({ ...setupFrom(preferences), ...(starter?.genre && { genre: starter.genre }) });
   }, [preferences, reelId]);
 
   const reached = view ? view.step : 'script';

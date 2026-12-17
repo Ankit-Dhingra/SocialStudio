@@ -1,21 +1,71 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { creditLevel } from '../lib/credit-level.js';
-import { ArrowRight, Coins, Download, Edit3, FileText, Film, Play, PlusCircle } from 'lucide-react';
+import { ArrowRight, Coins, Download, Edit3, FileText, Film, Play, PlusCircle, Sparkles } from 'lucide-react';
 
-// Home after sign-in: Library, Drafts and Credits boxes and the latest rendered reels.
-export function OverviewPage({ account, credits, creditsText, draftsList, libraryReels, openSimpleReel, setActiveNav, setPreviewModalUrl, openBuyCredits }) {
+/** First visit (no reels, no drafts): how a reel is made, and example topics that open Create reel filled in. */
+function FirstReelGuide({ credits, reelOptions, startWithTopic, openSimpleReel }) {
+  const genres = (reelOptions?.genres ?? []).filter(genre => genre.examples?.length);
+  const [genreId, setGenreId] = useState(null);
+  const genre = genres.find(item => item.id === genreId) ?? genres[0];
+  const free = Math.floor(Number(credits) || 0);
+  return (
+    <section className="ov-guide" aria-labelledby="ov-guide-title">
+      <div className="ov-guide-head">
+        <span className="ov-guide-icon"><Sparkles size={18} /></span>
+        <div>
+          <h2 id="ov-guide-title">Make your first reel</h2>
+          <p>{free > 0 ? `You have ${free} free credit${free === 1 ? '' : 's'}: each one makes a full reel. ` : ''}It takes about 5 minutes.</p>
+        </div>
+      </div>
+      <ol className="ov-guide-steps">
+        <li><strong>1</strong><span><b>Pick a topic</b>The script is written for you.</span></li>
+        <li><strong>2</strong><span><b>Check script and voice</b>Edit any line, play any scene.</span></li>
+        <li><strong>3</strong><span><b>Render and post</b>Download the MP4 with its caption.</span></li>
+      </ol>
+      {genre && (
+        <div className="ov-guide-topics">
+          <div className="ov-guide-tabs" role="tablist" aria-label="Genre">
+            {genres.map(item => (
+              <button key={item.id} type="button" role="tab" aria-selected={item.id === genre.id} className={item.id === genre.id ? 'on' : ''}
+                onClick={() => setGenreId(item.id)}>{item.label}</button>
+            ))}
+          </div>
+          <div className="ov-guide-list" role="tabpanel">
+            {genre.examples.map(example => (
+              <button key={example} type="button" className="ov-guide-topic" onClick={() => startWithTopic(example, genre.id)}>
+                <span>{example}</span><ArrowRight size={14} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="ov-guide-foot">
+        <span>Or write your own topic.</span>
+        <button type="button" className="cr-btn cr-btn-primary" onClick={() => openSimpleReel(null)}><PlusCircle size={14} /><span>Create reel</span></button>
+      </div>
+    </section>
+  );
+}
+
+// Home after sign-in: Library, Drafts and Credits boxes and the latest rendered reels; a first-reel guide for new accounts.
+export function OverviewPage({ account, credits, creditsText, draftsList, libraryReels, openSimpleReel, startWithTopic, reelOptions, setActiveNav, setPreviewModalUrl, openBuyCredits }) {
+  const firstVisit = libraryReels.length === 0 && draftsList.length === 0;
   return (
     <div className="ov">
       <header className="ov-header">
         <div>
-          <h1>{account?.firstName ? `Welcome back, ${account.firstName}` : 'Overview'}</h1>
+          <h1>{account?.firstName ? `${firstVisit ? 'Welcome' : 'Welcome back'}, ${account.firstName}` : 'Overview'}</h1>
           <p>Your reels, drafts and credits at a glance.</p>
         </div>
-        <button type="button" className="cr-btn cr-btn-primary" onClick={() => openSimpleReel(null)}>
-          <PlusCircle size={15} />
-          <span>Create reel</span>
-        </button>
+        {!firstVisit && (
+          <button type="button" className="cr-btn cr-btn-primary" onClick={() => openSimpleReel(null)}>
+            <PlusCircle size={15} />
+            <span>Create reel</span>
+          </button>
+        )}
       </header>
+
+      {firstVisit && startWithTopic && <FirstReelGuide credits={credits} reelOptions={reelOptions} startWithTopic={startWithTopic} openSimpleReel={openSimpleReel} />}
 
       <div className="ov-stats">
         <button type="button" className="ov-stat" onClick={() => setActiveNav('library')}>
@@ -40,7 +90,7 @@ export function OverviewPage({ account, credits, creditsText, draftsList, librar
         </div>
       </div>
 
-      <section className="ov-section">
+      {!firstVisit && <section className="ov-section">
         <div className="ov-section-head">
           <h2>Recently rendered</h2>
           {libraryReels.length > 0 && (
@@ -82,7 +132,7 @@ export function OverviewPage({ account, credits, creditsText, draftsList, librar
             </button>
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

@@ -13,10 +13,13 @@
 }
 
 @media (max-width: 900px) {
-  .app-layout { flex-direction: column; width: 100%; min-height: 0; height: 100vh; height: 100dvh; }
-  .main-content { height: auto; min-height: 0; width: 100%; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  /* The page itself scrolls (not a box inside a screen-high layout): iPhone Safari then moves its address bar normally and the
+     top bar cannot get stuck part-way. The top bar sticks to the top of the page, below the iPhone notch. */
+  .app-layout { flex-direction: column; width: 100%; min-height: 100vh; min-height: 100dvh; height: auto; overflow: visible; }
+  .main-content { height: auto; min-height: 0; width: 100%; overflow: visible; }
 
-  .mobile-bar { display: flex; align-items: center; gap: 10px; flex-shrink: 0; height: 56px; padding: 0 14px 0 8px; background: #09090b; border-bottom: 1px solid #1f1f23; }
+  .mobile-bar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 10px; flex-shrink: 0; height: calc(56px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 14px 0 8px; background: #09090b; border-bottom: 1px solid #1f1f23; }
   .mobile-bar-menu, .mobile-menu-close { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0;
     border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); cursor: pointer; }
   .mobile-bar-menu:focus-visible, .mobile-menu-close:focus-visible, .mobile-bar-credits:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; }

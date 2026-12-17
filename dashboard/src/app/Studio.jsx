@@ -265,7 +265,14 @@ export function Studio({ userId, account, accountControls }) {
   const [simpleReelId, setSimpleReelId] = useState(() => localStorage.getItem(simpleReelKey) || null);
   // The step to open a reel at (e.g. Visuals from the Library), instead of where it stands.
   const [simpleReelStep, setSimpleReelStep] = useState(null);
+  // A topic picked on the first-reel guide (Overview): Create reel opens with it filled in.
+  const [starter, setStarter] = useState(null);
+  function startWithTopic(topic, genre) {
+    openSimpleReel(null);
+    setStarter({ topic, genre, key: Date.now() });
+  }
   function openSimpleReel(id, step = null) {
+    setStarter(null);
     setSimpleReelId(id);
     setSimpleReelStep(step);
     if (id) localStorage.setItem(simpleReelKey, id); else localStorage.removeItem(simpleReelKey);
@@ -308,7 +315,8 @@ export function Studio({ userId, account, accountControls }) {
     wide.addEventListener('change', close);
     return () => { window.removeEventListener('keydown', onKey); wide.removeEventListener('change', close); menuButton.current?.focus(); };
   }, [menuOpen]);
-  useEffect(() => { mainArea.current?.scrollTo(0, 0); }, [activeNav]);
+  // A new page starts at the top: the main area scrolls on desktop, the whole page on phones and tablets.
+  useEffect(() => { mainArea.current?.scrollTo(0, 0); window.scrollTo(0, 0); }, [activeNav]);
   const [buyPlanId, setBuyPlanId] = useState(pendingPlan);
   const [creditsTab, setCreditsTab] = useState('buy');
   const [purchase, setPurchase] = useState(null);
@@ -763,7 +771,7 @@ export function Studio({ userId, account, accountControls }) {
 
   const libraryReels = sessionsList.filter((s) => Boolean(s.hasVideo || s.mediaUrl));
   const draftsList = sessionsList.filter((s) => !s.hasVideo && !s.mediaUrl);
-  const pageProps = { account, credits, creditsText, draftsList, libraryReels, openSimpleReel, setActiveNav, setPreviewModalUrl, openBuyCredits, reelOptions,
+  const pageProps = { account, credits, creditsText, draftsList, libraryReels, openSimpleReel, startWithTopic, setActiveNav, setPreviewModalUrl, openBuyCredits, reelOptions,
     handleDeleteSession, loadSessions };
 
   return (
@@ -931,8 +939,9 @@ export function Studio({ userId, account, accountControls }) {
 
         {activeNav === 'create' && (
           <CreateReel
-            key={simpleReelId || 'new'}
+            key={simpleReelId || `new-${starter?.key ?? ''}`}
             reelId={simpleReelId}
+            starter={simpleReelId ? null : starter}
             initialStep={simpleReelStep}
             onReelChange={openSimpleReel}
             isAdmin={isAdmin}
