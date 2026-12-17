@@ -134,7 +134,7 @@ In order. Each stage waits on the one before; the code work in 3.5 can happen an
 ### 3.1 Finish the quiet go-live
 `final/dycstudio` is live on Render and Vercel since 15 Dec (site, API, admin panel and webhook address checked after the switch). `cashfree` is kept as it was: to go back, set both branches to `cashfree`.
 
-Render's unused voice settings (`TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*`) were deleted on 17 Dec.
+Render's unused voice settings (`TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*`) were deleted on 17 Dec. The old Cloudinary account was emptied the same day (all files and folders; everything is on R2), and the old local database `socialstudio_development` was dropped.
 
 **Sarvam has no credits** (found 17 Dec): every voice call returns 402, on the live site too. Top it up before anyone makes a reel.
 

@@ -9,7 +9,7 @@ Legend: ⬜ not started · 🟡 in progress · ✅ done · ⏸ waiting on a deci
 ## A. Clean-ups
 
 - ✅ **Render → `dycstudio-api` → Environment:** `TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*` deleted (17 Dec; 35 settings left, `CASHFREE_MODE` kept); the redeploy and `/health` still to check
-- ⏸ **Cloudinary:** listed 17 Dec: 671 files, 465 MB (`socialstudio-staging` reel files, the old `socialstudio-demo` folder, Cloudinary samples). Nothing in the local or live database points to Cloudinary and the landing demos are served from `dashboard/public/demos`. **Permanent delete waits for the owner's OK**
+- ✅ **Cloudinary:** emptied 17 Dec with the owner's OK: all 671 files (465 MB) and the 3 folders deleted. Nothing in the local or live database pointed to it; the landing demos are served from `dashboard/public/demos`. The account can be closed
 - ✅ **Old local database** `socialstudio_development` dropped (17 Dec); local work uses `dycstudio_development`
 - ✅ Decision: Cashfree receipts for now, no GST invoices
 
@@ -69,6 +69,6 @@ Rendering needs about 2 GB of memory, so the test set runs on a PC, not on the l
 | Date | What |
 |---|---|
 | 17 Dec 2026 | Branch `feat/studio-upgrades` made from `final/dycstudio`; this checklist written |
-| 17 Dec 2026 | Render voice settings deleted; old local database dropped; Cloudinary listed (delete waits for OK) |
+| 17 Dec 2026 | Render voice settings deleted; old local database dropped; Cloudinary emptied (671 files, 3 folders) |
 | 17 Dec 2026 | `043201c` look previews, voice/speed/language choices, Ready to post · `0e5cb12` first-reel guide, iPhone scroll fix · `c3cc61b` moderation, Sentry, cost alert · `432766d` English reels. 115 tests pass |
 | 17 Dec 2026 | Found: **Sarvam has no credits** (402 on every call; the live key is the same account), so making the voice fails on the live site until it is topped up |

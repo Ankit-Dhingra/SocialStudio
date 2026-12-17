@@ -98,7 +98,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 ### 7. Clean-ups
 - [ ] Enter real API prices in Admin → API usage → Prices
-- [ ] Delete the old files in Cloudinary (listed 17 Dec: 671 files, 465 MB, nothing points to them; waits for the owner's OK)
+- [x] Delete the old files in Cloudinary (17 Dec: all 671 files, 465 MB, and 3 folders; the account can be closed)
 - [x] Drop the old local database `socialstudio_development` (17 Dec)
 - [x] Old test purchases copied to the live database: the 2 paid Razorpay ones (₹599 each, Razorpay was only ever in test mode) had no test mark and counted as revenue; the API now marks them test at start-up. Deleting all 4 old test purchases in Atlas is optional
 - [ ] Optional: delete the `vercel-temp` branch (the Vercel project now builds `final/dycstudio`); rename the GitHub repo and folder from SocialStudio; tidy the many old branches
