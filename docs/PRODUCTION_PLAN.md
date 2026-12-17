@@ -138,6 +138,14 @@ Render's unused voice settings (`TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*`
 
 **Sarvam has no credits** (found 17 Dec): every voice call returns 402, on the live site too. Top it up before anyone makes a reel.
 
+**The 17 Dec round (`feat/studio-upgrades`) is pushed but not live.** To put it live, in this order:
+1. top up Sarvam; make the voice samples (`npx tsx scripts/make-voice-samples.ts`, ffmpeg on PATH) and test one English reel;
+2. create a Sentry project and add `SENTRY_DSN` (Render) and `VITE_SENTRY_DSN` (Vercel) (optional; nothing is sent without them);
+3. merge `feat/studio-upgrades` into `final/dycstudio` (the push deploys Render and Vercel), then check `/health`, the landing page, Preferences and Create reel on dycstudio.in;
+4. check the studio and landing page on a real iPhone and Android phone.
+
+Step-by-step list of the round: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md).
+
 The last checks on the live site:
 - the ₹1 live payment (§4.1);
 - write a script and make the voice in the studio;
@@ -174,7 +182,7 @@ Oracle Always Free Arm in Mumbai, 2 CPU / 12 GB.
    - then a 20-topic test: 8 of 10 good without edits, under ₹20 a reel.
 2. **Merges:** `final/dycstudio` → `admin`, then a pull request `admin` → `main` (`main` has split from `cashfree`: 69 commits behind, with 39 of its own from the old SocialStudio version, so expect conflicts).
    - Change Render and Vercel to `main` once it is merged.
-3. **Phone-size check:** the studio is responsive since 15 Dec (small-screen rules are in `dashboard/src/styles/studio-mobile.css`, imported last). Left: the landing page, and one pass on real phones.
+3. **Phone-size check:** the studio is responsive since 15 Dec (small-screen rules are in `dashboard/src/styles/studio-mobile.css`, imported last); the iPhone stuck-header fix is on `feat/studio-upgrades`. Left: one pass on real phones after the merge.
 4. **Limits:**
    - per-user daily reel cap (10) and the free-reel watermark: **done 15 Dec**;
    - an image-regeneration cap: decided after the models.
@@ -182,8 +190,9 @@ Oracle Always Free Arm in Mumbai, 2 CPU / 12 GB.
    - moderation of topics and script text before anything is charged (`src/modules/safety/moderation.ts`);
    - Sentry for the API, worker and website (`src/bootstrap/monitoring.ts`, `dashboard/src/lib/monitoring.js`). Owner: create a free Sentry project, add `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel, and add a Sentry alert rule that emails on warnings;
    - the daily API-cost alert (`admin/server/cost-alert.ts`): hourly, once a day, to Sentry and Admin → Overview. It needs real prices in Admin → API usage → Prices.
-5a. **Studio upgrades (`feat/studio-upgrades`, 17 Dec):** look previews, voice/speed/language choices (Hinglish, English), "Post it in 3 steps", first-reel guide, iPhone stuck-header fix. Working list: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md). The landing page shows the demos in an accurate iPhone 15 Pro frame (`IPhone.jsx`); the earlier page and logo stay (a full redesign was tried and reverted at the owner's request). Left: voice samples (after the Sarvam top-up), a real-phone check, then merge into `final/dycstudio`.
-5b. **Lock the video style** after the models are chosen: a 20-topic test set, render and check, golden stills, and a QA gate (LIVE_CHECKLIST G).
+5a. **Studio upgrades (`feat/studio-upgrades`, 17 Dec): built, not live.** Look previews; voice, speed and language choices (Hinglish, English; `src/modules/tts/voices.ts`); English reels; "Post it in 3 steps"; first-reel guide; iPhone stuck-header fix; the landing demos in an accurate iPhone 15 Pro frame (`dashboard/src/components/IPhone.jsx`); honest wording (Instagram "coming soon", Hinglish and English). The earlier landing page and logo stay (a full redesign was tried and reverted at the owner's request). **Left:** voice samples after the Sarvam top-up, one English reel end to end, the merge (§3.1), a real-phone check.
+5b. **Models and costs (next decision):** compare 3–4 script models on 10 topics, lock a main and a backup, enter real prices in Admin → API usage → Prices, then decide the image-regeneration cap (LIVE_CHECKLIST B).
+5c. **Lock the video style** after the models are chosen: a 20-topic test set in both languages, render and check, golden stills, and a QA gate (LIVE_CHECKLIST G).
 6. **Oracle server files:**
    - Docker with Caddy for HTTPS (a `Dockerfile` exists);
    - daily MongoDB backups;
@@ -345,7 +354,7 @@ Parked until the launch work is done. The estimate is about 5–6 days.
 3. **Landing page (1–1½ days):** decide first. Either keep it dark-only (common for SaaS), or design a real light version (soft shadows instead of glows).
 4. **Test** every screen in both modes, on desktop and phone sizes, with text contrast at least 4.5:1.
 
-Never theme the reels, previews, banner styles, brand colours or the logo. The coral brand colours from the 14 Dec logo preview are also not applied yet.
+Never theme the reels, previews, banner styles, brand colours or the logo. No new brand colours are applied: a light ink/paper/marigold landing redesign was tried on 17 Dec and reverted at the owner's request; the coral preview of 14 Dec was dropped.
 
 ---
 

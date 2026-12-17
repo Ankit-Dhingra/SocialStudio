@@ -17,30 +17,44 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
   - Cashfree payments;
   - Instagram publishing;
   - the public website and the admin panel.
+- **Not live yet:** the 17 Dec round on branch `feat/studio-upgrades` (look previews, voice, speed and language choices, English reels, Ready to post, onboarding, iPhone header fix, moderation, Sentry, cost alert, iPhone mockup on the landing page). It is pushed but not merged into `final/dycstudio`. Its own list: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md).
+- **Blocking right now:** **Sarvam has no credits**, so making a voice fails on the live site too.
 - **What's left:**
-  - mostly owner tasks: Meta part 2, paid AI keys, and the Oracle server;
-  - plus a few pieces of code: the OpenAI provider, limits, safety.
+  - owner tasks: top up Sarvam, a Sentry project, Meta part 2, paid AI keys, the Oracle server;
+  - decisions: models and costs, then the image-regeneration cap;
+  - code: merge the round, the OpenAI provider, locking the video style.
 
 | Area | Status |
 |---|---|
 | Reel engine, looks, genres | ✅ Done |
-| User studio (Create reel, Drafts, Library, Preferences) | ✅ Done; works on phones and tablets |
+| User studio (Create reel, Drafts, Library, Preferences) | ✅ Done; works on phones and tablets. On `feat/studio-upgrades` (not live): look previews, voice/speed/language, Ready to post, onboarding |
 | Credits and plan packs | ✅ Done |
 | Payments (Cashfree) | ✅ Live mode on; ₹1 real payment not yet run |
 | Instagram publishing | 🟡 Built; Meta part 1 done; shown to users as **Launching Soon** until Business Verification + App Review |
-| Instagram caption | ✅ Written with the script (free); edit free; rewrite 0.25 credit, refunded on failure; in Create reel and the Library reel page. Separate Caption tab not built |
+| Instagram caption | ✅ Written with the script (free); edit free; rewrite 0.25 credit, refunded on failure. No separate tab: "Post it in 3 steps" (not live yet) |
 | Admin panel | ✅ Done; real API prices not entered |
-| Website and legal pages | ✅ Live on dycstudio.in; landing page phone-size check left |
+| Website and legal pages | ✅ Live on dycstudio.in. Not live yet: iPhone 15 Pro mockup and honest Instagram/language wording. Real-phone check left |
 | Hosting | 🟡 Live on free services without rendering; Oracle blocked on the PAYG upgrade |
 | Automation with OpenAI | 🟡 Runs on Groq; OpenAI provider not written |
-| Limits and safety | 🟡 Credits and concurrency limits done; daily reel limit and free-reel watermark done; moderation, Sentry left |
+| Limits and safety | 🟡 Credits, concurrency, daily reel limit and watermark live. Moderation, Sentry and the cost alert built (not live yet; Sentry needs its keys). Image-regeneration cap left |
+| Voice | 🔴 Sarvam has no credits: voice fails everywhere until topped up |
 | Launch | ⬜ Not started |
 
 ---
 
 ## What is left
 
-Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
+### Pending right now (in order)
+1. **Owner: top up Sarvam.** No credits: every voice call fails (402), on the live site too.
+2. Agent: make the voice samples and one English reel end to end (needs 1).
+3. Owner: create a Sentry project; add `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel.
+4. Check the Render redeploy after the settings clean-up and `/health`.
+5. **Merge `feat/studio-upgrades` into `final/dycstudio`** on the owner's go-ahead (this deploys it).
+6. Owner: check the studio and landing page on a real iPhone and Android phone.
+7. Decide the models and costs, then the image-regeneration cap; enter real API prices.
+8. Lock the video style (test set, golden stills, QA gate).
+
+The full lists below are ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 ### 1. Finish the quiet go-live (plan §3.1)
 - [x] **Put `final/dycstudio` live:** Render (`dycstudio-api`) and Vercel (`social-studio` Production environment) both switched to `final/dycstudio` and verified live (15 Dec)
@@ -73,18 +87,18 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 - [x] Final branch `final/dycstudio` made from `cashfree` + `feat/instagram-launching-soon`
 - [x] Caption tab not needed: "Post it in 3 steps" (save, copy caption, open Instagram) after the render and on the Library reel page (`feat/studio-upgrades`)
 - [x] Look previews, voice, speed and language (Hinglish, English) in Preferences and per reel (`feat/studio-upgrades`)
-- [ ] Merge `feat/studio-upgrades` into `final/dycstudio` (every push there deploys)
+- [x] Moderation of topics and scripts, Sentry, daily API-cost alert, English reels, onboarding, iPhone header fix, iPhone mockup: built on `feat/studio-upgrades`
+- [ ] Merge `feat/studio-upgrades` into `final/dycstudio` (every push there deploys); waits for the Sarvam top-up
 - [ ] When Meta approves: switch Instagram back on (plan §4.2, "Turning Instagram back on")
 - [ ] OpenAI provider behind a `.env` switch, then the 20-topic quality test
 - [ ] Merge `final/dycstudio` → `admin` → `main` (pull request); then point Render and Vercel at `main`
 - [x] Studio on phones and tablets (320–900 px): slide-in menu, phone layouts on every page, desktop unchanged (`dashboard/src/styles/studio-mobile.css`)
 - [x] Accurate iPhone 15 Pro mockup on the landing and sign-in pages (`feat/studio-upgrades`); a full landing redesign was tried and reverted at the owner's request, the earlier page and logo stay
-- [ ] Phone-size check of the landing page, and of the studio on a real iPhone and Android phone (the iPhone stuck-header fix is in `feat/studio-upgrades`)
-- [ ] Landing page redesign, new logo, accurate iPhone mockup (studio unchanged)
+- [ ] Phone-size check of the landing page, and of the studio on a real iPhone and Android phone (after the merge)
+- [ ] Optional: a new logo on its own (the full landing redesign was tried on 17 Dec and reverted at the owner's request)
 - [x] Per-user daily reel limit: 10 (`DAILY_REEL_LIMIT`)
 - [ ] Image-regeneration cap
 - [x] Watermark on reels made before the first paid pack
-- [x] Moderation of topics and scripts; Sentry; daily API-cost alert (`feat/studio-upgrades`; owner adds `SENTRY_DSN` / `VITE_SENTRY_DSN`)
 - [ ] Oracle server setup: backups script, deploy on push
 - [ ] Pronunciation list for normal users (today they respell the word in the scene; the saved list is admin only)
 - [x] Onboarding: "Make your first reel" with example topics (`feat/studio-upgrades`)
@@ -103,7 +117,8 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 - [x] Drop the old local database `socialstudio_development` (17 Dec)
 - [x] Old test purchases copied to the live database: the 2 paid Razorpay ones (₹599 each, Razorpay was only ever in test mode) had no test mark and counted as revenue; the API now marks them test at start-up. Deleting all 4 old test purchases in Atlas is optional
 - [ ] Optional: delete the `vercel-temp` branch (the Vercel project now builds `final/dycstudio`); rename the GitHub repo and folder from SocialStudio; tidy the many old branches
-- [ ] Brand colours (coral from the 14 Dec logo preview) not applied; then the themes (plan §6)
+- [ ] Brand colours and the themes (plan §6): later
+- [ ] Optional: close the empty Cloudinary account
 
 ---
 
@@ -111,7 +126,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 **Reel engine**
 - Script on Groq (or pasted from ChatGPT, admin only).
-- Sarvam Hindi voice (pace 1.15) with Groq Whisper word timing; a pronunciation list; re-voice one scene.
+- Sarvam voice with Groq Whisper word timing; a pronunciation list; re-voice one scene. On `feat/studio-upgrades` (not live): Hinglish or English, 11 voices, 3 speeds (Calm 1.0, Normal 1.15, Fast 1.3).
 - A scene-kit plan made by the automatic director (Groq/Gemini), which repairs bad icons, cues and text itself.
 - Stills preview, then a 1080×1920 MP4 with Remotion.
 - 4 looks: Dark, Light, Cartoon, Whiteboard.
