@@ -109,6 +109,7 @@ They are never written in chat, in a commit or in these docs. Agents list settin
   - The live server's `INSTAGRAM_TOKEN_KEY` is its own key, different from local. Never change it, or saved Instagram logins stop opening.
 - Payments: `CASHFREE_LIVE_APP_ID`, `CASHFREE_LIVE_SECRET_KEY`, `CASHFREE_TEST_APP_ID`, `CASHFREE_TEST_SECRET_KEY`.
 - AI: `GROQ_API_KEY`, `GROQ_API_KEYS`, `GROQ_MODEL`, `SARVAM_*`, `REEL_DIRECTOR_PROVIDER`, `GEMINI_*`. Optional: `DAILY_REEL_LIMIT` (default 10).
+- Safety and monitoring (from `feat/studio-upgrades`, all optional): `SENTRY_DSN` (Render) and `VITE_SENTRY_DSN` (Vercel) turn on error reports; `COST_ALERT_INR` (default 500) and `COST_ALERT` (`off` turns it off) for the daily API-cost alert; `MODERATION` (`off` turns it off) and `MODERATION_MODEL` (default `GROQ_MODEL`).
 
 Every setting is described in `.env.example`.
 
@@ -133,7 +134,9 @@ In order. Each stage waits on the one before; the code work in 3.5 can happen an
 ### 3.1 Finish the quiet go-live
 `final/dycstudio` is live on Render and Vercel since 15 Dec (site, API, admin panel and webhook address checked after the switch). `cashfree` is kept as it was: to go back, set both branches to `cashfree`.
 
-Left over in Render: delete `TTS_PROVIDER`, `EDGE_TTS_VOICE` and `ELEVENLABS_*` (nothing reads them).
+Render's unused voice settings (`TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*`) were deleted on 17 Dec.
+
+**Sarvam has no credits** (found 17 Dec): every voice call returns 402, on the live site too. Top it up before anyone makes a reel.
 
 The last checks on the live site:
 - the ₹1 live payment (§4.1);
@@ -174,11 +177,13 @@ Oracle Always Free Arm in Mumbai, 2 CPU / 12 GB.
 3. **Phone-size check:** the studio is responsive since 15 Dec (small-screen rules are in `dashboard/src/styles/studio-mobile.css`, imported last). Left: the landing page, and one pass on real phones.
 4. **Limits:**
    - per-user daily reel cap (10) and the free-reel watermark: **done 15 Dec**;
-   - an image-regeneration cap.
-5. **Safety:**
-   - OpenAI moderation on topics and scripts;
-   - Sentry;
-   - an email alert when the day's API cost passes a limit (the costs are already logged).
+   - an image-regeneration cap: decided after the models.
+5. **Safety:** **done on `feat/studio-upgrades` (17 Dec)**:
+   - moderation of topics and script text before anything is charged (`src/modules/safety/moderation.ts`);
+   - Sentry for the API, worker and website (`src/bootstrap/monitoring.ts`, `dashboard/src/lib/monitoring.js`). Owner: create a free Sentry project, add `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel, and add a Sentry alert rule that emails on warnings;
+   - the daily API-cost alert (`admin/server/cost-alert.ts`): hourly, once a day, to Sentry and Admin → Overview. It needs real prices in Admin → API usage → Prices.
+5a. **Studio upgrades (`feat/studio-upgrades`, 17 Dec):** look previews, voice/speed/language choices (Hinglish, English), "Post it in 3 steps", first-reel guide, iPhone stuck-header fix. Working list: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md). Left: voice samples (after the Sarvam top-up), landing page and logo, then merge into `final/dycstudio`.
+5b. **Lock the video style** after the models are chosen: a 20-topic test set, render and check, golden stills, and a QA gate (LIVE_CHECKLIST G).
 6. **Oracle server files:**
    - Docker with Caddy for HTTPS (a `Dockerfile` exists);
    - daily MongoDB backups;

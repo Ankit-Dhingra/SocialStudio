@@ -1,6 +1,6 @@
 # DYC Studio — Project Status
 
-*Updated 15 Dec 2026 · final branch `final/dycstudio` (`cashfree` + `feat/instagram-launching-soon` + clean-up, watermark, daily limit, payment fixes, support email, responsive studio) — **live on both Render and Vercel** · the plan, hosting and step-by-step guides: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
+*Updated 17 Dec 2026 · work in progress on branch `feat/studio-upgrades` (not live yet; its checklist: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md)) · final branch `final/dycstudio` (`cashfree` + `feat/instagram-launching-soon` + clean-up, watermark, daily limit, payment fixes, support email, responsive studio) — **live on both Render and Vercel** · the plan, hosting and step-by-step guides: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
 
 This file and PRODUCTION_PLAN.md are the only source of truth. This one is **what is done and what is left**; tick items here in the same commit as the work.
 
@@ -45,7 +45,8 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 ### 1. Finish the quiet go-live (plan §3.1)
 - [x] **Put `final/dycstudio` live:** Render (`dycstudio-api`) and Vercel (`social-studio` Production environment) both switched to `final/dycstudio` and verified live (15 Dec)
 - [ ] ₹1 real Cashfree payment with a normal account, then set the test pack inactive (§4.1)
-- [ ] Render → Environment: delete `TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*` (unused)
+- [x] Render → Environment: `TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*` deleted (17 Dec); check the redeploy and `/health`
+- [ ] **Top up Sarvam** (it has no credits: every voice call fails with 402, on the live site too), then make the voice samples (`scripts/make-voice-samples.ts`)
 - [ ] Studio on dycstudio.in: write a script and make the voice (rendering stays queued, as expected)
 - [ ] Contact form: send a message and see it in Admin → Contact us
 - [x] Vercel → Settings → Environments → Production → Branch Tracking = `final/dycstudio` (15 Dec)
@@ -70,30 +71,35 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 ### 5. Code (any time; plan §3.5)
 - [x] Final branch `final/dycstudio` made from `cashfree` + `feat/instagram-launching-soon`
-- [ ] Caption tab: give the caption its own tab/step (today it is a card under the finished reel and on the Library reel page); same rules: written with the script, edit free, rewrite 0.25 credit
+- [x] Caption tab not needed: "Post it in 3 steps" (save, copy caption, open Instagram) after the render and on the Library reel page (`feat/studio-upgrades`)
+- [x] Look previews, voice, speed and language (Hinglish, English) in Preferences and per reel (`feat/studio-upgrades`)
+- [ ] Merge `feat/studio-upgrades` into `final/dycstudio` (every push there deploys)
 - [ ] When Meta approves: switch Instagram back on (plan §4.2, "Turning Instagram back on")
 - [ ] OpenAI provider behind a `.env` switch, then the 20-topic quality test
 - [ ] Merge `final/dycstudio` → `admin` → `main` (pull request); then point Render and Vercel at `main`
 - [x] Studio on phones and tablets (320–900 px): slide-in menu, phone layouts on every page, desktop unchanged (`dashboard/src/styles/studio-mobile.css`)
-- [ ] Phone-size check of the landing page, and of the studio on a real iPhone and Android phone
+- [ ] Phone-size check of the landing page, and of the studio on a real iPhone and Android phone (the iPhone stuck-header fix is in `feat/studio-upgrades`)
+- [ ] Landing page redesign, new logo, accurate iPhone mockup (studio unchanged)
 - [x] Per-user daily reel limit: 10 (`DAILY_REEL_LIMIT`)
 - [ ] Image-regeneration cap
 - [x] Watermark on reels made before the first paid pack
-- [ ] Moderation of topics and scripts; Sentry; daily API-cost alert
+- [x] Moderation of topics and scripts; Sentry; daily API-cost alert (`feat/studio-upgrades`; owner adds `SENTRY_DSN` / `VITE_SENTRY_DSN`)
 - [ ] Oracle server setup: backups script, deploy on push
 - [ ] Pronunciation list for normal users (today they respell the word in the scene; the saved list is admin only)
-- [ ] Onboarding: "Make your first reel" with example topics (optional)
+- [x] Onboarding: "Make your first reel" with example topics (`feat/studio-upgrades`)
+- [ ] Lock the video style: test set, render and check, golden stills, QA gate (after the models; LIVE_CHECKLIST G)
 - [ ] Later scenes: calculator, zoom-in, top-N list, map, old-photo frame
 
 ### 6. Decisions
 - [x] Trial watermark: yes, large and moving, gone after any paid pack
-- [ ] GST invoices, or Cashfree receipts for now
+- [x] Cashfree receipts for now, no GST invoices (17 Dec)
+- [ ] Models and costs: pick the main and backup models, then the image-regeneration cap
 - [x] Per-user daily reel cap: 10
 
 ### 7. Clean-ups
 - [ ] Enter real API prices in Admin → API usage → Prices
-- [ ] Delete the old files in Cloudinary (everything is on R2)
-- [ ] Drop the old local database `socialstudio_development` (backup from the rename)
+- [ ] Delete the old files in Cloudinary (listed 17 Dec: 671 files, 465 MB, nothing points to them; waits for the owner's OK)
+- [x] Drop the old local database `socialstudio_development` (17 Dec)
 - [x] Old test purchases copied to the live database: the 2 paid Razorpay ones (₹599 each, Razorpay was only ever in test mode) had no test mark and counted as revenue; the API now marks them test at start-up. Deleting all 4 old test purchases in Atlas is optional
 - [ ] Optional: delete the `vercel-temp` branch (the Vercel project now builds `final/dycstudio`); rename the GitHub repo and folder from SocialStudio; tidy the many old branches
 - [ ] Brand colours (coral from the 14 Dec logo preview) not applied; then the themes (plan §6)
@@ -181,7 +187,8 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 | No rendering on the live site | Reels can be planned but not rendered | Oracle server (plan §4.4) |
 | Render free sleeps | First request after a sleep is slow if the ping misses | UptimeRobot every 5 min; Oracle later |
 | Free Cloudflare picture quota | About 8 Flux pictures a day; Flux is off for now | Workers Paid; users can upload their own pictures free |
-| Groq free tier | Slow or refused when busy; scenes planned one at a time | Paid Groq or OpenAI; then raise `PLAN_PARALLEL_SCENES` |
+| Groq free tier | Slow or refused when busy (17 Dec: Gemini 503 and Groq 429 together in testing); scenes planned one at a time | Paid Groq or OpenAI; then raise `PLAN_PARALLEL_SCENES` |
+| Sarvam has no credits | Making the voice fails (402), locally and live | Top up the Sarvam account |
 | Instagram for everyone | Only people with a role on the Meta app can connect | Meta App Review |
 | Work limit for script and voice is in memory | Lost on restart; can't span servers | Renders and planning already use the MongoDB queue |
 | Bundled ffmpeg tested only on Windows | Unknown on Linux Arm | Check on the Oracle server |
@@ -192,6 +199,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 | Date | Commit | What |
 |---|---|---|
+| 17 Dec 2026 | branch `feat/studio-upgrades` (`043201c`…`432766d`) | Look previews; voice, speed and language (Hinglish, English) choices; "Post it in 3 steps"; first-reel guide; iPhone stuck-header fix; moderation, Sentry, daily API-cost alert; English reels. 115 tests pass. Not merged or live yet |
 | 15 Dec 2026 | `eb38f6e` | **`final/dycstudio` put live** on Render and Vercel; checked after the switch: new site and admin build served, `/health`, plans, admin, webhook refuses unsigned events |
 | 15 Dec 2026 | branch `final/dycstudio` | Studio made responsive: top bar and slide-in menu at 900 px and below, phone layouts for every page and dialog; checked at 320, 390 and 768 px with sample data |
 | 15 Dec 2026 | branch `final/dycstudio` | Final branch: moving watermark until the first paid pack; 10 new reels a day; unpaid-order check; **fix: a null id could block every online purchase after the first**; Edge and ElevenLabs voices, dev scripts, the Clerk test-key switch and 191 unused CSS rules removed; `env.dev` / `env.live` structured and `env.dev` read by the app; 8 new tests |

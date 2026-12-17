@@ -8,9 +8,9 @@ Legend: ⬜ not started · 🟡 in progress · ✅ done · ⏸ waiting on a deci
 
 ## A. Clean-ups
 
-- ⬜ **Render → `dycstudio-api` → Environment:** delete `TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*` (no code reads them; saving redeploys the API, ~2 min)
-- ⬜ **Cloudinary:** list what is left, then delete it (every reel file is on R2 since 14 Dec)
-- ⬜ **Old local database** `socialstudio_development` (backup from the rename): drop it; the live data is in Atlas and local work uses `dycstudio_development`
+- ✅ **Render → `dycstudio-api` → Environment:** `TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*` deleted (17 Dec; 35 settings left, `CASHFREE_MODE` kept); the redeploy and `/health` still to check
+- ⏸ **Cloudinary:** listed 17 Dec: 671 files, 465 MB (`socialstudio-staging` reel files, the old `socialstudio-demo` folder, Cloudinary samples). Nothing in the local or live database points to Cloudinary and the landing demos are served from `dashboard/public/demos`. **Permanent delete waits for the owner's OK**
+- ✅ **Old local database** `socialstudio_development` dropped (17 Dec); local work uses `dycstudio_development`
 - ✅ Decision: Cashfree receipts for now, no GST invoices
 
 ## B. Models and costs ⏸ (decide next; then lock)
@@ -23,26 +23,26 @@ Legend: ⬜ not started · 🟡 in progress · ✅ done · ⏸ waiting on a deci
 
 ## C. Studio
 
-- ⬜ **Look previews on Preferences:** a real still of each look (background, heading text, icon scene) as a card; clear selected state; works on phones
-- ⬜ **Voice choice:** 3–4 Sarvam voices with a play-sample button; saved in Preferences, can be changed per reel
-- ⬜ **Speed choice:** Calm 1.0 · Normal 1.15 · Fast 1.3; saved in Preferences, can be changed per reel
-- ⬜ **Ready to post:** after the render, one block with the reel, Download, Copy caption + hashtags, and Publish (Launching Soon); also on the Library reel page; responsive
-- ⬜ **Onboarding:** first visit with no reels → "Make your first reel" with example topics per genre that start Create reel filled in
-- ⬜ **iPhone: studio dashboard header gets stuck** on the Overview page → the page scrolls as a normal page and the top bar sticks on its own (check in Safari and Chrome on iPhone)
+- ✅ **Look previews on Preferences:** 3 real stills per look (flow, cards, story scene) in `dashboard/public/looks/`, dots to switch, tick on the chosen card; also in the Create reel preference bar; made by `scripts/make-look-previews.ts`
+- 🟡 **Voice choice:** 6 Hinglish and 5 English Sarvam voices with a Play sample button; saved in Preferences and changeable per reel (Voice step → Change voice remakes the voice). **Samples not made yet:** the Sarvam account has no credits (402). After a top-up run `npx tsx scripts/make-voice-samples.ts` (ffmpeg on PATH), listen, and keep the best 3–4 per language
+- ✅ **Speed choice:** Calm 1.0 · Normal 1.15 · Fast 1.3; saved in Preferences, changeable per reel
+- ✅ **Ready to post:** "Post it in 3 steps" (save the reel, copy the caption, open Instagram; Direct publishing soon) after the render and on the Library reel page; responsive
+- ✅ **Onboarding:** first visit with no reels → "Make your first reel" with 3 steps and example topics per genre that open Create reel filled in
+- 🟡 **iPhone: studio dashboard header gets stuck:** fixed in code (at 900 px and below the page scrolls as a normal page and the top bar is sticky); still to check on a real iPhone in Safari and Chrome
 - ⏸ Pronunciation list for normal users: later
 - ✅ Caption tab: not needed as its own tab (replaced by Ready to post)
 
 ## D. Language
 
-- ⬜ **Hinglish (now) + English** as a choice in Preferences and per reel; English prompt per genre, English voice, captions and scene text in English
-- ⬜ Test every look and genre in English (text fit, timing, captions)
+- ✅ **Hinglish (now) + English** as a choice in Preferences and per reel: the English script prompt (all genres), English voices, spoken amounts in English, edits saved as typed, English headings and closing lines from the visual planner. Scripts tested with Groq: no Devanagari, 12 scenes, caption written
+- ⬜ Test every look and genre in English (text fit, timing, captions): needs Sarvam credits for the voice; part of the G test set
 - ⏸ Pure Hindi (Devanagari on screen): later, if users ask
 
 ## E. Safety and monitoring
 
-- ⬜ **Topic and script moderation:** refuse hate, adult, violent, self-harm, and attacks on real people before a script is written; nothing charged when refused
-- ⬜ **Sentry:** API and studio errors reported when `SENTRY_DSN` / `VITE_SENTRY_DSN` is set (owner: create a free Sentry project and add the DSNs in Render and Vercel)
-- ⬜ **Daily API-cost alert:** a daily check of yesterday's metered cost; email the owner when it passes `COST_ALERT_INR`
+- ✅ **Topic and script moderation:** topics, pasted scripts and edited script, scene and caption text are checked before anything is charged (clear cases by rule, the rest by a short Groq check; neutral education on hard subjects is allowed; if the check is down the text is allowed). Live test: 8 of 8 right. `MODERATION=off` turns it off
+- ✅ **Sentry:** API, render worker and website errors, sent only when `SENTRY_DSN` (Render) / `VITE_SENTRY_DSN` (Vercel) is set; no request bodies, cookies or headers. **Owner:** create a free Sentry project and add both DSNs
+- ✅ **Daily API-cost alert:** every hour the API adds up today's priced API cost; the first time a day it passes `COST_ALERT_INR` (default ₹500) it goes to Sentry (email from Sentry's alert rule) and shows on Admin → Overview. Works only once real prices are entered (B)
 
 ## F. Brand and landing page
 
@@ -69,3 +69,6 @@ Rendering needs about 2 GB of memory, so the test set runs on a PC, not on the l
 | Date | What |
 |---|---|
 | 17 Dec 2026 | Branch `feat/studio-upgrades` made from `final/dycstudio`; this checklist written |
+| 17 Dec 2026 | Render voice settings deleted; old local database dropped; Cloudinary listed (delete waits for OK) |
+| 17 Dec 2026 | `043201c` look previews, voice/speed/language choices, Ready to post · `0e5cb12` first-reel guide, iPhone scroll fix · `c3cc61b` moderation, Sentry, cost alert · `432766d` English reels. 115 tests pass |
+| 17 Dec 2026 | Found: **Sarvam has no credits** (402 on every call; the live key is the same account), so making the voice fails on the live site until it is topped up |
