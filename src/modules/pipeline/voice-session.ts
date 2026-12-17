@@ -7,12 +7,19 @@ import path from 'node:path';
 import { masterScriptService, type ScriptSession } from '../ai-script/master-script-service.js';
 import { binaryEnv, remotionBinary } from '../render/ffmpeg-bin.js';
 import { restoreRenderInputs } from '../storage/reel-store.js';
+import { defaultLanguage, paceOf, voiceFor } from '../tts/voices.js';
 import { getTTSProvider, synthesizeStoryboardNarration } from '../tts/tts-service.js';
 import { buildVideoTimeline } from '../video/timeline.js';
 
 /** The script was edited while the voice was being made; the result belongs to an old revision. */
 export class ScriptChangedError extends Error {
   constructor() { super('Script changed while synthesizing. Generate audio for the current revision.'); }
+}
+
+/** The reel's chosen voice and speed (older reels have none: the defaults apply). */
+export function voiceSettings(session: ScriptSession) {
+  const language = session.language ?? defaultLanguage;
+  return { voice: voiceFor(language, session.voice), pace: paceOf(session.speed) };
 }
 
 export async function synthesizeSessionVoice(session: ScriptSession, only?: number[]) {
@@ -24,7 +31,7 @@ export async function synthesizeSessionVoice(session: ScriptSession, only?: numb
 
   if (only) await restoreRenderInputs(session);
   const audioResult = await synthesizeStoryboardNarration(storyboard, runDir, getTTSProvider(),
-    only ? { only, reuse: session.audioResult.clips } : {});
+    { ...(only && { only, reuse: session.audioResult.clips }), ...voiceSettings(session) });
 
   // Copies served from media/runs (the app) and dist-remotion (the render bundle).
   const distDirs = [

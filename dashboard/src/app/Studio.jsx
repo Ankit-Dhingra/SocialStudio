@@ -247,7 +247,7 @@ export function Studio({ userId, account, accountControls }) {
   // The user's defaults for every new reel (genre, look, channel name), saved per user in MongoDB.
   const isAdmin = !!account?.isAdmin;
   const { confirm, toast } = useDialog();
-  const [preferences, setPreferences] = useState(account?.preferences ?? { genre: 'tech', theme: 'dark', channelName: '' });
+  const [preferences, setPreferences] = useState(account?.preferences ?? { genre: 'tech', theme: 'dark', channelName: '', language: 'hinglish', voice: 'sunny_hi_reels', speed: 'normal' });
   const reelSetup = { genre: preferences.genre, theme: preferences.theme };
   const [reelOptions, setReelOptions] = useState(null);
   useEffect(() => { loadReelOptions().then(setReelOptions).catch(() => {}); }, []);

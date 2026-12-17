@@ -41,3 +41,15 @@ test('invented words or words past the end of the audio count as drift', () => {
   assert.ok(alignmentDrift(words(14), 'ek do teen char paanch chhe', 6) > 0.15);
   assert.ok(alignmentDrift(words(6, 1), 'ek do teen char paanch chhe', 3) > 0.15);
 });
+
+test('voice choices: each language keeps its own voices, unknown speed falls back to normal', async () => {
+  const { voiceFor, paceOf, voiceOptions, defaultVoice } = await import('../src/modules/tts/voices.js');
+  assert.equal(voiceFor('hinglish', 'ritu_hi_reels'), 'ritu_hi_reels');
+  assert.equal(voiceFor('english', 'ritu_hi_reels'), defaultVoice.english, 'a Hindi voice is not used for an English reel');
+  assert.equal(voiceFor('hinglish', undefined), 'sunny_hi_reels');
+  assert.equal(voiceFor('english', 'not-a-voice'), 'ritu_en_reels');
+  assert.equal(paceOf('calm'), 1);
+  assert.equal(paceOf('fast'), 1.3);
+  assert.equal(paceOf(undefined), 1.15);
+  for (const voice of voiceOptions) assert.equal(voice.id.split('_')[1] === 'en', voice.language === 'english', `${voice.id} speaks its language`);
+});

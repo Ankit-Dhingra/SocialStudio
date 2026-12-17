@@ -1,17 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
+import { LanguagePicker, LookPicker, SpeedPicker, VoicePicker } from '../components/ReelChoices.jsx';
 import '../styles/create-reel.css';
 
 const formatCredits = value => Number(value ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
 
-// The user's defaults for every new reel: genre, look and channel name (saved in MongoDB user_preferences).
+// The user's defaults for every new reel: channel name, genre, look, language, voice and speed (saved in MongoDB user_preferences).
 export function Preferences({ preferences, reelOptions, onSave, credits, onOpenCredits }) {
-  const [draft, setDraft] = useState({ genre: preferences.genre, theme: preferences.theme, channelName: preferences.channelName || '' });
+  const fromSaved = saved => ({ genre: saved.genre, theme: saved.theme, channelName: saved.channelName || '', language: saved.language || 'hinglish',
+    voice: saved.voice, speed: saved.speed || 'normal' });
+  const [draft, setDraft] = useState(fromSaved(preferences));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
-  useEffect(() => { setDraft({ genre: preferences.genre, theme: preferences.theme, channelName: preferences.channelName || '' }); }, [preferences]);
+  useEffect(() => { setDraft(fromSaved(preferences)); }, [preferences]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Switching language picks that language's default voice (each voice speaks one language).
+  const setLanguage = language => update({ language, voice: language === preferences.language ? preferences.voice : reelOptions?.defaultVoice?.[language] });
 
   const update = patch => { setSaved(false); setDraft(value => ({ ...value, ...patch })); };
   async function save() {
@@ -51,15 +56,23 @@ export function Preferences({ preferences, reelOptions, onSave, credits, onOpenC
         </div>
         <div className="pf-section">
           <h3>Look</h3>
-          <p>Colours, fonts and picture style of your reels.</p>
-          <div className="cr-chips">
-            {reelOptions?.themes.map(item => (
-              <button key={item.id} type="button" title={item.description} className={`cr-chip ${draft.theme === item.id ? 'on' : ''}`}
-                onClick={() => update({ theme: item.id })}>
-                <i style={{ background: `linear-gradient(135deg, ${item.preview.canvas} 55%, ${item.preview.accent} 55%)` }} />{item.label}
-              </button>
-            ))}
-          </div>
+          <p>Colours, fonts and picture style. These are real scenes from the same reel in each look.</p>
+          <LookPicker themes={reelOptions?.themes} value={draft.theme} onChange={theme => update({ theme })} />
+        </div>
+        <div className="pf-section">
+          <h3>Language</h3>
+          <p>The language of the script, the voice and the text on screen.</p>
+          <LanguagePicker languages={reelOptions?.languages} value={draft.language} onChange={setLanguage} />
+        </div>
+        <div className="pf-section">
+          <h3>Voice</h3>
+          <p>Press play to hear each voice, then pick one.</p>
+          <VoicePicker voices={reelOptions?.voices} language={draft.language} value={draft.voice} onChange={voice => update({ voice })} />
+        </div>
+        <div className="pf-section">
+          <h3>Speed</h3>
+          <p>How fast the voice speaks. Normal suits most reels.</p>
+          <SpeedPicker speeds={reelOptions?.speeds} value={draft.speed} onChange={speed => update({ speed })} />
         </div>
         <div className="cr-actions">
           {saved && <span className="pf-saved"><Check size={14} /> Saved</span>}

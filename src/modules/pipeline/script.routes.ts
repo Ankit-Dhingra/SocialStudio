@@ -6,7 +6,8 @@ import { masterScriptService } from '../ai-script/master-script-service.js';
 import { brandName } from '../ai-script/script-prompts.js';
 import { accountId } from '../accounts/auth.js';
 import { chargeNewReel, DailyReelLimit, needsWatermark, NotEnoughCredits, refundAccount } from '../accounts/credits.js';
-import { channelFor } from '../accounts/preferences.js';
+import { preferencesOf } from '../accounts/preferences.js';
+import { defaultVoice, reelLanguages, speedIds, speedOptions, voiceFor, voiceOptions, type ReelLanguage, type SpeedId } from '../tts/voices.js';
 import { genreIds, genres, type GenreId } from '../kit/genres.js';
 import { themeIds, themes, type ThemeId } from '../kit/themes.js';
 import { RenderJob, queuePosition } from '../render/render-queue.js';
@@ -42,15 +43,21 @@ export function scriptRouter() {
     }
   }));
 
-  /** Genre, theme and channel name sent with a new script; unknown values are ignored so the defaults apply. */
+  /** Genre, theme, channel name, language, voice and speed sent with a new script; missing or unknown values fall back to the user's preferences. */
   async function reelSetup(body: any, res: express.Response) {
+    const saved = await preferencesOf(accountId(res), !!res.locals.studioOwner);
     const genre = String(body?.genre ?? '');
     const theme = String(body?.theme ?? '');
-    const brand = typeof body?.brand === 'string' && body.brand.trim() ? brandName(body.brand) : await channelFor(res);
+    const language = ((reelLanguages as readonly string[]).includes(String(body?.language)) ? body.language : saved.language) as ReelLanguage;
+    const speed = ((speedIds as readonly string[]).includes(String(body?.speed)) ? body.speed : saved.speed) as SpeedId;
+    const brand = typeof body?.brand === 'string' && body.brand.trim() ? brandName(body.brand) : saved.channelName;
     return {
       ...((genreIds as readonly string[]).includes(genre) && { genre: genre as GenreId }),
       ...((themeIds as readonly string[]).includes(theme) && { theme: theme as ThemeId }),
       ...(brand && { brand }),
+      language,
+      voice: voiceFor(language, typeof body?.voice === 'string' ? body.voice : language === saved.language ? saved.voice : undefined),
+      speed,
     };
   }
 
@@ -64,8 +71,17 @@ export function scriptRouter() {
       themes: themeIds.map(id => {
         const { label, description, palette, fonts, displayWeight } = themes[id];
         return { id, label, description, preview: { canvas: palette.canvas, surface: palette.surface, ink: palette.ink, body: palette.body,
-          border: palette.border, accent: palette.cyan, accent2: palette.amber, font: fonts.display, weight: displayWeight } };
+          border: palette.border, accent: palette.cyan, accent2: palette.amber, font: fonts.display, weight: displayWeight },
+          // Real stills of the same reel in this look (scripts/make-look-previews.ts).
+          stills: [2, 3, 1].map(n => `/looks/${id}-${n}.jpg`) };
       }),
+      languages: [
+        { id: 'hinglish', label: 'Hinglish', description: 'Hindi voice, Roman Hinglish on screen' },
+        { id: 'english', label: 'English', description: 'English voice and text' },
+      ],
+      voices: voiceOptions.map(voice => ({ ...voice, sample: `/voices/${voice.id}.mp3` })),
+      defaultVoice,
+      speeds: speedOptions,
     });
   });
 

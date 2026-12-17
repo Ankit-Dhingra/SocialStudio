@@ -3,7 +3,7 @@ import { Download, Edit3, Film, Play, PlusCircle, RefreshCw, Sparkles, Trash2, X
 import { pipelineFetch } from '../lib/pipeline-api.js';
 import { PublishDialog } from '../components/PublishDialog.jsx';
 import { CaptionCard } from './CreateReel.jsx';
-import { InstagramIcon } from '../lib/instagram.jsx';
+import { PostSteps } from '../components/PostSteps.jsx';
 
 const fileName = (title, n) => `${(title || 'reel').replace(/[^\w-]+/g, '_')}${n ? `_v${n}` : ''}.mp4`;
 
@@ -72,9 +72,8 @@ function ReelPage({ reel, genre, onClose, onEdit, onDelete, onOpenInstagram, onC
             {error && <p className="reel-page-note error">{error}</p>}
             {(renderStatus === 'queued' || renderStatus === 'rendering') && <p className="reel-page-note">A new version is rendering. The newest finished one is shown until it is ready.</p>}
             {current && (
-              <a className="btn btn-primary btn-sm" href={current.mediaUrl} download={fileName(reel.title || reel.topic, current.n)}>
-                <Download size={13} /><span>Download{versions.length > 1 && current.n ? ` version ${current.n}` : ''}</span>
-              </a>
+              <PostSteps mediaUrl={current.mediaUrl} fileName={fileName(reel.title || reel.topic, current.n)} caption={status?.session?.postCaption ?? ''}
+                versionLabel={versions.length > 1 && current.n ? `version ${current.n}` : ''} />
             )}
             {status?.canRemoveWatermark && renderStatus !== 'queued' && renderStatus !== 'rendering' && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={removeWatermark} disabled={!!captionBusy}>
@@ -82,11 +81,6 @@ function ReelPage({ reel, genre, onClose, onEdit, onDelete, onOpenInstagram, onC
               </button>
             )}
             {status?.watermark && current?.watermark && <p className="reel-page-note">This reel has the free-trial watermark. Buy any credit pack to remove it.</p>}
-            {current && status && (
-              <button type="button" className="btn btn-secondary btn-sm ig-btn-soon" disabled title="Instagram publishing is launching soon">
-                <InstagramIcon size={13} /><span>Publish to Instagram</span><span className="ig-soon-inline">Launching Soon</span>
-              </button>
-            )}
             <button type="button" className="btn btn-secondary btn-sm" onClick={onEdit}><Edit3 size={13} /><span>Edit visuals</span></button>
             <button type="button" className="btn-danger-ghost reel-page-delete" onClick={onDelete}><Trash2 size={13} /><span>Delete reel</span></button>
             {versions.length > 1 && (

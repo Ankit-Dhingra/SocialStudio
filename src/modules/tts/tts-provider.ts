@@ -15,6 +15,6 @@ export interface TTSProvider {
   synthesizeClip(
     text: string,
     outputFilePath: string,
-    options?: { voice?: string; sceneId?: string; sceneIndex?: number }
+    options?: { voice?: string; pace?: number; sceneId?: string; sceneIndex?: number }
   ): Promise<SynthesizedAudioClip>;
 }

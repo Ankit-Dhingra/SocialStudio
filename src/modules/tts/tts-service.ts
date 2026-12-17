@@ -100,6 +100,9 @@ export interface SynthesizeNarrationOptions {
   /** Re-voice only these scenes; every other scene reuses its clip from `reuse` (copied into the new run folder). */
   only?: number[];
   reuse?: SynthesizedAudioClip[];
+  /** The reel's voice (Sarvam speaker) and speed; the provider's defaults when not given. */
+  voice?: string;
+  pace?: number;
 }
 
 export async function synthesizeStoryboardNarration(
@@ -125,7 +128,7 @@ export async function synthesizeStoryboardNarration(
     console.log(`[TTS] Synthesizing Scene ${sceneIndex + 1}/${storyboard.scenes.length} (${scene.type})...`);
     let clip: SynthesizedAudioClip;
     try {
-      clip = await provider.synthesizeClip(spokenText, outputPath, { sceneId: scene.id, sceneIndex });
+      clip = await provider.synthesizeClip(spokenText, outputPath, { sceneId: scene.id, sceneIndex, voice: options.voice, pace: options.pace });
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
       throw new Error(`Scene ${sceneIndex + 1} TTS failed with '${provider.name}': ${detail}`);

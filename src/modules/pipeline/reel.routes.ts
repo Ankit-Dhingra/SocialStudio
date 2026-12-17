@@ -8,6 +8,7 @@ import { masterScriptService, type ScriptSession } from '../ai-script/master-scr
 import { hinglishToDevanagari, toHinglish } from '../ai-script/hinglish-edit.js';
 import { brandName } from '../ai-script/script-prompts.js';
 import { lineWords, tidyLine } from '../ai-script/script-versions.js';
+import { defaultLanguage, defaultSpeed, speedIds, voiceFor, voiceOptions, type SpeedId } from '../tts/voices.js';
 
 export const scriptBlocks = [
   { key: 'hook', label: 'Hook' },
@@ -43,6 +44,9 @@ export function reelView(session: ScriptSession) {
     genre: session.genre ?? 'tech',
     theme: session.theme ?? 'dark',
     brand: brandName(session.brand),
+    language: session.language ?? defaultLanguage,
+    voice: voiceFor(session.language ?? defaultLanguage, session.voice),
+    speed: session.speed ?? defaultSpeed,
     step: stepOf(session),
     finalized: !!session.finalized,
     script: script ? scriptBlocks.map(({ key, label }) => ({ key, label, hinglish: readable(String(script[key] ?? ''), script.roman?.[key]) })) : [],
@@ -92,6 +96,25 @@ export function reelRouter({ persist, work }: { persist: (session: ScriptSession
     const saved = await masterScriptService.createCustomSession(updated, session.topic, session.id, session.angle, session.userId);
     await persist(saved);
     res.json(reelView(saved));
+  }));
+
+  // The reel's voice and speed. The language is fixed when the script is written (the script is in that language).
+  // A reel that already has its voice needs it made again: every scene is marked for a new voice.
+  router.put('/:sessionId/voice', json, work(async (req, res) => {
+    const session = masterScriptService.getSession(req.params.sessionId);
+    if (!session) return res.status(404).json({ error: 'Reel not found.' });
+    if (busyRender(session)) return res.status(409).json({ error: 'Wait for the render to finish.' });
+    const language = session.language ?? defaultLanguage;
+    const voice = typeof req.body?.voice === 'string' ? req.body.voice : session.voice;
+    if (voice && !voiceOptions.some(item => item.id === voice && item.language === language)) return res.status(400).json({ error: 'Choose one of the voices for this reel\'s language.' });
+    const speed = typeof req.body?.speed === 'string' ? req.body.speed : session.speed ?? defaultSpeed;
+    if (!(speedIds as readonly string[]).includes(speed)) return res.status(400).json({ error: `Speed must be one of: ${speedIds.join(', ')}.` });
+    const changed = voiceFor(language, voice) !== voiceFor(language, session.voice) || speed !== (session.speed ?? defaultSpeed);
+    session.voice = voiceFor(language, voice);
+    session.speed = speed as SpeedId;
+    if (changed && session.audioResult?.clips?.length) session.pendingVoice = session.storyboard.scenes.map((_, index) => index);
+    await persist(session);
+    res.json(reelView(session));
   }));
 
   // The Instagram caption: the creator's own edit (checked against Instagram's limits), or written again by the AI (free).

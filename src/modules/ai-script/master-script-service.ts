@@ -78,6 +78,12 @@ export interface ScriptSession {
   genre?: import('../kit/genres.js').GenreId;
   /** Channel name spoken in the CTA and shown in the reel header; default Behind The Tech. */
   brand?: string;
+  /** Script and voice language: Hinglish (Hindi voice, Roman Hinglish on screen) or English; default Hinglish. */
+  language?: import('../tts/voices.js').ReelLanguage;
+  /** Sarvam speaker for this reel (one of voiceOptions for its language); default per language. */
+  voice?: string;
+  /** Voice speed: calm, normal or fast; default normal. */
+  speed?: import('../tts/voices.js').SpeedId;
   /** Finished automatic plans, renders, and caption rewrites: the first of each is included in the reel's credit, later ones cost extra. */
   usage?: { plans?: number; renders?: number; captions?: number };
   versions?: ReelVersion[];
@@ -113,6 +119,9 @@ export interface ReelSetup {
   genre?: import('../kit/genres.js').GenreId;
   theme?: import('../kit/themes.js').ThemeId;
   brand?: string;
+  language?: import('../tts/voices.js').ReelLanguage;
+  voice?: string;
+  speed?: import('../tts/voices.js').SpeedId;
 }
 
 function promptFor(session: Pick<ScriptSession, 'genre' | 'brand'>): string {

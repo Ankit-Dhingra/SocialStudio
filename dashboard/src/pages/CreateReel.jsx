@@ -7,6 +7,8 @@ import { PublishDialog } from '../components/PublishDialog.jsx';
 import { InstagramIcon } from '../lib/instagram.jsx';
 import { KitVisualStage } from '../components/KitVisualStage.jsx';
 import { useDialog } from '../components/AppDialog.jsx';
+import { PostSteps } from '../components/PostSteps.jsx';
+import { LanguagePicker, LookPicker, SpeedPicker, VoicePicker, voiceSummary } from '../components/ReelChoices.jsx';
 import '../styles/create-reel.css';
 
 // Create reel, the simple flow: Script → Voice → Visuals → Render.
@@ -58,7 +60,7 @@ function Stepper({ current, reached, onSelect }) {
   );
 }
 
-/** The reel's genre, look and channel, with Change (this reel) and Save as my default. */
+/** The reel's genre, look, channel, language and voice, with Change (this reel) and Save as my default. */
 function PreferenceBar({ setup, options, locked, onChange, onSaveDefault }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(setup);
@@ -67,13 +69,15 @@ function PreferenceBar({ setup, options, locked, onChange, onSaveDefault }) {
   useEffect(() => { if (!open) setDraft(setup); }, [setup, open]);
   const genre = options?.genres.find(item => item.id === setup.genre);
   const theme = options?.themes.find(item => item.id === setup.theme);
+  const language = options?.languages?.find(item => item.id === setup.language);
+  const setLanguage = next => setDraft(value => ({ ...value, language: next, voice: next === setup.language ? setup.voice : options?.defaultVoice?.[next] }));
 
   async function apply() {
     if ((draft.brand || '').trim().length < 2) { setError('Add your channel name.'); return; }
     setError('');
     onChange({ ...draft, brand: draft.brand.trim() });
     if (saveDefault) {
-      try { await onSaveDefault({ genre: draft.genre, theme: draft.theme, channelName: draft.brand.trim() }); }
+      try { await onSaveDefault({ genre: draft.genre, theme: draft.theme, channelName: draft.brand.trim(), language: draft.language, voice: draft.voice, speed: draft.speed }); }
       catch (failure) { setError(failure.message); return; }
     }
     setOpen(false);
@@ -86,6 +90,8 @@ function PreferenceBar({ setup, options, locked, onChange, onSaveDefault }) {
           <span><em>Genre</em>{genre?.label || setup.genre}</span>
           <span><em>Look</em>{theme?.label || setup.theme}</span>
           <span><em>Channel</em>{setup.brand || 'Not set'}</span>
+          <span><em>Language</em>{language?.label || 'Hinglish'}</span>
+          <span><em>Voice</em>{voiceSummary(options, setup.voice, setup.speed)}</span>
         </div>
         {locked
           ? <span className="cr-muted">Fixed for this reel</span>
@@ -102,17 +108,22 @@ function PreferenceBar({ setup, options, locked, onChange, onSaveDefault }) {
               ))}
             </div>
           </label>
-          <label className="cr-field">
+          <div className="cr-field">
             <span>Look</span>
-            <div className="cr-chips">
-              {options?.themes.map(item => (
-                <button key={item.id} type="button" className={`cr-chip ${draft.theme === item.id ? 'on' : ''}`}
-                  onClick={() => setDraft(value => ({ ...value, theme: item.id }))}>
-                  <i style={{ background: `linear-gradient(135deg, ${item.preview.canvas} 55%, ${item.preview.accent} 55%)` }} />{item.label}
-                </button>
-              ))}
-            </div>
-          </label>
+            <LookPicker compact themes={options?.themes} value={draft.theme} onChange={value => setDraft(current => ({ ...current, theme: value }))} />
+          </div>
+          <div className="cr-field">
+            <span>Language</span>
+            <LanguagePicker languages={options?.languages} value={draft.language} onChange={setLanguage} />
+          </div>
+          <div className="cr-field">
+            <span>Voice</span>
+            <VoicePicker voices={options?.voices} language={draft.language} value={draft.voice} onChange={value => setDraft(current => ({ ...current, voice: value }))} />
+          </div>
+          <div className="cr-field">
+            <span>Speed</span>
+            <SpeedPicker speeds={options?.speeds} value={draft.speed} onChange={value => setDraft(current => ({ ...current, speed: value }))} />
+          </div>
           <label className="cr-field">
             <span>Channel name</span>
             <input className="cr-input" maxLength={24} value={draft.brand || ''} placeholder="e.g. Paisa Wise"
@@ -193,7 +204,9 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
   const [publishing, setPublishing] = useState(false);
   const [view, setView] = useState(null);
   const [step, setStep] = useState('script');
-  const [setup, setSetup] = useState({ genre: preferences.genre, theme: preferences.theme, brand: preferences.channelName || '' });
+  const setupFrom = saved => ({ genre: saved.genre, theme: saved.theme, brand: saved.channelName || '', language: saved.language || 'hinglish', voice: saved.voice, speed: saved.speed || 'normal' });
+  const [setup, setSetup] = useState(setupFrom(preferences));
+  const [voiceEdit, setVoiceEdit] = useState(null);
   const [topic, setTopic] = useState('');
   const [angle, setAngle] = useState('');
   const [busy, setBusy] = useState('');
@@ -231,12 +244,12 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
   }, [reelId, loadView]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!reelId) setSetup({ genre: preferences.genre, theme: preferences.theme, brand: preferences.channelName || '' });
+    if (!reelId) setSetup(setupFrom(preferences));
   }, [preferences, reelId]);
 
   const reached = view ? view.step : 'script';
   const genre = reelOptions?.genres.find(item => item.id === (view?.genre || setup.genre));
-  const shownSetup = view ? { genre: view.genre, theme: view.theme, brand: view.brand || '' } : setup;
+  const shownSetup = view ? { genre: view.genre, theme: view.theme, brand: view.brand || '', language: view.language, voice: view.voice, speed: view.speed } : setup;
 
   async function run(label, task) {
     setBusy(label);
@@ -255,7 +268,8 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
     if (topic.trim().length < 3) { setError('Write a topic first.'); return; }
     if ((setup.brand || '').trim().length < 2) { setError('Add your channel name: click Change above.'); return; }
     const session = await run('script', () => api('/api/pipeline/script/start', {
-      method: 'POST', body: { topic: topic.trim(), angle: angle.trim(), genre: setup.genre, theme: setup.theme, brand: setup.brand.trim() },
+      method: 'POST', body: { topic: topic.trim(), angle: angle.trim(), genre: setup.genre, theme: setup.theme, brand: setup.brand.trim(),
+        language: setup.language, voice: setup.voice, speed: setup.speed },
     }));
     if (session?.id) onReelChange(session.id);
   }
@@ -268,6 +282,17 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
       await api('/api/pipeline/audio/synthesize', { method: 'POST', body: { sessionId: reelId, ...(sceneIndices && { sceneIndices }) } });
       await loadView();
     });
+  }
+  // A new voice or speed for this reel: when the voice is already made, every scene is made again with it.
+  async function applyVoice() {
+    const choice = voiceEdit;
+    if (!choice) return;
+    if (choice.voice === view.voice && choice.speed === view.speed) { setVoiceEdit(null); return; }
+    const updated = await run('voice-choice', () => api(`${base}/voice`, { method: 'PUT', body: choice }));
+    if (!updated) return;
+    setView(updated);
+    setVoiceEdit(null);
+    if (updated.voiced) await makeVoice(updated.scenes.map(scene => scene.index));
   }
   async function goToVoice() {
     setStep('voice');
@@ -507,6 +532,28 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
             </div>
             {view.fullAudioUrl && view.voiced && <audio className="cr-audio" controls preload="none" src={view.fullAudioUrl} />}
           </div>
+          {voiceEdit ? (
+            <div className="cr-voice-edit">
+              <div className="cr-field">
+                <span>Voice</span>
+                <VoicePicker voices={reelOptions?.voices} language={view.language} value={voiceEdit.voice} onChange={voice => setVoiceEdit(current => ({ ...current, voice }))} />
+              </div>
+              <div className="cr-field">
+                <span>Speed</span>
+                <SpeedPicker speeds={reelOptions?.speeds} value={voiceEdit.speed} onChange={speed => setVoiceEdit(current => ({ ...current, speed }))} />
+              </div>
+              <div className="cr-prefs-actions">
+                {view.voiced && <span className="cr-muted" style={{ marginRight: 'auto' }}>Every scene is made again with the new voice. Free.</span>}
+                <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setVoiceEdit(null)} disabled={!!busy}>Cancel</button>
+                <button type="button" className="cr-btn cr-btn-primary" onClick={applyVoice} disabled={!!busy}>{view.voiced ? 'Use this voice' : 'Apply'}</button>
+              </div>
+            </div>
+          ) : (
+            <div className="cr-voice-choice">
+              <span><em>Voice</em>{voiceSummary(reelOptions, view.voice, view.speed)}</span>
+              <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setVoiceEdit({ voice: view.voice, speed: view.speed })} disabled={!!busy}>Change voice</button>
+            </div>
+          )}
           {busy === 'voice' && <Busy text="Making the voice for every scene… this takes about a minute." />}
           {!view.voiced && busy !== 'voice' && (
             <div className="cr-empty">
@@ -681,7 +728,7 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
           {renderStatus === 'completed' && render?.mediaUrl && (
             <div className="cr-result">
               <video src={render.mediaUrl} controls playsInline preload="metadata" />
-              <div className="cr-result-side">
+              <div className="cr-result-side ps-side">
                 <p className="cr-done"><Check size={16} /> Ready to post{render.versions?.length > 1 ? ` · version ${render.versions.at(-1).n}` : ''}</p>
                 {render.note && <p className="cr-muted">{render.note}</p>}
                 {render.canRemoveWatermark && (
@@ -696,12 +743,8 @@ export function CreateReel({ reelId, initialStep, onReelChange, isAdmin, prefere
                     {onBuyCredits && <button type="button" className="cr-btn cr-btn-secondary" onClick={onBuyCredits}><span>Buy credits</span></button>}
                   </div>
                 )}
-                <a className="cr-btn cr-btn-primary" href={render.mediaUrl} download={`${(view.title || 'reel').replace(/[^\w-]+/g, '_')}.mp4`}>
-                  <Download size={14} /><span>Download MP4</span>
-                </a>
-                <button type="button" className="cr-btn cr-btn-secondary ig-btn-soon" disabled title="Instagram publishing is launching soon">
-                  <InstagramIcon size={14} /><span>Publish to Instagram</span><span className="ig-soon-inline">Launching Soon</span>
-                </button>
+                <PostSteps mediaUrl={render.mediaUrl} fileName={`${(view.title || 'reel').replace(/[^\w-]+/g, '_')}.mp4`} caption={view.caption}
+                  versionLabel={render.versions?.length > 1 ? `version ${render.versions.at(-1).n}` : ''} />
                 {render.versions?.length > 1 && <VersionList versions={render.versions.slice(0, -1)} title={view.title} label="Earlier versions" />}
                 <button type="button" className="cr-btn cr-btn-secondary" onClick={() => onReelChange(null)}><Plus size={14} /><span>Create another reel</span></button>
                 <button type="button" className="cr-btn cr-btn-quiet" onClick={() => setStep('visuals')}>Back to visuals</button>
