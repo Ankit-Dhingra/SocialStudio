@@ -1,3 +1,4 @@
+import { reportError } from '../../bootstrap/monitoring.js';
 import os from 'node:os';
 import { withApiUsage } from '../usage/api-meter.js';
 import path from 'node:path';
@@ -104,7 +105,7 @@ async function finishFailed(job: InstanceType<typeof RenderJob>, message: string
   if (!updated) return;
   if (job.chargeKey) {
     try { await refundCredits(job.userId, job.chargeKey, 'Render failed'); }
-    catch (error) { console.error(`[Render queue] Refund failed for ${job.chargeKey}:`, error); }
+    catch (error) { console.error(`[Render queue] Refund failed for ${job.chargeKey}:`, error); reportError(error, { refund: job.chargeKey }); }
   }
   const session = await loadSession(job.reelId, job.userId).catch(() => undefined);
   if (session && session.renderJobId === String(job._id)) {
@@ -167,6 +168,7 @@ async function runJob(job: InstanceType<typeof RenderJob>, workerId: string) {
     await RenderJob.updateOne({ _id: job._id }, { $set: { status: 'done', progress: 100, mediaUrl, finishedAt: new Date() } });
   } catch (error) {
     console.error(`[Render queue] Render failed for ${job.reelId}:`, error);
+    reportError(error, { render: job.reelId });
     await finishFailed(job, error instanceof KitCueError ? error.issues.join(' · ') : (error as Error).message);
   } finally {
     clearInterval(heartbeat);

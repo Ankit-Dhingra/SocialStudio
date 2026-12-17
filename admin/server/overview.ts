@@ -1,4 +1,5 @@
 // Overview numbers. Your own (owner) account is left out everywhere, so tests and the admin credit grant don't count.
+import { todaysAlert } from './cost-alert.js';
 import mongoose, { Types } from 'mongoose';
 import { CreditLedger, Subscription } from '../../src/modules/accounts/credits.js';
 import { StudioUser } from '../../src/modules/accounts/users.js';
@@ -70,6 +71,7 @@ export async function adminOverview(now = new Date()) {
 
   return {
     paymentsMode: paymentsMode(await paymentStatus()),
+    costAlert: await todaysAlert(now),
     users: { total: users, newToday, newWeek, paying: payingIds.length, blocked },
     revenue: { today: money.today, month: money.month, monthPayments: money.monthCount, all: money.all, payments: money.count },
     reels: { created: reel.created, finished: reel.finished, today: reel.today, failed: reel.failed, refunded: reel.refunded, planning, rendering },

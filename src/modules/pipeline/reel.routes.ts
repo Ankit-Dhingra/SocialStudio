@@ -8,6 +8,7 @@ import { masterScriptService, type ScriptSession } from '../ai-script/master-scr
 import { hinglishToDevanagari, toHinglish } from '../ai-script/hinglish-edit.js';
 import { brandName } from '../ai-script/script-prompts.js';
 import { lineWords, tidyLine } from '../ai-script/script-versions.js';
+import { moderate } from '../safety/moderation.js';
 import { defaultLanguage, defaultSpeed, speedIds, voiceFor, voiceOptions, type SpeedId } from '../tts/voices.js';
 
 export const scriptBlocks = [
@@ -84,6 +85,8 @@ export function reelRouter({ persist, work }: { persist: (session: ScriptSession
     const key = req.params.key;
     const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     if (!text || text.length > 3000) return res.status(400).json({ error: 'Write the text (up to 3,000 characters).' });
+    const verdict = await moderate(text);
+    if (!verdict.allowed) return res.status(400).json({ error: `${verdict.reason} Change the text and save again.`, code: 'moderation' });
     const updated = { ...session.sevenKeyScript };
     if (key === 'title') updated.title = text.slice(0, 120);
     else if (scriptBlocks.some(block => block.key === key)) {
@@ -124,6 +127,8 @@ export function reelRouter({ persist, work }: { persist: (session: ScriptSession
     const text = typeof req.body?.caption === 'string' ? req.body.caption.replace(/\r\n?/g, '\n').trim() : '';
     const issues = captionIssues(text);
     if (issues.length) return res.status(400).json({ error: issues.join(' ') });
+    const verdict = text ? await moderate(text) : { allowed: true };
+    if (!verdict.allowed) return res.status(400).json({ error: `${verdict.reason} Change the caption and save again.`, code: 'moderation' });
     if (text) session.postCaption = text; else delete session.postCaption;
     await persist(session);
     res.json(reelView(session));
@@ -166,6 +171,8 @@ export function reelRouter({ persist, work }: { persist: (session: ScriptSession
     if (busyRender(session)) return res.status(409).json({ error: 'Wait for the render to finish.' });
     const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     if (text.length < 10 || text.length > 2000) return res.status(400).json({ error: 'A scene needs 10 to 2,000 characters.' });
+    const verdict = await moderate(text);
+    if (!verdict.allowed) return res.status(400).json({ error: `${verdict.reason} Change the text and save again.`, code: 'moderation' });
     const devanagari = await hinglishToDevanagari(text, scene.narration, readable(scene.narration, scene.caption));
     if (devanagari !== scene.narration) {
       scene.narration = devanagari;

@@ -1,4 +1,5 @@
 import React from 'react';
+import { reportError } from '../lib/monitoring.js';
 
 // Last-resort screen when a render error escapes the app.
 export class ErrorBoundary extends React.Component {
@@ -11,6 +12,7 @@ export class ErrorBoundary extends React.Component {
   }
   componentDidCatch(error, errorInfo) {
     console.error('[Dashboard Error Boundary]:', error, errorInfo);
+    reportError(error, { componentStack: errorInfo?.componentStack });
   }
   render() {
     if (this.state.hasError) {

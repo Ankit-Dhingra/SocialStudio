@@ -35,6 +35,12 @@ export function Overview({ go }) {
             {data.paymentsMode === 'test' ? 'Cashfree is in test mode: customers can only make test payments (switch in Payments).' : 'Payments are switched off (no Cashfree keys for the current mode).'}
           </div>
         )}
+        {data.costAlert && (
+          <div className="ad-note"><AlertTriangle size={16} />
+            API cost today is ₹{Math.round(data.costAlert.cost).toLocaleString('en-IN')}, over your ₹{data.costAlert.limit.toLocaleString('en-IN')} daily limit
+            {data.costAlert.unpricedCalls ? ` (and ${data.costAlert.unpricedCalls} calls have no price yet)` : ''}. <a href="/admin/usage" onClick={event => go('usage', event)}>Check API usage →</a>
+          </div>
+        )}
         <Group title="Money" action={<a href="/admin/payments" onClick={event => go('payments', event)}>Payments →</a>}>
           <Stat label="This month" value={rupees(data.revenue.month)} note={`${count(data.revenue.monthPayments)} payments`} tone="accent" />
           <Stat label="Today" value={rupees(data.revenue.today)} />

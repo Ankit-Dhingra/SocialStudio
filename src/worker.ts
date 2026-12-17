@@ -1,4 +1,5 @@
 import './bootstrap/runtime-env.js';
+import './bootstrap/monitoring.js';
 import { connectAccounts } from './modules/accounts/users.js';
 import { initReelStorage, reelMedia } from './modules/storage/reel-store.js';
 import { startRenderWorker } from './modules/render/render-queue.js';

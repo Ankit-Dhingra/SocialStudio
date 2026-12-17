@@ -1,5 +1,7 @@
 // API entry point: `npm run api` (development) or `npm start` (production).
 import './bootstrap/runtime-env.js';
+import './bootstrap/monitoring.js';
+import { startCostAlert } from '../admin/server/cost-alert.js';
 import { createApp } from './app.js';
 import { masterScriptService } from './modules/ai-script/master-script-service.js';
 import { studioAuthConfig } from './modules/accounts/auth.js';
@@ -32,6 +34,7 @@ await preparePurchases();
 await markRazorpayPurchasesTest();
 for (const problem of paymentProblems(await currentMode())) console.warn(`[Payments] ${problem}`);
 startPaymentCheck();
+startCostAlert();
 // Render jobs run in this process unless RENDER_WORKER=off (then separate `npm run worker` processes render them).
 if (process.env.RENDER_WORKER !== 'off') startRenderWorker();
 // Plans and picture retries stay in this process: they change reels through its session cache.

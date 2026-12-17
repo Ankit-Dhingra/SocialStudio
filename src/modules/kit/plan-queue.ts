@@ -4,6 +4,7 @@
 // The plan so far is saved after every finished scene, so a stopped worker or a time limit loses nothing: the next try
 // (automatic for a stopped worker, "Finish scenes" for the user) plans only what is missing.
 
+import { reportError } from '../../bootstrap/monitoring.js';
 import os from 'node:os';
 import { withApiUsage } from '../usage/api-meter.js';
 import { randomUUID } from 'node:crypto';
@@ -112,7 +113,7 @@ async function finishFailed(job: InstanceType<typeof PlanJob>, message: string, 
     { $set: { status: 'failed', error: message, finishedAt: new Date(), ...(missing ? { missing } : {}) } }, { returnDocument: 'after' });
   if (!updated || !job.chargeKey) return;
   try { await refundCredits(job.userId, job.chargeKey, 'Visual plan failed'); }
-  catch (error) { console.error(`[Plan queue] Refund failed for ${job.chargeKey}:`, error); }
+  catch (error) { console.error(`[Plan queue] Refund failed for ${job.chargeKey}:`, error); reportError(error, { refund: job.chargeKey }); }
 }
 
 /** Jobs left behind by a worker that stopped after its last try: fail them and give the credit back (the draft stays). */

@@ -7,6 +7,7 @@
 // 4. startPaymentCheck: every 10 minutes the server asks Cashfree about the last day's unpaid orders, in case both
 //    /verify and the webhook were missed (tab closed while the server was restarting).
 // Credits are added once per purchase whichever path gets there first (ledger key "purchase:<subscription>").
+import { reportError } from '../../bootstrap/monitoring.js';
 import express from 'express';
 import mongoose from 'mongoose';
 import { accountId, type StudioAuth } from '../accounts/auth.js';
@@ -78,7 +79,7 @@ export function startPaymentCheck() {
   const tick = async () => {
     if (running) return;
     running = true;
-    try { await checkUnpaidOrders(); } catch (error) { console.error('[Payments] Unpaid order check failed:', error); } finally { running = false; }
+    try { await checkUnpaidOrders(); } catch (error) { console.error('[Payments] Unpaid order check failed:', error); reportError(error); } finally { running = false; }
   };
   const timer = setInterval(tick, CHECK_EVERY_MS);
   timer.unref();
@@ -123,6 +124,7 @@ export function paymentsRouter(auth: StudioAuth) {
       res.json({ ok: true });
     } catch (error) {
       console.error('[Payments] Webhook:', error instanceof Error ? error.message : error);
+      reportError(error, { payments: 'webhook' });
       // A mismatch is final, so answer 200; anything else (Cashfree or MongoDB unreachable) gets a 500 so Cashfree retries later.
       if (error instanceof PaymentMismatch) return res.json({ ok: false, ignored: 'payment does not match its order' });
       res.status(500).json({ error: 'Could not process the event.' });

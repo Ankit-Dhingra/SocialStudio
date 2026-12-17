@@ -1,4 +1,5 @@
 // The Express app: middleware, routes and the built dashboard. Started by server.ts; no side effects on import.
+import { reportError } from './bootstrap/monitoring.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import cors from 'cors';
@@ -84,9 +85,10 @@ export function createApp(authConfig: ReturnType<typeof studioAuthConfig>) {
     });
   }
 
-  app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  app.use((err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
     if (err.status >= 400 && err.status < 500) return res.sendStatus(err.status);
     console.error('[API Error]:', err);
+    reportError(err, { path: req.path, method: req.method, user: res.locals.studioUserId });
     res.status(500).json({ error: 'Internal server error', message: err.message });
   });
 

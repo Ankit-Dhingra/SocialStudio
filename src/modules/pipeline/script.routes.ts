@@ -15,6 +15,7 @@ import { renderRevision } from '../kit/session-kit.js';
 import { cancelReelPosts } from '../instagram/instagram-store.js';
 import { listStoredReels, readStoredReel, reelMedia, removeStoredReel, saveStoredReel, summarizeReel } from '../storage/reel-store.js';
 import { studioWork } from './work-limit.js';
+import { moderate, refusalMessage } from '../safety/moderation.js';
 
 export function scriptRouter() {
   const router = express.Router();
@@ -93,6 +94,9 @@ export function scriptRouter() {
     }
     const setup = await reelSetup(req.body, res);
     if (!setup.brand) return res.status(400).json({ error: 'Add your channel name first; it is spoken in the reel\'s follow line.' });
+    // What the reel is about is checked before any credit is taken.
+    const verdict = await moderate([topic, typeof angle === 'string' ? angle : ''].filter(Boolean).join('\nAngle: '));
+    if (!verdict.allowed) return res.status(400).json({ error: refusalMessage(verdict), code: 'moderation' });
     // A new reel costs 1 credit, taken before the script is written and put back if writing it fails.
     const id = `session_${randomUUID()}`;
     tagApiUsageReel(id);
@@ -119,6 +123,11 @@ export function scriptRouter() {
       return res.status(400).json({ error: 'Please provide customScript (6-Key JSON or text).' });
     }
     // A pasted script starts a new reel (1 credit); saving edits to an existing reel is free.
+    // A pasted script is checked like a topic (the owner's own scripts are not).
+    if (!res.locals.studioOwner) {
+      const verdict = await moderate([topic, typeof customScript === 'string' ? customScript : JSON.stringify(customScript)].filter(Boolean).join('\n'));
+      if (!verdict.allowed) return res.status(400).json({ error: refusalMessage(verdict), code: 'moderation' });
+    }
     const id = sessionId || `session_${randomUUID()}`;
     tagApiUsageReel(id);
     let charge: string | null = null;
