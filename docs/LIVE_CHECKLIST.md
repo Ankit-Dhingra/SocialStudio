@@ -36,6 +36,32 @@ Not in this round: Oracle server, Meta App Review, pronunciation list for users,
 
 ## B. Models and costs ⏸ (next to discuss; then lock)
 
+### What one reel costs today (worked out 17 Dec)
+
+Measured from the local reels and the planner prompts: a reel has 12–16 scenes, about 2,000 spoken characters, 75–150 s of audio, 7–13 planned beats (about 1.5 tries each) and 1–3 story pictures at 1088×1920. No API call has been metered yet (live or local), so these are estimates. Prices are list prices from third-party price pages, to check on each provider's own page before they go into Admin → API usage → Prices (the prices there now are placeholders). $1 = ₹90.
+
+| Step | Today | Use per reel | ₹ per reel |
+|---|---|---|---|
+| Script + caption | Groq `qwen/qwen3.8-27b` ($0.80 / $4.00 per M tokens) | ~10k in, ~4k out | 2.2 |
+| Moderation | same model | ~1.5k in | 0.2 |
+| Scene plan | Groq `openai/gpt-oss-120b` ($0.15 / $0.60) | ~72k in, ~30k out | 2.6 |
+| Voice | Sarvam `bulbul:v4-flash` (₹20 per 10k characters) | ~2,000 characters | 4.0 |
+| Word timing | Groq `whisper-large-v3` ($0.111 per hour) | ~2 min | 0.3 |
+| Story pictures | Cloudflare `flux-2-klein-9b` (~$0.02 a picture at this size) | 3 pictures | 5.4 |
+| **Total** | | | **≈ ₹15** |
+
+Income per reel (1 credit): Starter ₹40, Creator ₹30, Pro ₹25, less about 2% Cashfree fee. Each sign-up gets 2 free reels (≈ ₹30 of cost).
+
+**Where to save, without hurting quality much:**
+- Pictures on `flux-2-klein-4b` instead of 9b: ₹5.4 → about ₹1.1. Biggest saving; must be checked for picture quality and character likeness.
+- Script on `gpt-oss-120b` instead of qwen: ₹2.2 → about ₹0.4. Must be checked for Hinglish quality.
+- Sarvam Growth plan (₹17 per 10k): ₹4.0 → ₹3.4, once volume justifies it.
+- Lean set (all three): about ₹9 a reel. Quality set (today's): about ₹15.
+
+**Backup to replace:** `gemini-2.5-flash` is reported to be retired and routed to Gemini 3.5 Flash-Lite from 1 Dec 2026; change the backup to `gemini-3.5-flash-lite` ($0.30 / $2.50) for script and scene plan. The old OpenAI plan (`gpt-5-mini`, `gpt-image-1-mini`) is out of date: those models are marked deprecated.
+
+**Proposal for the image-regeneration cap:** 3 free redraws per reel, then 0.1 credit per redraw (a redraw costs ≈ ₹1.8 on 9b, ₹0.4 on 4b).
+
 - ⬜ Run the same 10 topics through 3–4 script models (Groq paid, OpenAI small, Gemini Flash; today: Groq `qwen/qwen3.8-27b`, Gemini `gemini-2.5-flash` as backup)
 - ⬜ Score each: script quality, how often the plan needs repair, speed, cost per reel
 - ⬜ Lock one main model and one backup; check today's prices for voice (Sarvam `bulbul:v4-flash`), timing (Groq `whisper-large-v3`) and pictures (Cloudflare `flux-2-klein-9b`)
