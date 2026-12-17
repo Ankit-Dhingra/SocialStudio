@@ -496,11 +496,27 @@ export function brandName(brand: string | undefined | null): string {
   return clean || DEFAULT_BRAND;
 }
 
-/** The full system prompt that writes a script for this genre and channel. */
-export function scriptPrompt(genre: string | undefined, brand?: string | null): string {
+// English reels keep the same JSON contract (so the voice, director, captions and render need no change): the spoken
+// fields are plain spoken English and "roman" repeats them exactly. This block comes last and overrides the language rules.
+export const englishLanguageRules = `
+
+---
+
+## LANGUAGE: ENGLISH (this section overrides every language, script and Devanagari rule above)
+
+- Write the six spoken fields (hook, problem, solution, tech_explained, conclusion, cta) in **natural, simple spoken English** for Indian viewers: short sentences, everyday words, the warm tone of a creator talking to a friend. No Hindi or Hinglish words, no Devanagari letters anywhere.
+- Keep everything else above: the story-first structure, accuracy rules, numbers, Indian examples (₹, UPI, cities, names), length (about 75–90 seconds spoken), the CTA with the channel name, and the caption rules.
+- Write money as ₹ with digits (₹5,000, ₹2.5 lakh) and percentages with % — the voice reads them correctly.
+- \`roman\` repeats each spoken field **exactly**, character for character (it is what viewers read on screen).
+- \`title\` is in English. The output is still exactly one JSON object with the same nine keys.
+- Ignore any checklist item that asks for Devanagari or Hinglish; check instead that every spoken field is clear, natural English.`;
+
+/** The full system prompt that writes a script for this genre, channel and language (Hinglish by default). */
+export function scriptPrompt(genre: string | undefined, brand?: string | null, language?: string | null): string {
   const id = genreOf(genre).id;
   const name = brandName(brand);
-  return id === 'tech' ? techPrompt(name) : genrePrompt(profiles[id], name);
+  const prompt = id === 'tech' ? techPrompt(name) : genrePrompt(profiles[id], name);
+  return language === 'english' ? prompt + englishLanguageRules : prompt;
 }
 
 /** The user message for a new script: TOPIC, and ANGLE only when the user gave one (the prompt then picks a real-life situation). */

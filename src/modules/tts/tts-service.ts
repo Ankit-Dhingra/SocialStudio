@@ -102,6 +102,8 @@ export interface SynthesizeNarrationOptions {
   reuse?: SynthesizedAudioClip[];
   /** The reel's voice (Sarvam speaker) and speed; the provider's defaults when not given. */
   voice?: string;
+  /** English reels: amounts and percentages are spoken in English. */
+  english?: boolean;
   pace?: number;
 }
 
@@ -124,7 +126,7 @@ export async function synthesizeStoryboardNarration(
       continue;
     }
     fresh.add(sceneIndex);
-    const spokenText = prepareSpeech(applyPronunciations(scene.spokenNarration || scene.narration, pronunciations), true);
+    const spokenText = prepareSpeech(applyPronunciations(scene.spokenNarration || scene.narration, pronunciations), !options.english);
     console.log(`[TTS] Synthesizing Scene ${sceneIndex + 1}/${storyboard.scenes.length} (${scene.type})...`);
     let clip: SynthesizedAudioClip;
     try {

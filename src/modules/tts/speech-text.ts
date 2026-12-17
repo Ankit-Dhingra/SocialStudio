@@ -51,8 +51,15 @@ const shortUnits = new Set(['k', 'l', 'lac', 'cr', 'mn', 'bn']);
 const groupedNumber = /(?<![\d,])(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?!\d|,\d)/g;
 
 // "₹5,000" → "5000 रुपये", "₹2.5 lakh" → "2.5 लाख रुपये": the number stays whole and the currency comes last, as it is spoken.
-function spokenAmount(number: string, unit: string | undefined, dot: string | undefined, next: string | undefined, currency: string): string {
-  const spokenUnit = unit ? ` ${amountUnits[unit.toLowerCase()] ?? unit}` : '';
+// English reels say the units in English: "2.5 lakh rupees".
+const englishUnits: Record<string, string> = {
+  k: 'thousand', thousand: 'thousand', lakh: 'lakh', lakhs: 'lakh', lac: 'lakh', l: 'lakh',
+  crore: 'crore', crores: 'crore', cr: 'crore', million: 'million', mn: 'million', billion: 'billion', bn: 'billion',
+  'हज़ार': 'thousand', 'हजार': 'thousand', 'लाख': 'lakh', 'करोड़': 'crore',
+};
+function spokenAmount(number: string, unit: string | undefined, dot: string | undefined, next: string | undefined, currency: string, hindi = true): string {
+  const units = hindi ? amountUnits : englishUnits;
+  const spokenUnit = unit ? ` ${units[unit.toLowerCase()] ?? unit}` : '';
   // Mid-sentence means a lowercase or Hindi word follows (checked here, not in the case-insensitive pattern).
   const ownDot = unit && shortUnits.has(unit.toLowerCase()) && /^[a-z\p{Script=Devanagari}]/u.test(next ?? '');
   const keptDot = dot && !ownDot ? dot : '';
@@ -62,12 +69,12 @@ function spokenAmount(number: string, unit: string | undefined, dot: string | un
 export function prepareSpeech(text: string, hindi: boolean): string {
   let speech = text
     // Handle currencies cleanly so neural TTS doesn't stumble or swallow numbers
-    .replace(amount, (_m, num, unit, dot, next) => spokenAmount(num, unit, dot, next, 'रुपये'))
-    .replace(/₹/g, ' रुपये ')
-    .replace(dollars, (_m, num, unit, dot, next) => spokenAmount(num, unit, dot, next, 'डॉलर्स'))
+    .replace(amount, (_m, num, unit, dot, next) => spokenAmount(num, unit, dot, next, hindi ? 'रुपये' : 'rupees', hindi))
+    .replace(/₹/g, hindi ? ' रुपये ' : ' rupees ')
+    .replace(dollars, (_m, num, unit, dot, next) => spokenAmount(num, unit, dot, next, hindi ? 'डॉलर्स' : 'dollars', hindi))
     // Indian digit grouping (1,00,000) confuses speech; plain digits read correctly.
     .replace(groupedNumber, num => num.replace(/,/g, ''))
-    .replace(/(\d+)%/g, (_m, num) => `${num} प्रतिशत`)
+    .replace(/(\d+)%/g, (_m, num) => `${num} ${hindi ? 'प्रतिशत' : 'percent'}`)
     // Remove scene/act/speaker prefixes (e.g., "Scene 1:", "Act 2 -", "Voiceover:", "VO:")
     .replace(/^(?:Scene\s*\d+|Act\s*\d+|Voiceover|VO|Narrator)\s*[-—:]\s*/gi, '')
     // Remove inline bracketed visual or audio cues like [Visual: ...], [SFX: ...], (Audio: ...)

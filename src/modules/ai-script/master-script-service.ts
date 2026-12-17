@@ -124,8 +124,8 @@ export interface ReelSetup {
   speed?: import('../tts/voices.js').SpeedId;
 }
 
-function promptFor(session: Pick<ScriptSession, 'genre' | 'brand'>): string {
-  return scriptPrompt(session.genre, session.brand);
+function promptFor(session: Pick<ScriptSession, 'genre' | 'brand' | 'language'>): string {
+  return scriptPrompt(session.genre, session.brand, session.language);
 }
 
 function saveSessionToDisk(session: ScriptSession, required = false): void {
@@ -882,7 +882,7 @@ export class MasterScriptService {
     // No caption from the script (pasted, or the model left it out): write one alongside, so it adds no wait.
     const needCaption = Boolean(creator && !givenCaption && !existing?.postCaption);
     const [, writtenCaption] = await Promise.all([
-      creator ? completeScriptVersions(creator, ask) : undefined,
+      creator ? completeScriptVersions(creator, ask, { english: (setup.language ?? existing?.language) === 'english' }) : undefined,
       needCaption ? writeCaption({ ...creator }, brandName(setup.brand ?? existing?.brand), ask) : undefined,
     ]);
     const caption = givenCaption ?? writtenCaption;

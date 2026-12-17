@@ -178,6 +178,7 @@ export function directorJob(session: ScriptSession, segments = segmentsFromSessi
   });
   return [
     `GENRE: ${genreOf(session.genre).label}`,
+    ...(session.language === 'english' ? ['LANGUAGE: English. This reel is narrated in English: write every heading, label, chip and line on screen in plain, short English (no Hinglish, no Devanagari). Where the guide says "Roman Hinglish", use English instead.'] : []),
     `TITLE: ${session.storyboard.title || session.topic}`,
     `TOPIC: ${session.topic}${session.angle ? `\nANGLE: ${session.angle}` : ''}`,
     `NARRATION SCENES (${segments.length}, indexes 0–${segments.length - 1}). Cue = "scene@wordIndex".`,
@@ -556,7 +557,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
   // The closing words are the studio's, not the model's: the genre's label and promise (models padded them with the kicker
   // and channel name until they were cut off). The channel name and the Follow button are drawn by the scene itself.
   for (const beat of beats as ReelBeat[]) for (const shot of beat.shots) {
-    if (shot.scene.kind === 'cta') Object.assign(shot.scene, { kicker: genreOf(session.genre).ctaKicker, line: genreOf(session.genre).ctaLine });
+    if (shot.scene.kind === 'cta') Object.assign(shot.scene, { kicker: genreOf(session.genre).ctaKicker, line: session.language === 'english' ? genreOf(session.genre).ctaLineEnglish : genreOf(session.genre).ctaLine });
   }
   return { spec: useSparePoses({ version: 'kit/1', header: outline.header, assets: outline.assets, beats: beats as ReelBeat[] }, segments), model: ai.name, issues };
 }

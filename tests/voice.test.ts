@@ -53,3 +53,26 @@ test('voice choices: each language keeps its own voices, unknown speed falls bac
   assert.equal(paceOf(undefined), 1.15);
   for (const voice of voiceOptions) assert.equal(voice.id.split('_')[1] === 'en', voice.language === 'english', `${voice.id} speaks its language`);
 });
+
+test('English reels speak amounts and percentages in English', () => {
+  assert.equal(prepareSpeech('₹5,000 every month', false), '5000 rupees every month');
+  assert.equal(prepareSpeech('a ₹2.5 lakh loan at 8.5%', false), 'a 2.5 lakh rupees loan at 8.5 percent');
+  assert.equal(prepareSpeech('$3 million', false), '3 million dollars');
+});
+
+test('an English script is kept as written: no Devanagari twin, no Roman copy', async () => {
+  const { completeScriptVersions } = await import('../src/modules/ai-script/script-versions.js');
+  const script: Record<string, any> = { title: 'EMI explained', hook: 'You pay  ₹50,000 every month.', roman: { hook: 'You pay ₹50,000 every month.' } };
+  let asked = false;
+  await completeScriptVersions(script, async () => { asked = true; return '{}'; }, { english: true });
+  assert.equal(script.hook, 'You pay ₹50,000 every month.');
+  assert.equal(script.roman, undefined);
+  assert.equal(asked, false);
+});
+
+test('the English script prompt overrides the Hinglish rules', async () => {
+  const { scriptPrompt } = await import('../src/modules/ai-script/script-prompts.js');
+  assert.match(scriptPrompt('finance', 'Paisa Wise', 'english'), /LANGUAGE: ENGLISH/);
+  assert.doesNotMatch(scriptPrompt('finance', 'Paisa Wise'), /LANGUAGE: ENGLISH/);
+  assert.match(scriptPrompt('tech', 'Paisa Wise', 'english'), /LANGUAGE: ENGLISH/);
+});

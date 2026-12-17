@@ -89,6 +89,11 @@ export function reelRouter({ persist, work }: { persist: (session: ScriptSession
     if (!verdict.allowed) return res.status(400).json({ error: `${verdict.reason} Change the text and save again.`, code: 'moderation' });
     const updated = { ...session.sevenKeyScript };
     if (key === 'title') updated.title = text.slice(0, 120);
+    else if (scriptBlocks.some(block => block.key === key) && session.language === 'english') {
+      // English reels: the voice reads exactly what viewers see.
+      updated[key] = text;
+      if (updated.roman) delete updated.roman[key];
+    }
     else if (scriptBlocks.some(block => block.key === key)) {
       // What the user typed in Roman is what viewers will read; the voice gets its Devanagari twin.
       const shown = readable(String(updated[key] ?? ''), updated.roman?.[key]);
@@ -173,11 +178,13 @@ export function reelRouter({ persist, work }: { persist: (session: ScriptSession
     if (text.length < 10 || text.length > 2000) return res.status(400).json({ error: 'A scene needs 10 to 2,000 characters.' });
     const verdict = await moderate(text);
     if (!verdict.allowed) return res.status(400).json({ error: `${verdict.reason} Change the text and save again.`, code: 'moderation' });
-    const devanagari = await hinglishToDevanagari(text, scene.narration, readable(scene.narration, scene.caption));
+    const english = session.language === 'english';
+    const devanagari = english ? text : await hinglishToDevanagari(text, scene.narration, readable(scene.narration, scene.caption));
     if (devanagari !== scene.narration) {
       scene.narration = devanagari;
       // The typed line becomes the caption when its words line up with the voice's; otherwise captions use the converter.
-      if (!/\p{Script=Devanagari}/u.test(text) && lineWords(text).length === lineWords(devanagari).length) scene.caption = tidyLine(text);
+      if (english) delete scene.caption;
+      else if (!/\p{Script=Devanagari}/u.test(text) && lineWords(text).length === lineWords(devanagari).length) scene.caption = tidyLine(text);
       else delete scene.caption;
       delete scene.spokenNarration;
       session.pendingVoice = [...new Set([...(session.pendingVoice ?? []), index])].sort((a, b) => a - b);

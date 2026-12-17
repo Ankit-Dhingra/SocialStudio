@@ -37,7 +37,13 @@ function parseObject(text: string): Record<string, unknown> {
  * (the screen then uses the converter for them, as for reels made before this). Never throws: a failed call only means
  * fewer Roman blocks.
  */
-export async function completeScriptVersions(script: Record<string, any>, ask?: Ask): Promise<void> {
+export async function completeScriptVersions(script: Record<string, any>, ask?: Ask, options: { english?: boolean } = {}): Promise<void> {
+  // English reels: the voice reads the same English that viewers see, so there is nothing to line up.
+  if (options.english) {
+    for (const key of spokenKeys) if (typeof script[key] === 'string') script[key] = tidyLine(script[key]);
+    delete script.roman;
+    return;
+  }
   const roman: RomanScript = {};
   const given = script.roman && typeof script.roman === 'object' ? script.roman as Record<string, unknown> : {};
   const tasks: Task[] = [];

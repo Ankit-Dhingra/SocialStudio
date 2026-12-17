@@ -19,7 +19,7 @@ export class ScriptChangedError extends Error {
 /** The reel's chosen voice and speed (older reels have none: the defaults apply). */
 export function voiceSettings(session: ScriptSession) {
   const language = session.language ?? defaultLanguage;
-  return { voice: voiceFor(language, session.voice), pace: paceOf(session.speed) };
+  return { voice: voiceFor(language, session.voice), pace: paceOf(session.speed), english: language === 'english' };
 }
 
 export async function synthesizeSessionVoice(session: ScriptSession, only?: number[]) {
