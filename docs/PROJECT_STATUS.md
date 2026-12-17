@@ -51,7 +51,7 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 4. Check the Render redeploy after the settings clean-up and `/health`.
 5. **Merge `feat/studio-upgrades` into `final/dycstudio`** on the owner's go-ahead (this deploys it).
 6. Owner: check the studio and landing page on a real iPhone and Android phone.
-7. Decide the models and costs, then the image-regeneration cap; enter real API prices.
+7. Models: text decided (OpenAI `gpt-6.1-terra` + `gpt-6-luna`). Build the OpenAI work (LIVE_CHECKLIST B), test the pictures (Flux klein 9B vs Nano Banana 2.1), then enter real API prices. Owner: an OpenAI key and a paid Gemini key.
 8. Lock the video style (test set, golden stills, QA gate).
 
 The full lists below are ordered. The PRODUCTION_PLAN section with the steps is given in brackets.

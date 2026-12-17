@@ -19,7 +19,7 @@ Legend: ✅ done · 🟡 done, still to check · ⬜ not started · ⏸ waiting 
 | 5 | Check that Render redeployed after the settings clean-up and that `/health` answers | Owner or agent | Not checked yet |
 | 6 | **Merge `feat/studio-upgrades` into `final/dycstudio`** (this deploys it to dycstudio.in) | Agent, on the owner's go-ahead | After #1–#3, so the voice choice works when it goes live |
 | 7 | After the merge, on a real iPhone (Safari and Chrome) and an Android phone: the Overview header no longer sticks; Preferences, Create reel, Ready to post and the landing page look right | Owner | Needs #6 |
-| 8 | Models and costs (section B), then the image-regeneration cap | Owner and agent | The owner's decision, discussed next |
+| 8 | OpenAI work and the model test (section B): text decided (OpenAI Terra + Luna), pictures to test | Agent; owner gives an OpenAI key and a paid Gemini key | Needs the keys |
 | 9 | Lock the video style (section G) | Agent | Needs #8 |
 
 Not in this round: Oracle server, Meta App Review, pronunciation list for users, pure Hindi, light/dark themes, a new logo.
@@ -34,7 +34,7 @@ Not in this round: Oracle server, Meta App Review, pronunciation list for users,
 - ✅ **Old local database** `socialstudio_development` dropped (17 Dec); local work uses `dycstudio_development`
 - ✅ Decision: Cashfree receipts for now, no GST invoices
 
-## B. Models and costs ⏸ (next to discuss; then lock)
+## B. Models and costs (text decided 18 Dec; build and test next)
 
 ### What one reel costs today (worked out 17 Dec)
 
@@ -95,12 +95,31 @@ A Pro reel earns ₹25 before the Cashfree fee, the 2 free reels per sign-up, fa
 
 **Proposal for the image-regeneration cap:** 3 free redraws per reel, then 0.1 credit per redraw (a redraw costs ≈ ₹1.8 on 9b, ₹0.4 on 4b).
 
-- ⬜ Run the same 10 topics through 3–4 script models (Groq paid, OpenAI small, Gemini Flash; today: Groq `qwen/qwen3.8-27b`, Gemini `gemini-2.5-flash` as backup)
-- ⬜ Score each: script quality, how often the plan needs repair, speed, cost per reel
-- ⬜ Lock one main model and one backup; check today's prices for voice (Sarvam `bulbul:v4-flash`), timing (Groq `whisper-large-v3`) and pictures (Cloudflare `flux-2-klein-9b`)
-- ⬜ Cost per reel against income per credit; enter the prices in Admin → API usage → Prices (the daily cost alert needs them)
-- ⏸ **Image-regeneration cap:** decided after the models (per reel, per user per day, or overall per day)
-- Note: during testing on 17 Dec the free tiers refused together (Gemini 503, Groq 429). Paid keys fix this.
+### Decided 18 Dec (owner)
+
+- **Text: OpenAI only.** Script, caption and outline on `gpt-6.1-terra`; scene beats and moderation on `gpt-6-luna` (thinking effort capped). No Gemini text models.
+- **Emergency backup on another provider** (used only when OpenAI is down or refusing): Gemini 3.1 Flash-Lite or Groq. Replaces `gemini-2.5-flash`, which is no longer on Google's price list.
+- **Pictures: open between** Cloudflare `flux-2-klein-9b` (today), Gemini `gemini-nano-banana-2.1` at 1K, and fal.ai Flux 2 dev (only if the first two disappoint). `gpt-image-2` is out (shuts down 10 Feb 2027).
+- **Voice and timing stay per scene** (Sarvam, Groq Whisper): cheap, and re-voicing one scene stays cheap.
+- **Caption inside the script call:** already built (the script JSON returns `caption`; a separate call only for pasted scripts or when the model leaves it out).
+- **Beat batching (2–3 beats per call): not now.** It saves ~₹0.3 a reel and puts the most risk on the weakest model; prompt caching saves about the same with no risk. Try only if the test shows beats feel disconnected.
+- **Moderation:** our own 8-category check stays (OpenAI's free endpoint misses defamation, "guaranteed returns" claims and election propaganda, and over-flags neutral war history). The free endpoint becomes the fallback when our check is down (today the text is allowed then).
+
+### OpenAI work (to build, then test)
+
+1. ⬜ **OpenAI provider** for text (Responses API, JSON output, usage metered for Admin → API usage), behind `.env` settings, with the cross-provider emergency backup
+2. ⬜ **Separate outline model:** `planOutline` gets its own model setting (Terra); `directBeat` keeps the light one (Luna)
+3. ⬜ **Moderation on Luna**, with OpenAI's free `omni-moderation-latest` as the fallback when the check fails
+4. ⬜ **Prompt caching:** reorder the beat prompt so the shared rules (intro, cues, vocabulary) and the reel's plan come first and the kind guide last; check the cached-token share in the metered usage
+5. ⬜ **Per-genre picture limit**, counting the character sheet: 2 for tech and finance, 3 for history, facts and science (today: up to 8)
+6. ⬜ **Gemini Nano Banana 2.1** as a picture option (9:16, reference picture for the character), behind the same setting as Flux
+7. ⬜ **Redraw cap:** 3 free redraws per reel, then 0.1 credit each
+8. ⬜ **Test, same 10 topics in Hinglish and English:** Set 1 (Terra / Luna / flux-2-klein-9b, ≈ ₹16) vs Set 3 (Terra / Luna / Nano Banana 1K, ≈ ₹19.6). Score: Hinglish quality of the script, beat retries and plain-layout fallbacks, picture look and likeness, softness at full size, cost and time per reel
+9. ⬜ **Lock** the set; enter the real prices in Admin → API usage → Prices (the cost alert needs them)
+
+Needs from the owner: an OpenAI API key and a paid Gemini key (in `env.dev` for the test, then Render).
+
+Note: a Pro reel earns ₹25 before the Cashfree fee, free reels, failed runs and redraws. Set 3 leaves about ₹5 on Pro; Starter and Creator are fine with either set.
 
 ## C. Studio
 
