@@ -182,7 +182,7 @@ Oracle Always Free Arm in Mumbai, 2 CPU / 12 GB.
    - moderation of topics and script text before anything is charged (`src/modules/safety/moderation.ts`);
    - Sentry for the API, worker and website (`src/bootstrap/monitoring.ts`, `dashboard/src/lib/monitoring.js`). Owner: create a free Sentry project, add `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel, and add a Sentry alert rule that emails on warnings;
    - the daily API-cost alert (`admin/server/cost-alert.ts`): hourly, once a day, to Sentry and Admin → Overview. It needs real prices in Admin → API usage → Prices.
-5a. **Studio upgrades (`feat/studio-upgrades`, 17 Dec):** look previews, voice/speed/language choices (Hinglish, English), "Post it in 3 steps", first-reel guide, iPhone stuck-header fix. Working list: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md). Left: voice samples (after the Sarvam top-up), landing page and logo, then merge into `final/dycstudio`.
+5a. **Studio upgrades (`feat/studio-upgrades`, 17 Dec):** look previews, voice/speed/language choices (Hinglish, English), "Post it in 3 steps", first-reel guide, iPhone stuck-header fix. Working list: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md). The landing page shows the demos in an accurate iPhone 15 Pro frame (`IPhone.jsx`); the earlier page and logo stay (a full redesign was tried and reverted at the owner's request). Left: voice samples (after the Sarvam top-up), a real-phone check, then merge into `final/dycstudio`.
 5b. **Lock the video style** after the models are chosen: a 20-topic test set, render and check, golden stills, and a QA gate (LIVE_CHECKLIST G).
 6. **Oracle server files:**
    - Docker with Caddy for HTTPS (a `Dockerfile` exists);

@@ -46,9 +46,9 @@ Legend: ⬜ not started · 🟡 in progress · ✅ done · ⏸ waiting on a deci
 
 ## F. Brand and landing page
 
-- ⬜ New logo: premium, not like a play button
-- ⬜ Landing page redesign: classy, premium, not generic "AI" looking; the studio dashboard stays as it is
-- ⬜ An accurate iPhone mockup for the demo reels
+- ⏸ New logo: a light "ink, paper and marigold" redesign with a new reel-tile logo was built on 17 Dec, but the owner preferred the earlier page and asked to revert it; the earlier logo stays for now
+- ⏸ Landing page redesign: reverted at the owner's request (17 Dec); the earlier dark page stays
+- ✅ **Accurate iPhone mockup** (`dashboard/src/components/IPhone.jsx`, `dashboard/src/styles/iphone.css`): iPhone 15 Pro proportions (393×852 pt screen, 22 pt border, Dynamic Island, side buttons), the reel at 9:16 with status bar, caption, actions and tab bar as a reels app shows it. Used in the hero, the demos and the sign-in pages
 - ⬜ Brand colours applied to the landing page (studio later); light/dark/system themes stay deferred
 
 ## G. Lock the video style (after B)
@@ -71,4 +71,5 @@ Rendering needs about 2 GB of memory, so the test set runs on a PC, not on the l
 | 17 Dec 2026 | Branch `feat/studio-upgrades` made from `final/dycstudio`; this checklist written |
 | 17 Dec 2026 | Render voice settings deleted; old local database dropped; Cloudinary emptied (671 files, 3 folders) |
 | 17 Dec 2026 | `043201c` look previews, voice/speed/language choices, Ready to post · `0e5cb12` first-reel guide, iPhone scroll fix · `c3cc61b` moderation, Sentry, cost alert · `432766d` English reels. 115 tests pass |
+| 17 Dec 2026 | New iPhone mockup on the landing and sign-in pages; a full light redesign was tried and reverted at the owner's request |
 | 17 Dec 2026 | Found: **Sarvam has no credits** (402 on every call; the live key is the same account), so making the voice fails on the live site until it is topped up |

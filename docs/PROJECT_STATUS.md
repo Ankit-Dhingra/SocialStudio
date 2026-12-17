@@ -78,6 +78,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 - [ ] OpenAI provider behind a `.env` switch, then the 20-topic quality test
 - [ ] Merge `final/dycstudio` → `admin` → `main` (pull request); then point Render and Vercel at `main`
 - [x] Studio on phones and tablets (320–900 px): slide-in menu, phone layouts on every page, desktop unchanged (`dashboard/src/styles/studio-mobile.css`)
+- [x] Accurate iPhone 15 Pro mockup on the landing and sign-in pages (`feat/studio-upgrades`); a full landing redesign was tried and reverted at the owner's request, the earlier page and logo stay
 - [ ] Phone-size check of the landing page, and of the studio on a real iPhone and Android phone (the iPhone stuck-header fix is in `feat/studio-upgrades`)
 - [ ] Landing page redesign, new logo, accurate iPhone mockup (studio unchanged)
 - [x] Per-user daily reel limit: 10 (`DAILY_REEL_LIMIT`)
@@ -199,7 +200,7 @@ Ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 | Date | Commit | What |
 |---|---|---|
-| 17 Dec 2026 | branch `feat/studio-upgrades` (`043201c`…`432766d`) | Look previews; voice, speed and language (Hinglish, English) choices; "Post it in 3 steps"; first-reel guide; iPhone stuck-header fix; moderation, Sentry, daily API-cost alert; English reels. 115 tests pass. Not merged or live yet |
+| 17 Dec 2026 | branch `feat/studio-upgrades` (`043201c`…`432766d`) | Look previews; voice, speed and language (Hinglish, English) choices; "Post it in 3 steps"; first-reel guide; iPhone stuck-header fix; moderation, Sentry, daily API-cost alert; English reels; accurate iPhone mockup on the landing page. 115 tests pass. Not merged or live yet |
 | 15 Dec 2026 | `eb38f6e` | **`final/dycstudio` put live** on Render and Vercel; checked after the switch: new site and admin build served, `/health`, plans, admin, webhook refuses unsigned events |
 | 15 Dec 2026 | branch `final/dycstudio` | Studio made responsive: top bar and slide-in menu at 900 px and below, phone layouts for every page and dialog; checked at 320, 390 and 768 px with sample data |
 | 15 Dec 2026 | branch `final/dycstudio` | Final branch: moving watermark until the first paid pack; 10 new reels a day; unpaid-order check; **fix: a null id could block every online purchase after the first**; Edge and ElevenLabs voices, dev scripts, the Clerk test-key switch and 191 unused CSS rules removed; `env.dev` / `env.live` structured and `env.dev` read by the app; 8 new tests |

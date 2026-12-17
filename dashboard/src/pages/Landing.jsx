@@ -1,9 +1,10 @@
 // Public landing page shown to signed-out visitors at "/". Sign in → /sign-in, free trial → /sign-up (both Clerk).
 // Nav, Footer, Pricing and Faq are shared with the public pages (PublicPages.jsx).
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Bookmark, Building2, CalendarClock, Captions, Check, ChevronDown, Clapperboard, Hash, Heart, Image as ImageIcon, Languages, Menu, MessageCircle, MousePointer2, Play, Send, Sparkles, Volume2, VolumeX, Wand2, X, Zap } from 'lucide-react';
+import { ArrowRight, Bookmark, Building2, CalendarClock, Captions, Check, ChevronDown, Clapperboard, Hash, Heart, Image as ImageIcon, Languages, Menu, MessageCircle, MousePointer2, Play, Send, Sparkles, Wand2, X, Zap } from 'lucide-react';
 import '../styles/landing.css';
 import { PlayMark } from '../components/BrandMark.jsx';
+import { IPhone } from '../components/IPhone.jsx';
 import { rememberPendingPlan } from '../lib/pending-plan.js';
 import { OfferTag } from '../components/OfferTag.jsx';
 import { SiteBanner } from '../components/SiteBanner.jsx';
@@ -167,20 +168,16 @@ function FlowLines() {
   );
 }
 
+// What each demo shows under the reel, as a reels app would.
+const DEMO_POSTS = {
+  whatsapp: { caption: 'A week offline, 1,000 messages waiting. Where were they all this time?', likes: '24.1K', comments: '412' },
+  fastag: { caption: 'The toll is paid before the barrier lifts. Here is how.', likes: '9,870', comments: '206' },
+  finance: { caption: '₹5,000 a month for 20 years. The answer surprises most people.', likes: '15.3K', comments: '389' },
+};
+
+/** A demo reel inside the iPhone 15 Pro frame (components/IPhone.jsx). */
 export function PhoneVideo({ demo, muted = true, onToggleSound, className = '' }) {
-  const ref = useRef(null);
-  useEffect(() => { if (ref.current) ref.current.muted = muted; }, [muted]);
-  return (
-    <div className={`lp-phone ${className}`}>
-      <div className="lp-phone-notch" />
-      <video ref={ref} src={`/demos/${demo.id}.mp4`} poster={`/demos/${demo.id}.jpg`} autoPlay muted loop playsInline preload="metadata" />
-      {onToggleSound && (
-        <button type="button" className="lp-sound" onClick={onToggleSound} aria-label={muted ? 'Turn sound on' : 'Mute'}>
-          {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-        </button>
-      )}
-    </div>
-  );
+  return <IPhone demo={{ ...DEMO_POSTS[demo.id], ...demo }} muted={muted} onToggleSound={onToggleSound} className={className} />;
 }
 
 function IgGlyph({ size = 14 }) {

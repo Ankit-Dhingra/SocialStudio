@@ -1,0 +1,51 @@
+/* iPhone 15 Pro, drawn to real proportions: a 437×896 pt body around a 393×852 pt screen (22 pt border, 55 pt screen
+   corners, Dynamic Island 126×37 pt). Inside .iph, 1pt = 100cqw / 437. --w must always be a length (never %),
+   or the insets below stop matching. */
+.iph {
+  --w: 300px;
+  position: relative; margin: 0; width: var(--w); aspect-ratio: 437 / 896; container-type: inline-size; flex: none;
+  border-radius: calc(var(--w) * 77 / 437);
+  background: linear-gradient(145deg, #8C8F94 0%, #4D5056 18%, #2B2D31 50%, #5A5D63 82%, #9A9DA2 100%);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 40px 80px -20px rgba(0,0,0,.9);
+}
+.iph::before { content: ''; position: absolute; inset: calc(var(--w) * 4 / 437); border-radius: calc(var(--w) * 73 / 437); background: #050506; }
+.iph-screen {
+  position: absolute; inset: calc(var(--w) * 22 / 437); border-radius: calc(var(--w) * 55 / 437);
+  overflow: hidden; background: #000; color: #fff; display: grid; grid-template-rows: 12.36cqw auto 1fr;
+  font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; text-align: left; line-height: 1.25; isolation: isolate;
+}
+.iph-btn { position: absolute; width: calc(var(--w) * 3 / 437); background: linear-gradient(90deg, #3A3C40, #7E8186); border-radius: 2px; }
+.iph-action { left: calc(var(--w) * -2.4 / 437); top: 18.5%; height: 3.6%; }
+.iph-vol-up { left: calc(var(--w) * -2.4 / 437); top: 25.5%; height: 7%; }
+.iph-vol-down { left: calc(var(--w) * -2.4 / 437); top: 34%; height: 7%; }
+.iph-power { right: calc(var(--w) * -2.4 / 437); top: 28%; height: 11%; transform: scaleX(-1); }
+.iph-island { position: absolute; z-index: 3; top: 2.52cqw; left: 50%; width: 28.8cqw; height: 8.47cqw; transform: translateX(-50%); border-radius: 99px; background: #000; }
+.iph-status { display: flex; justify-content: space-between; align-items: center; padding: 3.2cqw 7.2cqw 0 9.8cqw; font-size: 3.85cqw; font-weight: 600; letter-spacing: -.01em; }
+.iph-icons { display: flex; gap: 1.4cqw; align-items: center; }
+.iph-icons svg { height: 2.75cqw; width: auto; fill: currentColor; }
+.iph-icons svg:last-child { height: 2.9cqw; }
+.iph-reel { position: relative; aspect-ratio: 9 / 16; width: 100%; background: #111; }
+.iph-reel video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.iph-overlay { position: absolute; inset: auto 0 0 0; padding: 18cqw 3.4cqw 3.6cqw; display: flex; align-items: flex-end; gap: 3cqw; background: linear-gradient(transparent, rgba(0,0,0,.55)); pointer-events: none; }
+.iph-meta { flex: 1; min-width: 0; }
+.iph-user { display: flex; align-items: center; gap: 2cqw; margin: 0; font-size: 3.3cqw; font-weight: 600; }
+.iph-avatar { width: 6.6cqw; height: 6.6cqw; border-radius: 50%; background: linear-gradient(135deg, #a78bfa, #22d3ee); border: .5cqw solid #fff; flex: none; }
+.iph-follow { border: .3cqw solid rgba(255,255,255,.7); border-radius: 1.6cqw; padding: .4cqw 2cqw; font-size: 2.9cqw; }
+.iph-caption { margin: 1.8cqw 0 0; font-size: 3.1cqw; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; opacity: .95; }
+.iph-side { display: grid; gap: 3.6cqw; justify-items: center; }
+.iph-side span { display: grid; justify-items: center; gap: .6cqw; }
+.iph-side svg { width: 6.6cqw; height: 6.6cqw; stroke-width: 1.9; }
+.iph-side small { font-size: 2.7cqw; font-weight: 600; }
+.iph-sound { position: absolute; top: 3cqw; right: 3cqw; width: 9cqw; height: 9cqw; border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff; display: grid; place-items: center; cursor: pointer; z-index: 2; }
+.iph-sound svg { width: 4.6cqw; height: 4.6cqw; }
+.iph-tabs { display: flex; justify-content: space-around; align-items: flex-start; padding: 3cqw 4cqw 0; }
+.iph-tabs svg { width: 6.4cqw; height: 6.4cqw; stroke-width: 1.8; opacity: .9; }
+.iph-tabs .is-on { opacity: 1; stroke-width: 2.4; }
+.iph-me { width: 6.4cqw; height: 6.4cqw; border-radius: 50%; background: linear-gradient(135deg, #a78bfa, #22d3ee); }
+.iph-home { position: absolute; bottom: 1.85cqw; left: 50%; width: 30.7cqw; height: 1.15cqw; border-radius: 9px; background: #fff; transform: translateX(-50%); z-index: 3; }
+
+/* Sizes where the landing and sign-in pages place the phone */
+.iph.lp-phone-hero { --w: 290px; width: var(--w); }
+.iph.lp-phone-demo { --w: 236px; width: var(--w); max-width: none; }
+.auth-side .iph { --w: 210px; width: var(--w); }
+@media (max-width: 720px) { .iph.lp-phone-hero { --w: 240px; } }
