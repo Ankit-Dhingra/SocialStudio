@@ -54,42 +54,44 @@ Income per reel (1 credit): Starter ₹40, Creator ₹30, Pro ₹25, less about 
 
 **Owner's direction (17 Dec):** Groq models (qwen, gpt-oss) are not good enough. Text: **Gemini or OpenAI only**. Pictures: **Gemini, Cloudflare Flux or a Flux-dev-class model**.
 
-### Shortlist: Gemini and OpenAI (prices to check on the official pages)
+### Shortlist: Gemini and OpenAI (checked on the official pages, 17 Dec)
 
-Text, per reel (script + caption ~10k in / 4k out; scene plan ~72k in / 30k out):
+Checked on developers.openai.com (pricing, deprecations, model pages) and ai.google.dev (pricing):
+- **Shut down, cannot be used:** `gpt-5-mini`, `gpt-5-nano`, `gpt-image-1-mini`. `gpt-image-2` is deprecated (shut down 10 Feb 2027).
+- **Current OpenAI text:** `gpt-6-luna` $0.10 / $0.50 · `gpt-6.1-terra` $1 / $5 · `gpt-6.2-sol` $2 / $10 · `gpt-6.3-astra` $8 / $40 (per M tokens, in / out). Cached input is 90% off.
+- **Current Gemini text:** `gemini-3.8-flash` $0.75 / $3.75 until 31 Dec, **$1.50 / $7.50 from 1 Jan 2027** · `gemini-3.5-flash-lite` $0.30 / $2.50 · `gemini-3.1-flash-lite` $0.25 / $1.50 · `gemini-3.1-pro-preview` $2 / $12. Output prices include thinking tokens.
+- **Gemini pictures:** `gemini-nano-banana-2.1`, `gemini-nano-banana-3` and `gemini-3.1-flash-lite-image` all cost $0.0336 per 1K picture; Nano Banana 2.1 / 3 cost $0.0504 at 2K.
+- **`gemini-2.5-flash` (today's backup in env.live) is no longer on the pricing page.** Check whether the backup still answers; replace it either way.
 
-| Model | Price per M tokens (in / out) | Script ₹ | Scene plan ₹ |
-|---|---|---|---|
-| Gemini 3.8 Flash | $1.50 / $7.50 from 1 Jan 2027 ($0.75 / $3.75 until 31 Dec) | 4.1 | 30 |
-| Gemini 3.5 Flash-Lite | $0.30 / $2.50 | 1.2 | 8.7 |
-| Gemini 3.1 Pro | $2 / $12 | 6.1 | 45 |
-| OpenAI GPT-6 Luna (name and availability unclear across sources) | $0.10 / $0.50 | 0.3 | 2.0 |
-| OpenAI GPT-6.1 Terra (one source says retired) | $1 / $5 | 2.7 | 20 |
-| OpenAI GPT-6.2 Sol | $2 / $10 | 5.4 | 40 |
+**Split the planner (agreed):** `director.ts` already makes 1 outline call (`planOutline`: the scene kinds, intents and picture prompts for the whole reel) and then 1 call per beat (`directBeat`: on-screen text, cue words, values, layout). The outline can get its own, stronger model at little cost. Beats are not only slot-filling: they write every heading and label on screen and time the changes to the voice. `validateBeat` catches broken structure and length, not dull or wrong content, and a beat that fails 6 tries falls back to a plain layout. So the beat model must be tested on **fallback rate and retries**, not only cost.
 
-The scene plan is ~7× the tokens of the script (12 beats, retries, long rules), so a top model there costs ₹20–45 a reel: more than a Pro reel earns. Top model for the script, a light model for the plan.
+**Prompt caching helps less than it seems:** (1) the beat prompt today starts with the genre intro and cues, then the kind guide (different per beat), so only ~1.2k of ~3.8k tokens is a shared prefix. Moving the vocabulary and the reel's plan ahead of the kind guide raises that to ~70%. (2) Output, with thinking, is 70–85% of the beat cost, so caching saves about ₹0.4 (Luna) to ₹1.2 (Flash-Lite) a reel. Capping the thinking effort on beats saves more.
 
-Pictures, 3 per reel at 1088×1920 (about 2 MP):
+Per reel, with the split (script + outline ~13.5k in / 7k out; beats ~68k in / 27k out; $1 = ₹90; Gemini Flash at the January price):
 
-| Model | Per picture | ₹ per reel |
+| Part | Model | ₹ |
 |---|---|---|
-| Cloudflare `flux-2-klein-9b` (today) | ~$0.02 | 5.4 |
-| Gemini Nano Banana 2.1 / 3, 1K (upscaled) | $0.034 | 9.1 |
-| Gemini Nano Banana 2.1 / 3, 2K | $0.050 | 13.6 |
-| OpenAI `gpt-image-2` medium, 1024×1536 | $0.041 | 11.1 |
-| Flux 2 dev (fal ~$0.012/MP; on Cloudflare billed per tile-step, likely far dearer) | ~$0.025 | ~6.8 |
+| Script + outline | Gemini 3.8 Flash | 6.5 |
+| Script + outline | GPT-6.1 Terra | 4.4 |
+| Script + outline | GPT-6.2 Sol | 8.7 |
+| Beats | GPT-6 Luna | 1.8 |
+| Beats | Gemini 3.1 Flash-Lite | 5.2 |
+| Beats | Gemini 3.5 Flash-Lite | 7.9 |
+| Pictures (3) | Cloudflare flux-2-klein-9b | 5.4 |
+| Pictures (3) | Nano Banana 2.1, 1K (9:16 ≈ 768×1344, shown at 1080×1920) | 9.1 |
+| Pictures (3) | Nano Banana 2.1, 2K | 13.6 |
+| Fixed | Voice, timing, moderation | 4.5 |
 
-Fixed part of every reel: voice ₹4.0, timing ₹0.3, moderation ~₹0.2 = **₹4.5**.
-
-| Set | Script | Scene plan | Pictures | ₹ per reel |
+| Set | Script + outline | Beats | Pictures | ₹ per reel |
 |---|---|---|---|---|
-| A. Best quality | Gemini 3.8 Flash | Gemini 3.5 Flash-Lite | Nano Banana 2K | ≈ 31 (above Pro income) |
-| **B. Recommended to test** | **Gemini 3.8 Flash** | **GPT-6 Luna or Gemini 3.5 Flash-Lite** | **Nano Banana 1K or flux-2-klein-9b** | **≈ 16–27** |
-| C. Lean | Gemini 3.5 Flash-Lite | GPT-6 Luna | flux-2-klein-9b | ≈ 13 |
+| A. Lean | GPT-6.1 Terra | GPT-6 Luna | flux-2-klein-9b | ≈ 16 |
+| B. Gemini script, cheap beats | Gemini 3.8 Flash | GPT-6 Luna | flux-2-klein-9b | ≈ 18 |
+| C. Better characters | Gemini 3.8 Flash | GPT-6 Luna | Nano Banana 2.1, 1K | ≈ 22 |
+| D. Full Gemini | Gemini 3.8 Flash | Gemini 3.1 Flash-Lite | Nano Banana 2.1, 1K | ≈ 25 (no margin on Pro) |
 
-Backup across providers: if the main script model is Gemini, the backup is OpenAI, and the other way round.
+A Pro reel earns ₹25 before the Cashfree fee, the 2 free reels per sign-up, failed runs and redraws, so anything above ~₹18 leaves almost nothing on Pro.
 
-**Test before locking (same 10 topics, Hinglish and English):** script on Gemini 3.8 Flash vs GPT-6.2 Sol; scene plan on Gemini 3.5 Flash-Lite vs GPT-6 Luna (how often it needs retries, layout quality); pictures on flux-2-klein-9b vs Nano Banana (1K) vs gpt-image-2 medium (look, character likeness across a reel). Needs: a paid Gemini key, an OpenAI key, and the OpenAI provider in code (not built yet). Ways to cut the plan cost further: prompt caching (Gemini and OpenAI both discount repeated prompt starts) and fewer retries.
+**Test before locking (same 10 topics, Hinglish and English):** script + outline on Gemini 3.8 Flash vs GPT-6.1 Terra; beats on GPT-6 Luna vs Gemini 3.1 Flash-Lite (retries, fallbacks, look); pictures on flux-2-klein-9b vs Nano Banana 2.1 at 1K (look, likeness across a reel, softness at full size). Needs: a paid Gemini key, an OpenAI key, and in code an OpenAI provider, a Gemini picture provider and a separate outline model.
 
 **Proposal for the image-regeneration cap:** 3 free redraws per reel, then 0.1 credit per redraw (a redraw costs ≈ ₹1.8 on 9b, ₹0.4 on 4b).
 
