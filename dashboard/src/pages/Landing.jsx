@@ -20,9 +20,9 @@ const TOPICS = ['WhatsApp offline sync', 'UPI payments', 'FASTag tolls', 'SIP co
 const STEPS = [
   { icon: Wand2, title: 'Drop a topic', text: 'Type any topic and an angle. Or paste your own script.' },
   { icon: Sparkles, title: 'AI writes the story', text: 'A hook, a clear explanation and a payoff, in the style that goes viral.' },
-  { icon: Languages, title: 'Natural Hindi voice', text: 'Studio-grade Hindi & Hinglish voice, timed to every word.' },
+  { icon: Languages, title: 'Natural voice', text: 'Hinglish or English, in the voice and speed you pick, timed to every word.' },
   { icon: Clapperboard, title: 'Animated & rendered', text: 'Story scenes, glowing tech flows, real logos — 1080×1920, ready to post.' },
-  { icon: Send, title: 'Post or schedule', text: 'Publish to Instagram in one click, or pick a time up to 10 days ahead.' },
+  { icon: Send, title: 'Download and post', text: 'Save the MP4 and the caption written for it, then post. Direct Instagram publishing is coming soon.' },
 ];
 
 const FEATURES = [
@@ -31,11 +31,11 @@ const FEATURES = [
   { icon: Building2, title: 'Real company logos', text: '3,400+ brands found automatically. Upload any missing one once.' },
   { icon: Languages, title: 'Pronunciation control', text: 'Fix how FASTag or NPCI is spoken once; it sticks for every reel.', wide: true },
   { icon: Captions, title: 'Built for mute', text: 'Word-timed captions and on-screen text carry the whole story.', wide: true },
-  { icon: CalendarClock, title: 'Publish & schedule', text: 'Straight to Instagram in one click, or at the time your audience is online.' },
+  { icon: Hash, title: 'Ready to post', text: 'Every reel comes with a post caption and hashtags. One-click Instagram publishing is coming soon.' },
 ];
 
 // The free trial card is fixed; paid credit packs come from the plan master (MongoDB `plans`, GET /api/plans).
-const TRIAL_PLAN = { name: 'Free trial', price: '₹0', note: 'to start', reels: '2 free credits', points: ['Full studio access', 'Hindi voice + captions', 'Reels carry a DYC Studio watermark', 'No card needed'] };
+const TRIAL_PLAN = { name: 'Free trial', price: '₹0', note: 'to start', reels: '2 free credits', points: ['Full studio access', 'Hinglish or English voice + captions', 'Reels carry a DYC Studio watermark', 'No card needed'] };
 const rupees = value => `₹${Number(value).toLocaleString('en-IN')}`;
 
 function usePlans() {
@@ -53,9 +53,9 @@ function usePlans() {
 
 const FAQS = [
   ['Do I need editing skills?', 'No. You type a topic (or paste a script), and DYC Studio writes, voices, animates and renders the reel. You can still edit any line before rendering.'],
-  ['Can DYC Studio post to Instagram for me?', 'Yes. Connect your Instagram Business or Creator account once with “Continue with Instagram” — no Facebook page needed. Then publish any finished reel in one click, or schedule it up to 10 days ahead. The caption and hashtags are written for you, and you can edit them. Publishing is free.'],
-  ['Which languages are supported?', 'Hindi and Hinglish narration today, with captions that keep your original words. More Indian languages are on the way.'],
-  ['Who owns the videos?', 'You do. Publish to Instagram from the studio, or download the MP4 and post it anywhere — YouTube Shorts, LinkedIn, WhatsApp.'],
+  ['Can DYC Studio post to Instagram for me?', 'Not yet — direct publishing is coming soon. Today you download the reel, copy the caption the studio wrote for it, and post it from the Instagram app. It takes about a minute. When publishing launches, it will be free.'],
+  ['Which languages are supported?', 'Hinglish and English. Pick the language, voice and speed in Preferences, and change them for any single reel. More Indian languages are on the way.'],
+  ['Who owns the videos?', 'You do. Download the MP4 and post it anywhere — Instagram, YouTube Shorts, LinkedIn, WhatsApp.'],
   ['Is it only for tech topics?', 'No. The story-explainer format works for tech, fintech, personal finance, business case studies, science and more.'],
   ['Do credits expire?', 'No. Plans are one-time credit packs: buy when you need them, and unused credits stay in your account. One credit makes one finished reel.'],
 ];
@@ -188,7 +188,7 @@ function IgGlyph({ size = 14 }) {
   );
 }
 
-/** Rendering → Reel ready → Posted to Instagram, on a loop. */
+/** Rendering → Reel ready → Ready to post, on a loop. */
 function RenderChip() {
   const [progress, setProgress] = useState(12);
   useEffect(() => {
@@ -199,7 +199,7 @@ function RenderChip() {
   return (
     <div className={`lp-chip lp-chip-render ${posted ? 'is-posted' : ''}`}>
       <span className="lp-chip-label">
-        {posted ? <><span className="lp-ig-dot"><IgGlyph size={11} /></span>Posted to Instagram</> : progress >= 100 ? 'Reel ready' : 'Rendering 1080×1920'}
+        {posted ? <><span className="lp-ig-dot"><IgGlyph size={11} /></span>Ready to post</> : progress >= 100 ? 'Reel ready' : 'Rendering 1080×1920'}
       </span>
       <span className="lp-chip-bar"><i style={{ width: `${Math.min(progress, 100)}%` }} /></span>
     </div>
@@ -234,21 +234,21 @@ function Hero({ demos }) {
             <span className="lp-word lp-gradient-text" style={{ animationDelay: '0.45s' }}>viral explainer reel.</span>
           </h1>
           <p className="lp-sub">
-            DYC Studio writes the story, speaks it in natural Hindi, animates every concept and renders a 9:16 reel — then posts it to Instagram for you. In minutes, not days.
+            DYC Studio writes the story, speaks it in natural Hinglish or English, animates every concept and renders a 9:16 reel with its post caption, ready to post. In minutes, not days.
           </p>
           <div className="lp-cta-row">
             <a href="/sign-up" className="lp-btn lp-btn-primary lp-btn-lg">Start free trial <ArrowRight size={16} /></a>
             <a href="#demos" className="lp-btn lp-btn-outline lp-btn-lg"><Play size={15} fill="currentColor" /> Watch demos</a>
           </div>
           <div className="lp-trust">
-            <span><Check size={14} /> 2 free reels</span><span><Check size={14} /> No card required</span><span><Check size={14} /> One-click Instagram posting</span>
+            <span><Check size={14} /> 2 free reels</span><span><Check size={14} /> No card required</span><span><Check size={14} /> Hinglish or English voice</span>
           </div>
         </div>
         <div className="lp-hero-visual" onMouseMove={tilt} onMouseLeave={untilt}>
           <div className="lp-phone-glow" />
           <div className="lp-tilt"><PhoneVideo demo={demo} muted={muted} onToggleSound={() => setMuted(value => !value)} className="lp-phone-hero" /></div>
           <div className="lp-chip lp-chip-a"><span className="lp-tick"><Check size={11} strokeWidth={3} /></span>Script written · 7 scenes</div>
-          <div className="lp-chip lp-chip-b"><span className="lp-tick"><Check size={11} strokeWidth={3} /></span>Hindi voice · word-timed</div>
+          <div className="lp-chip lp-chip-b"><span className="lp-tick"><Check size={11} strokeWidth={3} /></span>Voice · word-timed</div>
           <div className="lp-chip lp-chip-c"><span className="lp-tick"><Check size={11} strokeWidth={3} /></span>Real logos added</div>
           <RenderChip />
         </div>
@@ -398,8 +398,8 @@ function InstagramSection({ demos }) {
             <span className="lp-eyebrow">New · Instagram publishing</span>
             <span className="lp-ig-soon-pill"><i aria-hidden="true" />Launching Soon</span>
           </div>
-          <h2>Made in minutes.<br /><span className="lp-gradient-text">Posted in one click.</span></h2>
-          <p>Your reel doesn’t stop at a download. Send it straight to Instagram, or line up a week of posts and let DYC Studio publish them on time.</p>
+          <h2>Made in minutes.<br /><span className="lp-gradient-text">Soon: one-click posting.</span></h2>
+          <p>Coming soon: your reel won’t stop at a download. Send it straight to Instagram, or line up a week of posts and let DYC Studio publish them on time. Until then, download the reel and post it with the caption written for it.</p>
           <ul className="lp-ig-points">
             {points.map(({ icon: Icon, title, text }) => (
               <li key={title}><span className="lp-ig-icon"><Icon size={16} /></span><div><b>{title}</b><span>{text}</span></div></li>
@@ -459,7 +459,7 @@ function Features() {
           <div><strong>~5 min</strong><span>topic to finished reel</span></div>
           <div><strong>3,400+</strong><span>brand logos built in</span></div>
           <div><strong>1080×1920</strong><span>post-ready 9:16 MP4</span></div>
-          <div><strong>Hindi</strong><span>& Hinglish narration</span></div>
+          <div><strong>Hinglish</strong><span>& English narration</span></div>
         </div>
       </div>
     </section>
@@ -551,7 +551,7 @@ export function Footer() {
   return (
     <footer className="lp-footer">
       <div className="lp-container lp-footer-inner">
-        <div><Logo /><p>AI explainer reels for Indian creators — made, voiced and posted for you.</p></div>
+        <div><Logo /><p>AI explainer reels for Indian creators — written, voiced and made for you.</p></div>
         <div className="lp-footer-cols">
           {columns.map(([title, links]) => (
             <nav key={title} aria-label={title}><h4>{title}</h4>{links.map(([label, href]) => <a key={href} href={href}>{label}</a>)}</nav>

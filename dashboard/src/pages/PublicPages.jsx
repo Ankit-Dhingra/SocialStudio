@@ -50,9 +50,9 @@ function ContactBox() {
 // ─────────────────────────────── Pricing ───────────────────────────────
 function PricingPage({ signedIn }) {
   const credits = [
-    ['1 credit = 1 finished reel', 'Script, Hindi voice, animation, captions and the rendered 1080×1920 MP4.'],
+    ['1 credit = 1 finished reel', 'Script, Hinglish or English voice, animation, captions and the rendered 1080×1920 MP4.'],
     ['Credits never expire', 'Packs are one-time purchases, not subscriptions. Use them whenever you like.'],
-    ['Publishing is free', 'Posting or scheduling a finished reel to Instagram costs no credits.'],
+    ['Posting stays free', 'When direct Instagram publishing launches, posting or scheduling a reel will cost no credits.'],
     ['Fair credit-backs', 'If we can’t finish a reel because its pictures fail for about a day, the credit comes back automatically.'],
   ];
   return (

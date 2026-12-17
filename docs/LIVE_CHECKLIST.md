@@ -72,4 +72,5 @@ Rendering needs about 2 GB of memory, so the test set runs on a PC, not on the l
 | 17 Dec 2026 | Render voice settings deleted; old local database dropped; Cloudinary emptied (671 files, 3 folders) |
 | 17 Dec 2026 | `043201c` look previews, voice/speed/language choices, Ready to post · `0e5cb12` first-reel guide, iPhone scroll fix · `c3cc61b` moderation, Sentry, cost alert · `432766d` English reels. 115 tests pass |
 | 17 Dec 2026 | New iPhone mockup on the landing and sign-in pages; a full light redesign was tried and reverted at the owner's request |
+| 17 Dec 2026 | Landing, pricing and sign-in wording corrected: Instagram publishing "coming soon" (download and post today), languages Hinglish and English |
 | 17 Dec 2026 | Found: **Sarvam has no credits** (402 on every call; the live key is the same account), so making the voice fails on the live site until it is topped up |

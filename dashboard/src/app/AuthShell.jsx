@@ -52,7 +52,7 @@ function AuthPage({ mode }) {
             <h1>{mode === 'sign-up' ? <>Your first two reels<br />are on us.</> : <>Welcome back to<br />your reel studio.</>}</h1>
             <ul>
               <li><Check size={16} /> Story hooks, tech animations, real logos</li>
-              <li><Check size={16} /> Natural Hindi & Hinglish voice</li>
+              <li><Check size={16} /> Natural Hinglish or English voice</li>
               <li><Check size={16} /> Post-ready 1080×1920 MP4</li>
             </ul>
           </div>
