@@ -35,7 +35,7 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 | Admin panel | ✅ Done; real API prices not entered |
 | Website and legal pages | ✅ Live on dycstudio.in. Not live yet: iPhone 15 Pro mockup and honest Instagram/language wording. Real-phone check left |
 | Hosting | 🟡 Live on free services without rendering; Oracle blocked on the PAYG upgrade |
-| Automation with OpenAI | 🟡 Runs on Groq; OpenAI provider not written |
+| Automation with OpenAI | 🟡 OpenAI provider (`gpt-6.1-terra` script/outline, `gpt-6-luna` beats/moderation) built with Groq fallback; Gemini removed (`Ankit/finalPipeline`). Not tested live or merged yet |
 | Limits and safety | 🟡 Credits, concurrency, daily reel limit and watermark live. Moderation, Sentry and the cost alert built (Sentry free Developer plan, projects, warning email alert rule, `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel set up 18 Dec; activates live on merge). Image-regeneration cap left |
 | Voice | 🔴 Sarvam has no credits: voice fails everywhere until topped up |
 | Launch | ⬜ Not started |
@@ -88,7 +88,7 @@ The full lists below are ordered. The PRODUCTION_PLAN section with the steps is 
 - [x] Moderation of topics and scripts, Sentry, daily API-cost alert, English reels, onboarding, iPhone header fix, iPhone mockup: built on `feat/studio-upgrades`
 - [ ] Merge `feat/studio-upgrades` into `final/dycstudio` (every push there deploys); waits for the Sarvam top-up
 - [ ] When Meta approves: switch Instagram back on (plan §4.2, "Turning Instagram back on")
-- [ ] OpenAI provider behind a `.env` switch, then the 20-topic quality test
+- [x] OpenAI provider behind `.env` settings (`OPENAI_API_KEY`, `SCRIPT_MODEL`, `OUTLINE_MODEL`, `BEAT_MODEL`, `BEAT_REASONING_EFFORT`, `MODERATION_MODEL`) with Groq fallback; Gemini removed (`Ankit/finalPipeline`, 18 Dec). Live testing next
 - [ ] Merge `final/dycstudio` → `admin` → `main` (pull request); then point Render and Vercel at `main`
 - [x] Studio on phones and tablets (320–900 px): slide-in menu, phone layouts on every page, desktop unchanged (`dashboard/src/styles/studio-mobile.css`)
 - [x] Accurate iPhone 15 Pro mockup on the landing and sign-in pages (`feat/studio-upgrades`); a full landing redesign was tried and reverted at the owner's request, the earlier page and logo stay
@@ -213,6 +213,7 @@ The full lists below are ordered. The PRODUCTION_PLAN section with the steps is 
 
 | Date | Commit | What |
 |---|---|---|
+| 18 Dec 2026 | branch `Ankit/finalPipeline` | Added OpenAI Responses API provider (`src/modules/ai-script/openai-provider.ts`), wired OpenAI primary + Groq fallback across script, visual director (`OUTLINE_MODEL`/`BEAT_MODEL`/`BEAT_REASONING_EFFORT`), moderation, and API meter; removed `gemini-provider.ts` and Gemini references from `admin/server/usage.ts`, `.env.example`, and `render.yaml`; added `tests/openai-provider.test.ts`. Review fixes: cut-off answers rejected, no-credit 429s skip retries, moderation `minimal` effort / 500 tokens, script JSON mode, outline no longer reads the Groq `REEL_KIT_DIRECTOR_MODEL`, `MODERATION_MODEL` in `render.yaml`, admin price rows for outline and moderation models. 123 tests pass |
 | 18 Dec 2026 | branch `feat/studio-upgrades` | Mobile number popup on Credits → Buy (`BuyTab.jsx`), code-level sanity validation (`saneIndianMobile`), and unique per-user persistence in MongoDB `user_phones` (`src/modules/accounts/phones.ts`, `409` if number is already used by another account) |
 | 18 Dec 2026 | — | Sentry free Developer org `dyc-studio` created (no card/billing info); projects `dycstudio-api` (Node) and `dycstudio-web` (React) created; warning email alert rule added for `#dyc-studio`; `SENTRY_DSN` added in Render (redeploy + `/health` verified) and `VITE_SENTRY_DSN` added in Vercel Production (activates on next deploy/merge) |
 | 17 Dec 2026 | branch `feat/studio-upgrades` (`043201c`…`432766d`) | Look previews; voice, speed and language (Hinglish, English) choices; "Post it in 3 steps"; first-reel guide; iPhone stuck-header fix; moderation, Sentry, daily API-cost alert; English reels; accurate iPhone mockup on the landing page. 115 tests pass. Not merged or live yet |

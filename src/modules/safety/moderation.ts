@@ -1,6 +1,7 @@
 // Topic and script moderation: what a reel may be about, checked before a credit is taken and when the creator edits text.
-// One short AI check (the script model on Groq), cached per text. If the check itself fails (service down, rate limit), the
+// One short AI check (OpenAI when configured, Groq as fallback), cached per text. If the check itself fails (service down, rate limit), the
 // text is allowed and the failure is logged: an outage must not stop every creator. Clear cases are refused without a call.
+import { OpenAIProvider } from '../ai-script/openai-provider.js';
 import { GroqProvider } from '../ai-script/groq-provider.js';
 
 export interface ModerationResult { allowed: boolean; reason?: string; category?: string }
@@ -30,11 +31,26 @@ const cache = new Map<string, ModerationResult>();
 const cacheLimit = 500;
 
 function defaultCheck(): ModerationCheck | null {
-  const keys = process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY;
-  if (!keys) return null;
-  const provider = new GroqProvider(keys, process.env.MODERATION_MODEL || process.env.GROQ_MODEL || 'qwen/qwen3.8-27b');
-  return text => provider.generateJSON(`Text to check:\n"""\n${text}\n"""`, moderationPolicy, 12_000, undefined,
-    { jsonObjectMode: true, maxCompletionTokens: 120, reasoningEffort: 'low' });
+  const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
+  const groqKeys = process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY;
+  if (!openaiKey && !groqKeys) return null;
+  const runGroq = (text: string) => {
+    const provider = new GroqProvider(groqKeys!, process.env.GROQ_MODEL || 'qwen/qwen3.8-27b');
+    return provider.generateJSON(`Text to check:\n"""\n${text}\n"""`, moderationPolicy, 12_000, undefined,
+      { jsonObjectMode: true, maxCompletionTokens: 120, reasoningEffort: 'low' });
+  };
+  if (!openaiKey) return runGroq;
+  const openai = new OpenAIProvider(openaiKey, process.env.MODERATION_MODEL || 'gpt-6-luna');
+  return async text => {
+    try {
+      return await openai.generateJSON(`Text to check:\n"""\n${text}\n"""`, moderationPolicy,
+        { maxOutputTokens: 500, timeoutMs: 12_000, reasoningEffort: 'minimal', retries: 1 });
+    } catch (error) {
+      if (!groqKeys) throw error;
+      console.warn(`[Moderation] OpenAI check failed (${error instanceof Error ? error.message : error}), falling back to Groq...`);
+      return runGroq(text);
+    }
+  };
 }
 
 /** Reads the model's answer; anything unreadable counts as allowed. */
@@ -49,7 +65,7 @@ export function readVerdict(raw: string): ModerationResult {
   return { allowed: true };
 }
 
-/** Is this topic, angle or edited text allowed? `check` is for tests; by default the Groq script model is asked. */
+/** Is this topic, angle or edited text allowed? `check` is for tests; by default OpenAI is asked with Groq fallback. */
 export async function moderate(text: string, check: ModerationCheck | null = defaultCheck()): Promise<ModerationResult> {
   const clean = text.replace(/\s+/g, ' ').trim().slice(0, 4000);
   if (!clean || process.env.MODERATION === 'off') return { allowed: true };

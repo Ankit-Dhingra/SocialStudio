@@ -4,8 +4,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import mongoose, { Schema } from 'mongoose';
 
-export type ApiUnits = { inputTokens?: number; outputTokens?: number; characters?: number; seconds?: number; images?: number };
-export type ApiCallMatch = { provider: string; kind: 'text' | 'voice' | 'transliterate' | 'transcribe' | 'image'; model: string; units: ApiUnits; readUsage?: 'gemini' | 'openai' | 'whisper' | 'image' };
+export type ApiUnits = { inputTokens?: number; cachedInputTokens?: number; outputTokens?: number; characters?: number; seconds?: number; images?: number };
+export type ApiCallMatch = { provider: string; kind: 'text' | 'voice' | 'transliterate' | 'transcribe' | 'image'; model: string; units: ApiUnits; readUsage?: 'openai-responses' | 'openai' | 'whisper' | 'image' };
 
 const callSchema = new Schema({
   at: { type: Date, default: Date.now, index: true },
@@ -15,7 +15,7 @@ const callSchema = new Schema({
   ok: { type: Boolean, required: true },
   status: { type: Number, default: 0 },
   ms: { type: Number, default: 0 },
-  units: { inputTokens: Number, outputTokens: Number, characters: Number, seconds: Number, images: Number },
+  units: { inputTokens: Number, cachedInputTokens: Number, outputTokens: Number, characters: Number, seconds: Number, images: Number },
   reelId: { type: String, default: null, index: true },
   userId: { type: String, default: null, index: true },
 }, { versionKey: false, collection: 'api_calls' });
@@ -44,9 +44,8 @@ export function identifyApiCall(url: string, init?: RequestInit): ApiCallMatch |
   let parsed: URL;
   try { parsed = new URL(url); } catch { return null; }
   const { hostname: host, pathname: path } = parsed;
-  if (host === 'generativelanguage.googleapis.com') {
-    const model = decodeURIComponent(/\/models\/([^/:]+):generateContent/.exec(path)?.[1] ?? '');
-    return model ? { provider: 'gemini', kind: 'text', model, units: {}, readUsage: 'gemini' } : null;
+  if (host === 'api.openai.com' && path.endsWith('/responses')) {
+    return { provider: 'openai', kind: 'text', model: String(jsonBody(init).model ?? 'unknown'), units: {}, readUsage: 'openai-responses' };
   }
   if (host === 'api.groq.com' && path.endsWith('/chat/completions')) {
     return { provider: 'groq', kind: 'text', model: String(jsonBody(init).model ?? 'unknown'), units: {}, readUsage: 'openai' };
@@ -70,9 +69,10 @@ export function identifyApiCall(url: string, init?: RequestInit): ApiCallMatch |
 
 /** The billable units from a successful response. */
 export function usageFrom(kind: ApiCallMatch['readUsage'], data: any): ApiUnits {
-  if (kind === 'gemini') {
-    const usage = data?.usageMetadata ?? {};
-    return { inputTokens: usage.promptTokenCount ?? 0, outputTokens: (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0) };
+  if (kind === 'openai-responses') {
+    const usage = data?.usage ?? {};
+    const cached = usage.input_tokens_details?.cached_tokens ?? 0;
+    return { inputTokens: usage.input_tokens ?? 0, ...(cached ? { cachedInputTokens: cached } : {}), outputTokens: usage.output_tokens ?? 0 };
   }
   if (kind === 'openai') return { inputTokens: data?.usage?.prompt_tokens ?? 0, outputTokens: data?.usage?.completion_tokens ?? 0 };
   if (kind === 'whisper') return { seconds: Number(data?.duration) || 0 };

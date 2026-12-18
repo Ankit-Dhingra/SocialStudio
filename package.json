@@ -12,7 +12,7 @@
     "dev:admin": "npm --prefix admin/web run dev",
     "build:admin": "npm --prefix admin/web run build",
     "check": "tsc --noEmit",
-    "test": "tsx --test tests/kit.test.ts tests/voice.test.ts tests/theme-contrast.test.ts tests/script-versions.test.ts tests/picture-retry.test.ts tests/post-caption.test.ts tests/instagram.test.ts tests/contact.test.ts tests/payments.test.ts tests/purchases.test.ts tests/watermark.test.ts tests/moderation.test.ts tests/storage.test.ts tests/deploy.test.ts admin/tests/admin.test.ts admin/tests/cost-alert.test.ts"
+    "test": "tsx --test tests/kit.test.ts tests/voice.test.ts tests/theme-contrast.test.ts tests/script-versions.test.ts tests/picture-retry.test.ts tests/post-caption.test.ts tests/instagram.test.ts tests/contact.test.ts tests/payments.test.ts tests/purchases.test.ts tests/watermark.test.ts tests/moderation.test.ts tests/openai-provider.test.ts tests/storage.test.ts tests/deploy.test.ts admin/tests/admin.test.ts admin/tests/cost-alert.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",

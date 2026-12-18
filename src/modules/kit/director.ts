@@ -1,8 +1,8 @@
-// Visual director for the scene kit: copy-paste prompts (manual / ChatGPT) and the automatic director (Groq or Gemini).
+// Visual director for the scene kit: copy-paste prompts (manual / ChatGPT) and the automatic director (OpenAI, with Groq fallback).
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { GeminiProvider } from '../ai-script/gemini-provider.js';
+import { OpenAIProvider, type OpenAIReasoningEffort } from '../ai-script/openai-provider.js';
 import { GroqProvider, GroqRateLimitError } from '../ai-script/groq-provider.js';
 import type { ScriptSession } from '../ai-script/master-script-service.js';
 import { fullGuide, guideCues, guideImages, guideIntroFor, guideStructure, guideVocabulary, kindGuides } from './guide.js';
@@ -222,9 +222,24 @@ export function sourcePack(scriptPrompt: string) {
 
 // ------------------------------------------------------------------ automatic director
 export type Provider = { name: string; json(prompt: string, system: string, maxTokens: number, onWait?: (ms: number) => void): Promise<string> };
-/** Optional second provider for scenes the main one keeps failing (REEL_KIT_DIRECTOR_BACKUP_PROVIDER=gemini or groq). */
-function backupProvider(): Provider | undefined {
-  const choice = (process.env.REEL_KIT_DIRECTOR_BACKUP_PROVIDER || '').trim().toLowerCase();
+
+const hasGroqKey = () => Boolean((process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY || '').split(',').some(key => key.trim()));
+const reasoningEffort = (): OpenAIReasoningEffort => {
+  const raw = (process.env.BEAT_REASONING_EFFORT || 'low').trim().toLowerCase();
+  return raw === 'minimal' || raw === 'low' || raw === 'medium' || raw === 'high' ? raw : 'low';
+};
+const defaultDirectorChoice = () => {
+  const configured = (process.env.REEL_KIT_DIRECTOR_PROVIDER || process.env.REEL_DIRECTOR_PROVIDER || '').trim().toLowerCase();
+  if (configured === 'openai' || configured === 'groq') return configured;
+  return (process.env.OPENAI_API_KEY || '').trim() ? 'openai' : 'groq';
+};
+
+/** Optional second provider for scenes the main one keeps failing (defaults to Groq when OpenAI is primary). */
+function backupProvider(primaryName?: string): Provider | undefined {
+  const configured = (process.env.REEL_KIT_DIRECTOR_BACKUP_PROVIDER || '').trim().toLowerCase();
+  const choice = configured === 'openai' || configured === 'groq'
+    ? configured
+    : primaryName?.startsWith('openai:') && hasGroqKey() ? 'groq' : '';
   if (!choice) return undefined;
   try { return provider(choice, process.env.REEL_KIT_DIRECTOR_BACKUP_MODEL); } catch (error) {
     console.warn(`[Director] Backup provider "${choice}" is not usable: ${(error as Error).message}`);
@@ -232,13 +247,22 @@ function backupProvider(): Provider | undefined {
   }
 }
 
-function provider(override?: string, modelOverride?: string): Provider {
-  const choice = (override || process.env.REEL_KIT_DIRECTOR_PROVIDER || process.env.REEL_DIRECTOR_PROVIDER || 'groq').toLowerCase();
-  if (choice === 'gemini') {
-    const key = process.env.GEMINI_API_KEY;
-    if (!key) throw new Error('Set GEMINI_API_KEY for the Gemini visual director.');
-    const gemini = new GeminiProvider(key, modelOverride || (override ? undefined : process.env.REEL_KIT_DIRECTOR_MODEL) || 'gemini-2.5-flash');
-    return { name: `gemini:${gemini.modelName}`, json: (prompt, system) => gemini.generateJSON(prompt, system, 180_000) };
+function provider(override?: string, modelOverride?: string, effortOverride?: OpenAIReasoningEffort): Provider {
+  const choice = (override || defaultDirectorChoice()).toLowerCase();
+  if (choice === 'openai') {
+    const key = (process.env.OPENAI_API_KEY || '').trim();
+    if (!key) throw new Error('Set OPENAI_API_KEY for the OpenAI visual director.');
+    const model = modelOverride || (override ? undefined : process.env.OUTLINE_MODEL) || 'gpt-6.1-terra';
+    const openai = new OpenAIProvider(key, model);
+    return {
+      name: `openai:${openai.modelName}`,
+      json: (prompt, system, maxTokens, onWait) => openai.generateJSON(prompt, system, {
+        maxOutputTokens: maxTokens,
+        timeoutMs: 180_000,
+        reasoningEffort: effortOverride,
+        onWait,
+      }),
+    };
   }
   const keys = (process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY || '').split(',').map(key => key.trim()).filter(Boolean);
   if (!keys.length) throw new Error('Set GROQ_API_KEY for the automatic visual director, or use Manual.');
@@ -485,7 +509,10 @@ export type DirectorOptions = {
 export async function runAutomaticDirector(session: ScriptSession, onProgress: (p: DirectorProgress) => void, options: DirectorOptions = {}): Promise<{ spec: ReelSpec; model: string; issues: string[] }> {
   const { draft, clients, onDraft, deadline = Infinity, sceneBudgetMs = Infinity } = options;
   const ai = clients?.ai ?? provider();
-  const backup = clients ? clients.backup : backupProvider();
+  const beatAi = clients?.ai ?? (ai.name.startsWith('openai:')
+    ? provider('openai', process.env.BEAT_MODEL || 'gpt-6-luna', reasoningEffort())
+    : ai);
+  const backup = clients ? clients.backup : backupProvider(ai.name);
   const segments = segmentsFromSession(session as any);
   const job = directorJob(session, segments);
   const key = planDraftKey(session, segments);
@@ -515,8 +542,8 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     ].join('\n\n');
     let accepted: ReelBeat | undefined;
     let last: string[] = [];
-    // Four tries with fix-up notes, then a fresh round (clean prompt, the backup provider when one is set).
-    for (const [round, client, tries] of [[0, ai, 4], [1, backup ?? ai, 2]] as const) {
+    // Four tries with fix-up notes on the beat model, then a fresh round (clean prompt, the backup provider when one is set).
+    for (const [round, client, tries] of [[0, beatAi, 4], [1, backup ?? beatAi, 2]] as const) {
       let feedback = '';
       for (let attempt = 0; attempt < tries && !accepted && !outOfTime(); attempt++) {
         try {

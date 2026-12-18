@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { OpenAIProvider, OpenAIRateLimitError, OpenAIRequestError, extractResponseText } from '../src/modules/ai-script/openai-provider.js';
+
+const withMockFetch = async (fn: (calls: Array<{ url: string; body: any }>) => Promise<void>, responder: (callIndex: number, url: string, body: any) => Response) => {
+  const realFetch = globalThis.fetch;
+  const calls: Array<{ url: string; body: any }> = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    const index = calls.length;
+    calls.push({ url, body });
+    return responder(index, url, body);
+  }) as typeof fetch;
+  try {
+    await fn(calls);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+};
+
+test('OpenAIProvider sends Responses API JSON request with strict schema and reasoning effort', async () => {
+  await withMockFetch(
+    async calls => {
+      const provider = new OpenAIProvider('sk-test-key', 'gpt-6-luna');
+      let seenUsage: unknown;
+      const out = await provider.generateJSON('hello', 'system rule', {
+        maxOutputTokens: 250,
+        reasoningEffort: 'low',
+        responseJsonSchema: { name: 'verdict', schema: { type: 'object', properties: { allowed: { type: 'boolean' } }, required: ['allowed'], additionalProperties: false } },
+        onUsage: usage => { seenUsage = usage; },
+      });
+      assert.equal(out, '{"allowed":true}');
+      assert.deepEqual(seenUsage, { input_tokens: 10, output_tokens: 5 });
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].url, 'https://api.openai.com/v1/responses');
+      assert.equal(calls[0].body.model, 'gpt-6-luna');
+      assert.equal(calls[0].body.instructions, 'system rule');
+      assert.equal(calls[0].body.max_output_tokens, 250);
+      assert.deepEqual(calls[0].body.reasoning, { effort: 'low' });
+      assert.equal(calls[0].body.text.format.type, 'json_schema');
+      assert.equal(calls[0].body.text.format.strict, true);
+    },
+    () => new Response(JSON.stringify({
+      output_text: '{"allowed":true}',
+      usage: { input_tokens: 10, output_tokens: 5 },
+    }), { status: 200, headers: { 'content-type': 'application/json' } }),
+  );
+});
+
+test('OpenAIProvider retries on 429 and returns success on next attempt', async () => {
+  await withMockFetch(
+    async calls => {
+      const waits: number[] = [];
+      const provider = new OpenAIProvider('sk-test-key', 'gpt-6.1-terra');
+      const out = await provider.generateText('write script', 'system', { retries: 2, onWait: ms => waits.push(ms) });
+      assert.equal(out, 'Script ready');
+      assert.equal(calls.length, 2);
+      assert.equal(waits.length, 1);
+    },
+    index => index === 0
+      ? new Response(JSON.stringify({ error: { message: 'Rate limited' } }), { status: 429, headers: { 'retry-after': '0' } })
+      : new Response(JSON.stringify({ output: [{ type: 'message', content: [{ type: 'output_text', text: 'Script ready' }] }] }), { status: 200 }),
+  );
+});
+
+test('OpenAIProvider surfaces refusal and exhausts rate limit cleanly', async () => {
+  assert.throws(
+    () => extractResponseText({ output: [{ type: 'message', content: [{ type: 'refusal', refusal: 'Not allowed' }] }] }),
+    (err: unknown) => err instanceof OpenAIRequestError && err.status === 422 && /refused/i.test(err.message),
+  );
+
+  await withMockFetch(
+    async calls => {
+      const provider = new OpenAIProvider('sk-test-key', 'gpt-6.1-terra');
+      await assert.rejects(
+        () => provider.generateText('prompt', undefined, { retries: 0 }),
+        (err: unknown) => err instanceof OpenAIRateLimitError,
+      );
+      assert.equal(calls.length, 1);
+    },
+    () => new Response(JSON.stringify({ error: { message: 'Quota exceeded' } }), { status: 429 }),
+  );
+});
+
+test('a cut-off answer is an error even when part of the text came back', () => {
+  assert.throws(
+    () => extractResponseText({ status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output_text: '{"allowed": fal' }),
+    (err: unknown) => err instanceof OpenAIRequestError && err.status === 422 && !err.retryable && /max_output_tokens/.test(err.message),
+  );
+});
+
+test('no credit left (insufficient_quota) fails at once without waiting or retrying', async () => {
+  await withMockFetch(
+    async calls => {
+      const waits: number[] = [];
+      const provider = new OpenAIProvider('sk-test-key', 'gpt-6.1-terra');
+      await assert.rejects(
+        () => provider.generateText('prompt', undefined, { retries: 3, onWait: ms => waits.push(ms) }),
+        (err: unknown) => err instanceof OpenAIRequestError && err.status === 429 && !err.retryable,
+      );
+      assert.equal(calls.length, 1);
+      assert.equal(waits.length, 0);
+    },
+    () => new Response(JSON.stringify({ error: { message: 'You exceeded your current quota', type: 'insufficient_quota', code: 'insufficient_quota' } }), { status: 429 }),
+  );
+});
+
+test('moderation asks OpenAI with minimal effort and room for a full answer', async () => {
+  const saved = { openai: process.env.OPENAI_API_KEY, groqs: process.env.GROQ_API_KEYS, groq: process.env.GROQ_API_KEY, mod: process.env.MODERATION };
+  process.env.OPENAI_API_KEY = 'sk-test-key';
+  delete process.env.GROQ_API_KEYS; delete process.env.GROQ_API_KEY; delete process.env.MODERATION;
+  try {
+    const { moderate } = await import('../src/modules/safety/moderation.js');
+    await withMockFetch(
+      async calls => {
+        const result = await moderate('a unique test topic about toll plaza queues 7c1f');
+        assert.equal(result.allowed, false);
+        assert.equal(calls.length, 1);
+        assert.deepEqual(calls[0].body.reasoning, { effort: 'minimal' });
+        assert.ok(calls[0].body.max_output_tokens >= 500);
+        assert.equal(calls[0].body.text.format.type, 'json_object');
+      },
+      () => new Response(JSON.stringify({ status: 'completed', output_text: '{"allowed": false, "category": "other", "reason": "Test refusal."}' }), { status: 200 }),
+    );
+  } finally {
+    for (const [name, value] of [['OPENAI_API_KEY', saved.openai], ['GROQ_API_KEYS', saved.groqs], ['GROQ_API_KEY', saved.groq], ['MODERATION', saved.mod]] as const) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+  }
+});

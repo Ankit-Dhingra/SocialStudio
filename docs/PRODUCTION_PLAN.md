@@ -108,8 +108,8 @@ They are never written in chat, in a commit or in these docs. Agents list settin
 - Instagram: `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_CONFIG_ID`, `INSTAGRAM_TOKEN_KEY`.
   - The live server's `INSTAGRAM_TOKEN_KEY` is its own key, different from local. Never change it, or saved Instagram logins stop opening.
 - Payments: `CASHFREE_LIVE_APP_ID`, `CASHFREE_LIVE_SECRET_KEY`, `CASHFREE_TEST_APP_ID`, `CASHFREE_TEST_SECRET_KEY`.
-- AI: `GROQ_API_KEY`, `GROQ_API_KEYS`, `GROQ_MODEL`, `SARVAM_*`, `REEL_DIRECTOR_PROVIDER`, `GEMINI_*`. Optional: `DAILY_REEL_LIMIT` (default 10).
-- Safety and monitoring (from `feat/studio-upgrades`, all optional): `SENTRY_DSN` (Render) and `VITE_SENTRY_DSN` (Vercel) turn on error reports; `COST_ALERT_INR` (default 500) and `COST_ALERT` (`off` turns it off) for the daily API-cost alert; `MODERATION` (`off` turns it off) and `MODERATION_MODEL` (default `GROQ_MODEL`).
+- AI: `OPENAI_API_KEY`, `SCRIPT_MODEL`, `OUTLINE_MODEL`, `BEAT_MODEL`, `BEAT_REASONING_EFFORT`, `GROQ_API_KEY`, `GROQ_API_KEYS`, `GROQ_MODEL`, `SARVAM_*`, `REEL_DIRECTOR_PROVIDER`, `REEL_KIT_DIRECTOR_PROVIDER`, `REEL_KIT_DIRECTOR_BACKUP_PROVIDER`. Optional: `DAILY_REEL_LIMIT` (default 10).
+- Safety and monitoring (from `feat/studio-upgrades`, all optional): `SENTRY_DSN` (Render) and `VITE_SENTRY_DSN` (Vercel) turn on error reports; `COST_ALERT_INR` (default 500) and `COST_ALERT` (`off` turns it off) for the daily API-cost alert; `MODERATION` (`off` turns it off) and `MODERATION_MODEL` (OpenAI, default `gpt-6-luna`; the Groq fallback uses `GROQ_MODEL`). `REEL_KIT_DIRECTOR_MODEL` now sets only the Groq backup director's model.
 
 Every setting is described in `.env.example`.
 
@@ -176,10 +176,7 @@ Oracle Always Free Arm in Mumbai, 2 CPU / 12 GB.
 - After the move, Render, the UptimeRobot keep-awake and (optionally) Vercel retire.
 
 ### 3.5 Code work (any time)
-1. **OpenAI provider** behind a `.env` switch:
-   - script and scene plan on `gpt-5-mini` (retry the plan once with `gpt-5`);
-   - story image on `gpt-image-1-mini`;
-   - then a 20-topic test: 8 of 10 good without edits, under ₹20 a reel.
+1. **OpenAI provider (`Ankit/finalPipeline`, built 18 Dec):** Responses API provider (`src/modules/ai-script/openai-provider.ts`) with Groq fallback across script, visual director (`OUTLINE_MODEL`/`BEAT_MODEL`/`BEAT_REASONING_EFFORT`), and moderation; Gemini removed (`gemini-provider.ts`, `GEMINI_*` in `render.yaml`/`.env.example`, `admin/server/usage.ts`). Review fixes on 18 Dec: cut-off answers are errors (never half a JSON), no-credit 429s (`insufficient_quota`) switch to Groq at once, moderation uses `minimal` effort with 500 tokens, script calls use JSON mode, and the provider tests run in `npm test` (123 pass). Still to build/test: schemas, prompt-caching reorder, 2-picture switch, OpenAI picture option, redraw cap, and the QA test rounds.
 2. **Merges:** `final/dycstudio` → `admin`, then a pull request `admin` → `main` (`main` has split from `cashfree`: 69 commits behind, with 39 of its own from the old SocialStudio version, so expect conflicts).
    - Change Render and Vercel to `main` once it is merged.
 3. **Phone-size check:** the studio is responsive since 15 Dec (small-screen rules are in `dashboard/src/styles/studio-mobile.css`, imported last); the iPhone stuck-header fix is on `feat/studio-upgrades`. Left: one pass on real phones after the merge.

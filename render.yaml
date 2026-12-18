@@ -74,9 +74,17 @@ services:
         sync: false
       - key: GROQ_MODEL
         sync: false
-      - key: GEMINI_API_KEY
+      - key: OPENAI_API_KEY
         sync: false
-      - key: GEMINI_MODEL
+      - key: SCRIPT_MODEL
+        sync: false
+      - key: OUTLINE_MODEL
+        sync: false
+      - key: BEAT_MODEL
+        sync: false
+      - key: BEAT_REASONING_EFFORT
+        sync: false
+      - key: MODERATION_MODEL
         sync: false
       - key: SARVAM_API_KEY
         sync: false

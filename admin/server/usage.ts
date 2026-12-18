@@ -43,8 +43,11 @@ export const ApiPrices = mongoose.models.ApiPrices ?? mongoose.model('ApiPrices'
 
 /** The services this studio is set up to use (from .env, with the code's defaults), so prices can be entered before any call. */
 export function configuredModels(env = process.env): Array<Pick<PriceRow, 'provider' | 'kind' | 'model'>> {
-  const list: Array<Pick<PriceRow, 'provider' | 'kind' | 'model'>> = [
-    { provider: 'gemini', kind: 'text', model: env.GEMINI_MODEL || 'gemini-2.5-flash' },
+  return [
+    { provider: 'openai', kind: 'text', model: env.SCRIPT_MODEL || 'gpt-6.1-terra' },
+    { provider: 'openai', kind: 'text', model: env.OUTLINE_MODEL || 'gpt-6.1-terra' },
+    { provider: 'openai', kind: 'text', model: env.BEAT_MODEL || 'gpt-6-luna' },
+    { provider: 'openai', kind: 'text', model: env.MODERATION_MODEL || 'gpt-6-luna' },
     { provider: 'groq', kind: 'text', model: env.GROQ_MODEL || 'qwen/qwen3.8-27b' },
     { provider: 'groq', kind: 'text', model: env.REEL_KIT_DIRECTOR_MODEL || 'openai/gpt-oss-120b' },
     { provider: 'groq', kind: 'transcribe', model: 'whisper-large-v3' },
@@ -52,8 +55,6 @@ export function configuredModels(env = process.env): Array<Pick<PriceRow, 'provi
     { provider: 'sarvam', kind: 'transliterate', model: 'transliterate' },
     { provider: 'cloudflare', kind: 'image', model: env.REEL_KIT_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-klein-9b' },
   ];
-  if (env.REEL_KIT_DIRECTOR_MODEL?.startsWith('gemini')) list.splice(2, 1, { provider: 'gemini', kind: 'text', model: env.REEL_KIT_DIRECTOR_MODEL });
-  return list;
 }
 
 const keyOf = (row: { provider: string; kind: string; model: string }) => `${row.provider}|${row.kind}|${row.model}`;

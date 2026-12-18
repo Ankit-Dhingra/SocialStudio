@@ -6,6 +6,7 @@ import { brandName, scriptPrompt, scriptRequest } from './script-prompts.js';
 import { convertCreatorScriptToStoryboard, decodePastedScript, isCreatorScript, parseCustomScriptToStoryboard } from './custom-script-parser.js';
 import { completeScriptVersions } from './script-versions.js';
 import { cleanCaption, writeCaption } from './post-caption.js';
+import { OpenAIProvider } from './openai-provider.js';
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -682,12 +683,12 @@ function withSetup(setup: ReelSetup): ReelSetup {
 }
 
 export class MasterScriptService {
-  private geminiKey: string;
-  private model: string;
+  private readonly openaiKey: string;
+  private readonly scriptModel: string;
 
   constructor() {
-    this.geminiKey = process.env.GEMINI_API_KEY || '';
-    this.model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    this.openaiKey = (process.env.OPENAI_API_KEY || '').trim();
+    this.scriptModel = (process.env.SCRIPT_MODEL || process.env.OPENAI_MODEL || 'gpt-6.1-terra').trim();
   }
 
   /** Writes (or rewrites) the reel's Instagram caption from its script. */
@@ -697,48 +698,26 @@ export class MasterScriptService {
   }
 
   private async callLLM(prompt: string, systemInstruction: string): Promise<string> {
-    // 1. Try Gemini first if key available
-    if (this.geminiKey) {
+    // 1. Try OpenAI first if key is available
+    if (this.openaiKey) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.geminiKey}`;
-
-        const body = {
-          contents: [
-            {
-              role: 'user',
-              parts: [{ text: prompt }],
-            },
-          ],
-          systemInstruction: {
-            parts: [{ text: systemInstruction }],
-          },
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 8192,
-          },
-        };
-
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (text) return text;
-        } else {
-          console.warn(`[MasterScript] Gemini returned HTTP ${res.status}, falling back to Groq...`);
-        }
+        const openai = new OpenAIProvider(this.openaiKey, this.scriptModel);
+        const options = { maxOutputTokens: 8192, timeoutMs: 120_000, retries: 2 };
+        // JSON mode needs the word "JSON" in the request; every script, version and caption prompt asks for it.
+        return /json/i.test(`${systemInstruction}\n${prompt}`)
+          ? await openai.generateJSON(prompt, systemInstruction, options)
+          : await openai.generateText(prompt, systemInstruction, options);
       } catch (err: any) {
-        console.warn(`[MasterScript] Gemini request failed (${err.message}), falling back to Groq...`);
+        console.warn(`[MasterScript] OpenAI request failed (${err.message}), falling back to Groq...`);
       }
     }
 
-    // 2. High-speed Groq fallback with generous quota
-    const groqKey = process.env.GROQ_API_KEY;
-    if (groqKey) {
+    // 2. Groq fallback (supports comma-separated GROQ_API_KEYS or single GROQ_API_KEY)
+    const groqKeys = (process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY || '')
+      .split(',')
+      .map(key => key.trim())
+      .filter(Boolean);
+    for (const groqKey of groqKeys) {
       try {
         const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
@@ -755,6 +734,7 @@ export class MasterScriptService {
             temperature: 0.7,
             max_tokens: 8192,
           }),
+          signal: AbortSignal.timeout(120_000),
         });
 
         if (res.ok) {
@@ -769,7 +749,7 @@ export class MasterScriptService {
       }
     }
 
-    throw new Error('All LLM providers (Gemini & Groq) failed or rate limits exceeded.');
+    throw new Error('All LLM providers (OpenAI & Groq) failed or rate limits exceeded.');
   }
 
   async startScriptSession(topic: string, angle?: string, existingSessionId?: string, userId?: string, setup: ReelSetup = {}): Promise<ScriptSession> {

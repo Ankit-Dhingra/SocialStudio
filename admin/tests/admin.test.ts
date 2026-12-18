@@ -178,8 +178,8 @@ test('a closed banner comes back after its hours, or at once after an edit', asy
 test('the API meter recognises each paid AI call and only those', async () => {
   const { identifyApiCall, usageFrom } = await import('../../src/modules/usage/api-meter.js');
   const json = (body: object) => ({ method: 'POST', body: JSON.stringify(body) });
-  assert.deepEqual(identifyApiCall('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=x'),
-    { provider: 'gemini', kind: 'text', model: 'gemini-2.5-flash', units: {}, readUsage: 'gemini' });
+  assert.deepEqual(identifyApiCall('https://api.openai.com/v1/responses', json({ model: 'gpt-6.1-terra' })),
+    { provider: 'openai', kind: 'text', model: 'gpt-6.1-terra', units: {}, readUsage: 'openai-responses' });
   assert.equal(identifyApiCall('https://api.groq.com/openai/v1/chat/completions', json({ model: 'openai/gpt-oss-120b' }))?.model, 'openai/gpt-oss-120b');
   const form = new FormData(); form.append('model', 'whisper-large-v3');
   assert.equal(identifyApiCall('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', body: form })?.kind, 'transcribe');
@@ -189,8 +189,8 @@ test('the API meter recognises each paid AI call and only those', async () => {
   assert.equal(identifyApiCall('https://api.cashfree.com/pg/orders'), null);
   assert.equal(identifyApiCall('https://graph.instagram.com/me'), null);
   assert.equal(identifyApiCall('not a url'), null);
-  assert.deepEqual(usageFrom('gemini', { usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 20, thoughtsTokenCount: 30 } }), { inputTokens: 100, outputTokens: 50 },
-    'thinking tokens are billed as output');
+  assert.deepEqual(usageFrom('openai-responses', { usage: { input_tokens: 100, input_tokens_details: { cached_tokens: 40 }, output_tokens: 50 } }),
+    { inputTokens: 100, cachedInputTokens: 40, outputTokens: 50 }, 'OpenAI Responses usage records cached tokens');
   assert.deepEqual(usageFrom('openai', { usage: { prompt_tokens: 7, completion_tokens: 3 } }), { inputTokens: 7, outputTokens: 3 });
   assert.deepEqual(usageFrom('whisper', { duration: 31.5 }), { seconds: 31.5 });
 });
