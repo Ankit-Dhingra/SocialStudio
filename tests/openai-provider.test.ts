@@ -106,7 +106,7 @@ test('no credit left (insufficient_quota) fails at once without waiting or retry
   );
 });
 
-test('moderation asks OpenAI with low effort and room for a full answer', async () => {
+test('moderation asks OpenAI with no thinking effort and room for a full answer', async () => {
   const saved = { openai: process.env.OPENAI_API_KEY, groqs: process.env.GROQ_API_KEYS, groq: process.env.GROQ_API_KEY, mod: process.env.MODERATION };
   process.env.OPENAI_API_KEY = 'sk-test-key';
   delete process.env.GROQ_API_KEYS; delete process.env.GROQ_API_KEY; delete process.env.MODERATION;
@@ -117,8 +117,8 @@ test('moderation asks OpenAI with low effort and room for a full answer', async 
         const result = await moderate('a unique test topic about toll plaza queues 7c1f');
         assert.equal(result.allowed, false);
         assert.equal(calls.length, 1);
-        assert.deepEqual(calls[0].body.reasoning, { effort: 'low' });
-        assert.ok(calls[0].body.max_output_tokens >= 500);
+        assert.deepEqual(calls[0].body.reasoning, { effort: 'none' });
+        assert.ok(calls[0].body.max_output_tokens >= 200);
         assert.equal(calls[0].body.text.format.type, 'json_schema');
         assert.equal(calls[0].body.text.format.strict, true);
       },
@@ -189,4 +189,69 @@ test('runAutomaticDirector falls back immediately on outline provider error with
   assert.equal(result.model, 'groq:openai/gpt-oss-120b', 'reports backup model when outline fell back');
   assert.equal(result.spec.beats.length, 2);
   assert.ok(!backupPrompts[0].includes('insufficient_quota'), 'backup prompt must not contain primary provider error text');
+});
+
+test('a 422 cut-off answer on one beat retries OpenAI and does NOT switch later beats to Groq', async () => {
+  const { runAutomaticDirector } = await import('../src/modules/kit/director.js');
+  const session: any = {
+    id: 'session_422_retry',
+    topic: 'FASTag',
+    genre: 'tech',
+    language: 'hinglish',
+    storyboard: {
+      title: 'FASTag',
+      scenes: [
+        { narration: 'Toll plaza par ruko mat', caption: 'Toll plaza par ruko mat' },
+        { narration: 'Follow DYC Studio now', caption: 'Follow DYC Studio now' },
+      ],
+    },
+    timeline: {
+      segments: [
+        { startFrame: 0, durationInFrames: 120, wordFrames: [0, 20, 40, 60, 80] },
+        { startFrame: 120, durationInFrames: 120, wordFrames: [0, 30, 60, 90] },
+      ],
+    },
+  };
+  let beat0Attempts = 0;
+  let beat1PrimaryCalls = 0;
+  let backupCalls = 0;
+  let beat0RetrySawNote = false;
+  const result = await runAutomaticDirector(session, () => {}, {
+    clients: {
+      ai: {
+        name: 'openai:gpt-6.1-terra',
+        json: async prompt => {
+          if (prompt.includes('THIS BEAT (#0)')) {
+            beat0Attempts++;
+            if (beat0Attempts === 1) {
+              throw new OpenAIRequestError(422, 'OpenAI stopped before finishing (max_output_tokens).', false);
+            }
+            beat0RetrySawNote = /cut off/i.test(prompt);
+            return JSON.stringify({ shots: [{ scene: { kind: 'story', image: 'hook', focus: { x: 0.5, y: 0.45 }, grade: 'night' } }] });
+          }
+          if (prompt.includes('THIS BEAT (#1)')) {
+            beat1PrimaryCalls++;
+            return JSON.stringify({ shots: [{ scene: { kind: 'cta', kicker: 'TECH', line: 'Roz ek reel', followAt: '1@0' } }] });
+          }
+          return JSON.stringify({
+            header: { series: 'Tech', topic: 'FASTag' },
+            assets: [{ id: 'hook', prompt: 'An Indian car driving through a bright toll plaza gate at dusk.' }],
+            beats: [
+              { scenes: [0, 0], kind: 'story', intent: 'Hook at the toll plaza.' },
+              { scenes: [1, 1], kind: 'cta', intent: 'Closing follow line.' },
+            ],
+          });
+        },
+      },
+      backup: {
+        name: 'groq:openai/gpt-oss-120b',
+        json: async () => { backupCalls++; throw new Error('backup must not be called on a recoverable 422'); },
+      },
+    },
+  });
+  assert.equal(beat0Attempts, 2, 'beat 0 retries on OpenAI after 422');
+  assert.equal(beat0RetrySawNote, true, 'retry tells the model the previous answer was cut off');
+  assert.equal(beat1PrimaryCalls, 1, 'beat 1 stays on OpenAI');
+  assert.equal(backupCalls, 0, 'Groq backup is not used when OpenAI retry succeeds');
+  assert.equal(result.model, 'openai:gpt-6.1-terra');
 });

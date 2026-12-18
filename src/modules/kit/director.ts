@@ -441,6 +441,25 @@ export function repairOutlineBeats(beats: Outline['beats'], sceneCount: number):
   return out;
 }
 
+/** True only when retrying OpenAI cannot help (quota, auth, rate limit exhausted, timeout, outage, bad model/schema). Excludes 422 (cut-off/refusal). */
+function isProviderOutageError(error: unknown): boolean {
+  if (error instanceof OpenAIRateLimitError) return true;
+  if (error instanceof OpenAIRequestError) {
+    return error.status !== 422;
+  }
+  return false;
+}
+
+function feedbackForError(error: unknown, kind: 'outline' | 'beat'): string {
+  if (isProviderOutageError(error)) return '';
+  if (error instanceof OpenAIRequestError && error.status === 422) {
+    return /refused/i.test(error.message)
+      ? ''
+      : `Your previous ${kind} was cut off before finishing. Return a shorter, complete JSON object.`;
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
 /** Plans the outline (beats, kinds, story images) and normalises the fields the beats depend on. Falls back to backup on failure. */
 async function planOutline(ai: Provider, backup: Provider | undefined, session: ScriptSession, segments: NarrationSegment[], job: string, onProgress: (p: DirectorProgress) => void): Promise<{ outline: Outline; usedBackup: boolean }> {
   onProgress({ message: `Planning the reel outline (${ai.name})…`, completed: 0, total: 1 });
@@ -476,11 +495,15 @@ async function planOutline(ai: Provider, backup: Provider | undefined, session: 
         outline = candidate;
       } catch (error) {
         outlineError = (error as Error).message;
-        const isProviderError = error instanceof OpenAIRateLimitError || error instanceof OpenAIRequestError;
-        promptFix = isProviderError ? '' : outlineError;
-        console.warn(`[Director] Outline try ${attempt + 1} (${client.name}) failed: ${outlineError}`);
-        // On a provider/quota/network error from OpenAI with a backup ready, switch immediately instead of retrying a broken call.
-        if (roundIndex === 0 && backup && isProviderError) break;
+        const outage = isProviderOutageError(error);
+        promptFix = feedbackForError(error, 'outline');
+        if (error instanceof OpenAIRequestError && error.status === 400) {
+          console.error(`[Director] Outline schema/request rejected by OpenAI (400): ${outlineError}`);
+        } else {
+          console.warn(`[Director] Outline try ${attempt + 1} (${client.name}) failed: ${outlineError}`);
+        }
+        // Switch immediately to backup only when retrying the primary provider cannot help (quota, auth, outage, etc.).
+        if (roundIndex === 0 && backup && outage) break;
       }
     }
   }
@@ -591,9 +614,14 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
           else { last = result.issues; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${result.issues.slice(0, 12).join('\n- ')}`; }
         } catch (error) {
           last = [(error as Error).message];
-          const isProviderError = error instanceof OpenAIRateLimitError || error instanceof OpenAIRequestError;
-          feedback = isProviderError ? '' : `\n\nReturn valid JSON for the beat. Error: ${(error as Error).message}`;
-          if (round === 0 && backup && client !== backup && isProviderError) { activeBeatAi = backup; break; }
+          const outage = isProviderOutageError(error);
+          const fix = feedbackForError(error, 'beat');
+          feedback = fix ? `\n\nReturn valid JSON for the beat. Error: ${fix}` : '';
+          if (error instanceof OpenAIRequestError && error.status === 400) {
+            console.error(`[Director] Beat ${index} (${item.kind}) schema/request rejected by OpenAI (400): ${last[0]}`);
+          }
+          // Only move the rest of the reel to backup on a real provider outage/quota/auth/model error — never on a 422 cut-off or refusal.
+          if (round === 0 && backup && client !== backup && outage) { activeBeatAi = backup; break; }
         }
       }
       if (accepted && round === 1) issues.push(`Beat ${index} (scenes ${item.scenes.join('–')}) needed a fresh retry${backup ? ` on ${backup.name}` : ''}.`);

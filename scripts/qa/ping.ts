@@ -1,8 +1,12 @@
 // Checks that each configured AI key answers with one tiny request (no keys printed).
-// Run only when the owner approves the tiny spend (< ₹1): npx tsx scripts/qa/ping.ts
+// Run only when the owner approves the tiny spend (< ₹1):
+//   npx tsx scripts/qa/ping.ts
+//   npx tsx scripts/qa/ping.ts --schemas   (verifies all 17 OpenAI strict schemas are accepted by OpenAI)
 import dotenv from 'dotenv';
 import { envFile } from '../../src/bootstrap/env-file.mjs';
 import { OpenAIProvider } from '../../src/modules/ai-script/openai-provider.js';
+import { captionSchema, moderationSchema, nineKeyScriptSchema, techScriptSchema, type JsonSchemaSpec } from '../../src/modules/ai-script/schemas.js';
+import { beatSchemaFor, outlineSchema, sceneKindNames } from '../../src/modules/kit/schemas.js';
 
 dotenv.config({ path: envFile() });
 
@@ -18,6 +22,44 @@ async function pingOpenAI() {
     retries: 0,
   });
   return `OK (${model}: ${text.trim().slice(0, 20)})`;
+}
+
+async function pingSchemas() {
+  const key = (process.env.OPENAI_API_KEY || '').trim();
+  if (!key) { console.log('OpenAI schemas: MISSING (OPENAI_API_KEY)'); return; }
+  const model = (process.env.BEAT_MODEL || 'gpt-6-luna').trim();
+  const provider = new OpenAIProvider(key, model);
+  const specs: JsonSchemaSpec[] = [
+    techScriptSchema,
+    nineKeyScriptSchema,
+    captionSchema,
+    moderationSchema,
+    outlineSchema,
+    ...sceneKindNames.map(kind => beatSchemaFor(kind)),
+  ];
+  let failed = 0;
+  for (const spec of specs) {
+    try {
+      await provider.generateJSON('Return a tiny valid JSON object matching the schema.', 'Return valid JSON matching the schema.', {
+        maxOutputTokens: 600,
+        reasoningEffort: 'none',
+        timeoutMs: 20_000,
+        retries: 0,
+        responseJsonSchema: spec,
+      });
+      console.log(`OK   ${spec.name}`);
+    } catch (err: any) {
+      // A 422 (cut-off sample) still means OpenAI accepted the schema; a 400 means the schema itself was rejected.
+      if (err?.status === 422) {
+        console.log(`OK*  ${spec.name} (schema accepted; sample cut off: ${err.message})`);
+      } else {
+        failed++;
+        console.log(`FAIL ${spec.name}: ${err?.message ?? err}`);
+      }
+    }
+  }
+  console.log(`\nSchema check finished: ${specs.length - failed}/${specs.length} accepted by OpenAI (${model}).`);
+  if (failed > 0) process.exitCode = 1;
 }
 
 async function pingSarvam(): Promise<{ status: string; audio?: Buffer }> {
@@ -50,8 +92,10 @@ async function pingGroqWhisper(audio?: Buffer) {
   const key = (process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY || '').split(',')[0]?.trim();
   if (!key) return 'MISSING (GROQ_API_KEY)';
   if (!audio) return 'SKIPPED (no Sarvam audio clip)';
+  const speaker = (process.env.SARVAM_SPEAKER || 'sunny_hi_reels').trim();
   const form = new FormData();
   form.append('model', 'whisper-large-v3');
+  form.append('language', speaker.split('_')[1] === 'en' ? 'en' : 'hi');
   form.append('file', new Blob([new Uint8Array(audio)], { type: 'audio/wav' }), 'namaste.wav');
   const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
     method: 'POST',
@@ -72,6 +116,10 @@ function checkCloudflare() {
 }
 
 async function main() {
+  if (process.argv.includes('--schemas')) {
+    await pingSchemas();
+    return;
+  }
   try {
     console.log('OpenAI:     ', await pingOpenAI());
   } catch (err: any) {
