@@ -11,6 +11,8 @@ const twoShotSamePlace = 'The reference image is the previous shot of this story
 // The same story somewhere else (or years later): the reference is only for the people and the style.
 const newPlace = 'The reference image is an earlier shot of this story. Keep exactly the same people (same faces, hairstyles and skin tones; clothes and age only as this prompt says) and the same art style. The place, lighting, camera and action are new, as this prompt describes; do not copy the reference background.';
 
+const deviceOrientationNote = 'If a person holds a phone facing themselves, show only its plain matte back case toward the camera (never draw a glowing screen on the camera/back side).';
+
 /** Full image prompt for one story asset. A character sheet gets plain framing; a pose made from a sheet is told to keep the people the same. */
 export function storyImagePrompt(scene: string, theme?: string, options: { role?: 'character' | 'scene'; reference?: boolean; variant?: boolean; newPlace?: boolean; twoPictureMode?: boolean } = {}) {
   const keep = !options.reference || options.role === 'character'
@@ -18,7 +20,8 @@ export function storyImagePrompt(scene: string, theme?: string, options: { role?
     : options.variant
       ? (options.newPlace ? newPlace : options.twoPictureMode ? twoShotSamePlace : sameFrame)
       : keepSame;
-  return [scene.trim(), options.role === 'character' ? sheetFraming : '', themeImageStyle(theme), keep].filter(Boolean).join('\n\n');
+  const orientation = options.role === 'character' ? '' : deviceOrientationNote;
+  return [scene.trim(), options.role === 'character' ? sheetFraming : '', themeImageStyle(theme), orientation, keep].filter(Boolean).join('\n\n');
 }
 
 /** What a person pastes into ChatGPT (or any image tool) for one asset. */

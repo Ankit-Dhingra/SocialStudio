@@ -53,7 +53,7 @@ visitor ──► https://dycstudio.in   Vercel: landing page, legal pages, stud
 - **No reel rendering.** `RENDER_WORKER=off`, because Remotion and Chrome need about 2 GB and the free instance has 512 MB. Script, voice, scene plans, stills, payments, admin and Instagram publishing all work. Render jobs wait in the queue.
 - Render's free instance sleeps after 15 minutes without traffic. UptimeRobot keeps it awake. The first request after a sleep can still take about 30 seconds.
 - Vercel Hobby is for non-commercial use. Move to Oracle (or Vercel Pro) before real sales grow.
-- No paid AI keys yet: Groq and Sarvam are on free limits, and Flux pictures are off (`CLOUDFLARE_*` keys commented out).
+- No paid AI keys on live Render yet: Groq and Sarvam are on free/dev limits on live, and Flux pictures are off (`CLOUDFLARE_*` keys commented out on live). Locally on `Ankit/finalPipeline`, OpenAI (`$6` monthly cap), Sarvam (`₹64` balance), and Cloudflare free tier are active for testing; `guide.ts`, `genres.ts`, `style.ts`, and `director.ts` enforce crisp English on-screen visual labels across all 5 genres (keeping spoken language in voiceover/captions) and a generic matte-back phone orientation note.
 
 ### Deploying
 

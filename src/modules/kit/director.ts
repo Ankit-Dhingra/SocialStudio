@@ -434,7 +434,7 @@ ${mode === 'two'
 "beats": [ { "scenes": [first,last], "kind": "story|phone|cards|flow|record|window|chart|compare|stat|timeline|diagram|cta", "intent": "1–3 sentences: what is on screen, which names/values, which words trigger the changes" } ] }
 Beats cover every narration scene once, in order, each beat 1–3 scenes (one idea per beat).
 First beat = story hook (kind story), last = cta, the one before = story payoff (kind story, same image, warm). In between, use the genre's preferred scene kinds (best first: ${genreOf(genre).scenes.join(', ')}) and vary them: no two beats in a row of the same kind unless the idea continues.
-Write each intent concretely: the on-screen names, numbers and values from the script, and which spoken words trigger which change.`].join('\n\n');
+Write each intent concretely: name real apps/brands for "logo", list the crisp English on-screen labels/numbers/values from the script, prefer rich visual scenes ("phone" when showing an app experience, "compare"/"stat"/"chart"/"diagram"/"flow" with state changes), and say which spoken words trigger each change.`].join('\n\n');
 
 // Shared rules come before the beat-specific kind guide so OpenAI's prefix cache matches across beats (same prompt content, better order).
 export function beatSystem(kind: string, genre?: string, mode: StoryPictureMode = storyPictureMode()) {
@@ -445,7 +445,7 @@ export function beatSystem(kind: string, genre?: string, mode: StoryPictureMode 
     guideIntroFor(genre),
     guideCues,
     guideVocabulary,
-    'Values written like "≤26" in the reference are LENGTH LIMITS. Never output "≤…" — write real, short Roman-Hinglish/English text from the script.',
+    'Values written like "≤26" in the reference are LENGTH LIMITS. Never output "≤…" — write crisp, short English text grounded in the script (keep Hinglish for voiceover and captions).',
     (kindGuides[kind] ?? '') + framingNote,
     `## Your task now: ONE beat
 Return JSON: { "scenes": [first,last], "shots": [ { "scene": { "kind": "${kind}", ... } } ] } — usually one shot. Every cue must use the numbered words of THIS beat's scenes only.`,

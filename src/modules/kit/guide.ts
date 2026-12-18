@@ -24,8 +24,9 @@ The kit renders the look automatically (the reel's theme: colours, fonts, cards,
 - One action at a time: one thing moves or appears, THEN the next. Never animate two unrelated things on the same word.
 - Continuity: reuse the script's own names and values (₹180, "Rahul", "10:00 AM", "1857") in the story, the explanation and the payoff. Nodes keep the same id inside a scene.
 - Accuracy: show only what the narration says. Mark illustrations honestly (sub: "example", "simplified"). No invented internals, no invented numbers.
-- Headings: a short Roman Hinglish phrase of 2–6 words ("Toll kaise katta hai", "Paisa double kab"), under ~26 characters so they stay on one big line. Never a single translated word.
-- Text: Roman Hinglish or short English terms on screen ("Paisa double", "ACK ✓"). Never Devanagari on screen. Keep labels short (limits below are enforced).
+- Headings: a short, crisp **English** phrase of 2–5 words (e.g. "Local demand", "City map", "How it works"), under ~26 characters so it stays on one big line. Never a single vague word, and never translate UI headings into Hinglish.
+- Text: crisp, scannable **English ONLY** for all on-screen visual labels, nodes, cards, charts, records, chips, sub-labels, and verdicts (voiceover and bottom captions keep the reel's spoken language). Never Devanagari on screen. Keep labels short (limits below are enforced).
+- Visual richness (motion-design quality): make scenes feel alive like a top explainer reel — use real brand "logo"s whenever a named company/product appears, add "sub" numbers/states when the narration gives them, and use rich widgets ("phone" screens, "counter", "gauges", "notifications", moving "packet"s, "state" changes, "focusChip") whenever they fit the narration. Never settle for bare, sparse boxes.
 - Real logos: whenever something on screen is a real company or product (PhonePe, HDFC Bank, Zerodha, NASA, Uber), set "logo" to its proper name. The studio finds the official logo automatically; generic things use an icon instead.
 - Cover every narration scene exactly once, in order, with beats.
 
@@ -181,7 +182,7 @@ ${Object.entries(iconGroups).map(([group, names]) => `  ${group}: ${names.join('
 sub (under a label): one short fact the narration gives, such as a number, a role or a state ("₹50 per car", "Toll plaza", "Offline"). Never the icon, the shape or the box kind ("server", "database", "cylinder", "device"), and never the label again; leave it out rather than repeat.
 logo: the company/product name as people write it ("HDFC Bank", "Google Pay", "Apache Kafka"). Use it for every real brand; omit it for generic components (they get an icon).
 Kicker convention: follow the genre's kicker style above (e.g. "❌ PROBLEM", "✓ THE FIX", "01 · <IDEA>").
-Headings & values: NEVER use generic filler headings like "Possible design" or "Overview" — name what THIS specific step does. Never repeat a label inside its value ("Citywide orders" → "Orders"), and never write vague placeholder values ("Count", "Check", "Available", "Status") — write concrete states, short rules, or numbers from the narration.`;
+Headings & values: use crisp **English** only on screen (keep Hinglish for voiceover and bottom captions). NEVER use generic filler headings like "Possible design" or "Overview" — name what THIS specific step does. Never repeat a label inside its value ("Citywide orders" → "Orders"), and never write vague placeholder values ("Count", "Check", "Available", "Status") — write concrete states, short rules, or numbers from the narration.`;
 
 export const guideImages = `## Images (assets, max 10)
 - CHARACTER SHEETS FIRST: one asset per recurring person (or group), { "id": "rahul-sheet", "role": "character", "prompt": "<the character bible>" }. The character bible fixes the look: age, build, face, hair, skin tone, exact clothes and colours, accessories ("Rahul: 26, slim, short neat black hair, light stubble, mustard-yellow hoodie over a white T-shirt, dark blue jeans, white sneakers, black digital watch"). A sheet is never shown; it is the reference for every pose.

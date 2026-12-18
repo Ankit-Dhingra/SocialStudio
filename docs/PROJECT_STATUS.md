@@ -35,7 +35,7 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 | Admin panel | ✅ Done; real API prices not entered |
 | Website and legal pages | ✅ Live on dycstudio.in. Not live yet: iPhone 15 Pro mockup and honest Instagram/language wording. Real-phone check left |
 | Hosting | 🟡 Live on free services without rendering; Oracle blocked on the PAYG upgrade |
-| Automation with OpenAI | 🟡 OpenAI provider (`gpt-6.1-terra` script/outline, `gpt-6-luna` beats/moderation) built with Groq fallback; Gemini removed (`Ankit/finalPipeline`). Not tested live or merged yet |
+| Automation with OpenAI | 🟡 OpenAI provider (`gpt-6.1-terra` script/outline, `gpt-6-luna` beats/moderation) built with Groq fallback; Gemini removed (`Ankit/finalPipeline`). Scripts locked on `gpt-6.1-terra`; English-only visual guide + Luna-vs-Terra Zomato beat comparison done (Luna ₹0.86 vs Terra ₹7.90, 0 fallbacks). Not merged yet |
 | Limits and safety | 🟡 Credits, concurrency, daily reel limit and watermark live. Moderation, Sentry and the cost alert built (Sentry free Developer plan, projects, warning email alert rule, `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel set up 18 Dec; activates live on merge). Image-regeneration cap left |
 | Voice | 🔴 Sarvam has no credits: voice fails everywhere until topped up |
 | Launch | ⬜ Not started |
@@ -88,7 +88,7 @@ The full lists below are ordered. The PRODUCTION_PLAN section with the steps is 
 - [x] Moderation of topics and scripts, Sentry, daily API-cost alert, English reels, onboarding, iPhone header fix, iPhone mockup: built on `feat/studio-upgrades`
 - [ ] Merge `feat/studio-upgrades` into `final/dycstudio` (every push there deploys); waits for the Sarvam top-up
 - [ ] When Meta approves: switch Instagram back on (plan §4.2, "Turning Instagram back on")
-- [x] OpenAI provider behind `.env` settings (`OPENAI_API_KEY`, `SCRIPT_MODEL`, `OUTLINE_MODEL`, `BEAT_MODEL`, `BEAT_REASONING_EFFORT`, `MODERATION_MODEL`) with Groq fallback; Gemini removed (`Ankit/finalPipeline`, 18 Dec). Live testing next
+- [x] OpenAI provider behind `.env` settings (`OPENAI_API_KEY`, `SCRIPT_MODEL`, `OUTLINE_MODEL`, `BEAT_MODEL`, `BEAT_REASONING_EFFORT`, `MODERATION_MODEL`) with Groq fallback; Gemini removed (`Ankit/finalPipeline`, 18 Dec). Live script tests locked **`gpt-6.1-terra`**; Zomato visual plan v2 (English-only UI labels + richness rules across all 5 genres + `deviceOrientationNote`) verified live comparing `gpt-6-luna` vs `gpt-6.1-terra` beats on the same Terra outline (19 Dec): Luna ₹0.86 vs Terra ₹7.90, 0 fallbacks. Three renderer/guide bugs flagged for fix (`flow` bottom `note` behind captions, mid-word clipping, `story` payoff bar stacking / cylinder label width)
 - [ ] Merge `final/dycstudio` → `admin` → `main` (pull request); then point Render and Vercel at `main`
 - [x] Studio on phones and tablets (320–900 px): slide-in menu, phone layouts on every page, desktop unchanged (`dashboard/src/styles/studio-mobile.css`)
 - [x] Accurate iPhone 15 Pro mockup on the landing and sign-in pages (`feat/studio-upgrades`); a full landing redesign was tried and reverted at the owner's request, the earlier page and logo stay

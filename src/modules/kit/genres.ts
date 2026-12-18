@@ -46,7 +46,7 @@ export const genres: Record<GenreId, Genre> = {
     looks: 'store look: "cylinder" (database, queue, cache) by default; "box" for a warehouse or parcel store; "vault" for secure storage.',
     icons: ['server', 'database', 'smartphone', 'cloud', 'cpu', 'router', 'shield-check', 'key-round', 'clock', 'wifi', 'wifi-off', 'zap', 'cog', 'git-branch', 'globe'],
     rules: ['Servers, databases, packets and queues are welcome here.'],
-    kickers: '"❌ PROBLEM", "❌ NAIVE APPROACH", "✓ THE FIX", "FLOW", "01 · <PRINCIPLE>", "✓ ASLI ENGINEERING"',
+    kickers: '"❌ PROBLEM", "❌ NAIVE APPROACH", "✓ THE FIX", "FLOW", "01 · <PRINCIPLE>", "✓ HOW IT WORKS"',
   },
   finance: {
     id: 'finance', label: 'Finance', description: 'Money, investing, loans, tax and the economy',
@@ -63,7 +63,7 @@ export const genres: Record<GenreId, Genre> = {
       'Show growth with "chart" and big amounts with "stat"; compare options with "compare".',
       'Never give personal investment advice on screen; show how it works.',
     ],
-    kickers: '"❌ GALTI", "✓ SAHI TARIKA", "HISAAB", "01 · <RULE>", "✓ ASLI GAME"',
+    kickers: '"❌ MISTAKE", "✓ SMART MOVE", "THE MATH", "01 · <RULE>", "✓ KEY TAKEAWAY"',
   },
   science: {
     id: 'science', label: 'Science', description: 'How nature, the body and the universe work',
@@ -79,7 +79,7 @@ export const genres: Record<GenreId, Genre> = {
       'Accuracy first: show only what the narration says; label simplifications ("simplified").',
       'Use "diagram" to name the parts of the thing, "cards" or "flow" for the process in order.',
     ],
-    kickers: '"KYA HOTA HAI?", "ANDAR KA SCENE", "STEP 1", "✓ ISLIYE", "😮 FACT"',
+    kickers: '"WHY IT HAPPENS", "INSIDE LOOK", "STEP 1", "✓ RESULT", "😮 FACT"',
   },
   facts: {
     id: 'facts', label: 'Facts', description: 'Surprising facts, records and comparisons',
@@ -95,7 +95,7 @@ export const genres: Record<GenreId, Genre> = {
       'Make every big number relatable with a "compare" ("Mount Everest × 3", "India ki aabadi se zyada").',
       'Only facts the narration states; no invented numbers.',
     ],
-    kickers: '"😮 FACT", "SOCHO ZARA", "COMPARE KARO", "✓ ISLIYE"',
+    kickers: '"😮 FACT", "COMPARE", "SCALE CHECK", "✓ WHY IT MATTERS"',
   },
   history: {
     id: 'history', label: 'History', description: 'Stories from the past and how they shaped today',
@@ -111,7 +111,7 @@ export const genres: Record<GenreId, Genre> = {
       'No servers, databases or app screens.',
       'Dates, names and numbers only as the narration says them; mark disputed points ("maana jaata hai").',
     ],
-    kickers: '"📜 SAAL 1857", "KAHANI", "TURNING POINT", "✓ AAJ KA ASAR"',
+    kickers: '"📜 KEY YEAR", "STORY", "TURNING POINT", "✓ IMPACT TODAY"',
   },
 };
 
