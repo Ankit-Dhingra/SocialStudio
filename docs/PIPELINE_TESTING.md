@@ -39,7 +39,7 @@ $1 = ₹90. Costs are estimates from measured reel sizes (LIVE_CHECKLIST B).
 
 | Account | Money | Planned use | Hard stop |
 |---|---|---|---|
-| OpenAI | $5 (₹450), the only paid AI account | 40 scripts (≈ ₹110), 20 dry plans (≈ ₹70), 5 voiced reels' plans + 10 picture variants (≈ ₹40), about 12 OpenAI pictures for the picture comparison (≈ ₹45), moderation set (≈ ₹2), re-runs after fixes (≈ ₹100) | Stop at $4.50 used; keep $0.50 for the final check |
+| OpenAI | $5 (₹450), the only paid AI account | 40 scripts (≈ ₹110), 20 dry plans (≈ ₹70), 5 voiced reels' plans + 10 picture variants (≈ ₹40), 4 OpenAI pictures for a small picture comparison, 1–2 reels only (≈ ₹15), moderation set (≈ ₹2), re-runs after fixes (≈ ₹100) | Stop at $4.50 used; keep $0.50 for the final check |
 | Sarvam | ₹100 (50,000 characters) | Voice samples (≈ 2,000 chars), 5 voiced test scripts (≈ 10,000), pronunciation checks (≈ 5,000), re-voicing after fixes (≈ 10,000), final check (≈ 10,000) | Stop at ₹85 used |
 | Cloudflare pictures | Free 10,000 neurons a day (resets 00:00 UTC) ≈ **5 klein-9b pictures a day** at 1088×1920 ($0.015 first MP + $0.002 per extra MP + $0.002 per MP of reference input ≈ $0.017–0.021, ₹1.5–1.9 a picture; checked 18 Dec). Past that: Workers Paid ($5 a month) or AI Gateway credits (any amount, +5% fee, credit/debit card only; calls must go through an AI Gateway set to Unified billing) | Way A: 5 reels × 3 pictures; way B: 5 reels × 2 pictures; redraws ≈ 5 → about 30 pictures, spread over 6 days on the free amount (≈ ₹55 if paid) | Stay on the free amount; owner confirms before paying |
 | Gemini pictures | Not used: Gemini also needs a $5 minimum prepay (checked 18 Dec) | — | — |
@@ -266,7 +266,7 @@ If the beat model fails these, try `BEAT_REASONING_EFFORT=medium` on the 5 worst
 
 ### 6.4 Round 4: full reels (10 reels = 5 topics × way A and way B)
 
-For each of topics 1–5: plan with `classic`, make pictures, make stills, render. Then plan again with `two`, make pictures, make stills, render. Same voice for both. Also draw the `two` pictures of all 5 topics with OpenAI `gpt-image-2.6-flare` at medium (and topics 1–2 at low, to see if low is good enough), make stills with them, and render the best 2 (≈ 12 pictures, ≈ ₹45). Compare Flux and OpenAI side by side on the same frames.
+For each of topics 1–5: plan with `classic`, make pictures, make stills, render. Then plan again with `two`, make pictures, make stills, render. Same voice for both. **All test pictures come from Cloudflare `flux-2-klein-9b`** (the model to ship). OpenAI pictures are only a small side check: the `two` pictures of topics 1 and 2 with `gpt-image-2.6-flare` at medium (4 pictures, ≈ ₹15), stills only, compared with the Flux stills of the same frames. No more OpenAI pictures than that: they cost more per reel.
 
 Render locally (never on the live server): the studio's render button, or the render route. Then run `npx tsx scripts/qa/reel-check.ts <file>` on every MP4.
 
