@@ -5,7 +5,7 @@ import { cleanPastedText } from '../dashboard/src/lib/paste-clean.js';
 import { KitCueError, cueFrame, normalizeSpec, resolveReel, type NarrationSegment } from '../src/modules/kit/resolve.js';
 import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
 import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';
-import { autoFit, repairOutlineBeats, devanagariHeadingIssues, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
+import { autoFit, cleanDisplayPunctuation, repairOutlineBeats, devanagariHeadingIssues, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
 import { reelBeat } from '../src/modules/kit/reel-spec.js';
 import { toHinglish } from '../src/modules/video/hinglish-text.js';
 
@@ -367,4 +367,39 @@ test('a look on a node that is not a store is repaired', () => {
     { label: 'Phone', look: 'shiny' }, { label: 'Ledger', kind: 'store', look: 'book' },
   ]);
   assert.deepEqual([a, b, c, d], [{ label: 'Bank server', kind: 'service' }, { label: 'Wallet', look: 'wallet', kind: 'store' }, { label: 'Phone' }, { label: 'Ledger', kind: 'store', look: 'book' }]);
+});
+
+test('qualityIssues catches generic headings, echo compare values, and vague record placeholders; punctuation is trimmed', () => {
+  const badCompare: any = cleanDisplayPunctuation({
+    scenes: [0, 0],
+    shots: [{
+      scene: {
+        kind: 'compare',
+        title: { text: 'Possible design;' },
+        left: { label: 'Citywide orders', value: 'Orders', tone: 'cyan', at: '0@0' },
+        right: { label: 'Available riders', value: '10', tone: 'green', at: '0@1' },
+        verdict: { text: 'Kuch ilaakon mein baarish;', tone: 'amber', at: '0@2' },
+      },
+    }],
+  });
+  assert.equal(badCompare.shots[0].scene.title.text, 'Possible design');
+  assert.equal(badCompare.shots[0].scene.verdict.text, 'Kuch ilaakon mein baarish');
+  const compareIssues = qualityIssues(badCompare);
+  assert.ok(compareIssues.some(msg => /too generic/.test(msg)));
+  assert.ok(compareIssues.some(msg => /repeats the label/.test(msg)));
+
+  const badRecord: any = {
+    scenes: [0, 0],
+    shots: [{
+      scene: {
+        kind: 'record',
+        title: { text: 'Cell state' },
+        header: { who: 'Cell', text: 'Local' },
+        fields: [{ key: 'Demand', value: 'Count', tone: 'cyan' }, { key: 'Freshness', value: 'Last 60s', tone: 'green' }],
+      },
+    }],
+  };
+  const recordIssues = qualityIssues(badRecord);
+  assert.equal(recordIssues.length, 1);
+  assert.match(recordIssues[0], /vague placeholder/);
 });

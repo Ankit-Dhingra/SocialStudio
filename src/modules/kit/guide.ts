@@ -180,7 +180,8 @@ icon: exactly one name from this list (no other names exist). Pick the one that 
 ${Object.entries(iconGroups).map(([group, names]) => `  ${group}: ${names.join(', ')}`).join('\n')}
 sub (under a label): one short fact the narration gives, such as a number, a role or a state ("₹50 per car", "Toll plaza", "Offline"). Never the icon, the shape or the box kind ("server", "database", "cylinder", "device"), and never the label again; leave it out rather than repeat.
 logo: the company/product name as people write it ("HDFC Bank", "Google Pay", "Apache Kafka"). Use it for every real brand; omit it for generic components (they get an icon).
-Kicker convention: follow the genre's kicker style above (e.g. "❌ PROBLEM", "✓ THE FIX", "01 · <IDEA>").`;
+Kicker convention: follow the genre's kicker style above (e.g. "❌ PROBLEM", "✓ THE FIX", "01 · <IDEA>").
+Headings & values: NEVER use generic filler headings like "Possible design" or "Overview" — name what THIS specific step does. Never repeat a label inside its value ("Citywide orders" → "Orders"), and never write vague placeholder values ("Count", "Check", "Available", "Status") — write concrete states, short rules, or numbers from the narration.`;
 
 export const guideImages = `## Images (assets, max 10)
 - CHARACTER SHEETS FIRST: one asset per recurring person (or group), { "id": "rahul-sheet", "role": "character", "prompt": "<the character bible>" }. The character bible fixes the look: age, build, face, hair, skin tone, exact clothes and colours, accessories ("Rahul: 26, slim, short neat black hair, light stubble, mustard-yellow hoodie over a white T-shirt, dark blue jeans, white sneakers, black digital watch"). A sheet is never shown; it is the reference for every pose.

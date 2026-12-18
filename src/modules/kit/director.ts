@@ -22,6 +22,29 @@ const minimumItems: Partial<Record<string, { field: string; min: number; hint: s
   timeline: { field: 'items', min: 3, hint: 'a timeline needs at least 3 dated points; add one from the narration or use another scene kind' },
   flow: { field: 'nodes', min: 2, hint: 'a flow needs at least 2 nodes and a link between them' },
 };
+const genericHeadingPattern = /^(possible\s+(design|system|flow|approach|solution)|example\s+design|the\s+system|overview)$/i;
+const lazyRecordValues = new Set(['count', 'check', 'value', 'status', 'data', 'info', 'item', 'detail', 'available', 'yes', 'no']);
+const normText = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+const trimTrailingPunct = (obj: any, key: string) => {
+  if (typeof obj?.[key] === 'string') {
+    const cleaned = obj[key].trim().replace(/[;,]+$/g, '').trim();
+    if (cleaned && cleaned !== obj[key]) obj[key] = cleaned;
+  }
+};
+
+/** Strips stray trailing semicolons/commas from display text so titles and verdicts look crisp. */
+export function cleanDisplayPunctuation(raw: any) {
+  for (const shot of raw?.shots ?? []) {
+    const scene = shot?.scene;
+    if (!scene) continue;
+    trimTrailingPunct(scene.title, 'text');
+    trimTrailingPunct(scene.verdict, 'text');
+    trimTrailingPunct(scene.note, 'text');
+    for (const t of scene.titles ?? []) trimTrailingPunct(t, 'text');
+  }
+  return raw;
+}
+
 /** Rules a plan must meet beyond the format: problems the viewer would see. Each issue goes back to the model to fix. */
 export function qualityIssues(beat: ReelBeat): string[] {
   const issues: string[] = [];
@@ -29,6 +52,32 @@ export function qualityIssues(beat: ReelBeat): string[] {
     const scene = shot.scene as any;
     const rule = minimumItems[scene.kind];
     if (rule && (scene[rule.field]?.length ?? 0) < rule.min) issues.push(`shots.${i}.scene.${rule.field}: ${rule.hint}.`);
+
+    const titles = [...(scene.title?.text ? [scene.title.text] : []), ...((scene.titles ?? []).map((t: any) => t?.text).filter(Boolean))];
+    for (const text of titles) {
+      if (genericHeadingPattern.test(String(text).trim())) {
+        issues.push(`shots.${i}.scene.title: "${text}" is too generic — write what THIS specific step does (never repeat "Possible design").`);
+      }
+    }
+
+    if (scene.kind === 'compare') {
+      for (const side of ['left', 'right'] as const) {
+        const label = normText(scene[side]?.label);
+        const value = normText(scene[side]?.value);
+        if (value && label && (label === value || (value.length >= 4 && label.includes(value)))) {
+          issues.push(`shots.${i}.scene.${side}.value: "${scene[side].value}" just repeats the label "${scene[side].label}" — write a concrete state, difference, or number from the narration.`);
+        }
+      }
+    }
+
+    if (scene.kind === 'record') {
+      for (const [j, field] of (scene.fields ?? []).entries()) {
+        const val = normText(field?.value);
+        if (lazyRecordValues.has(val)) {
+          issues.push(`shots.${i}.scene.fields[${j}].value: "${field.value}" is a vague placeholder — write a concrete short value, condition, or state from the narration.`);
+        }
+      }
+    }
   });
   return issues;
 }
@@ -390,7 +439,7 @@ Write each intent concretely: the on-screen names, numbers and values from the s
 // Shared rules come before the beat-specific kind guide so OpenAI's prefix cache matches across beats (same prompt content, better order).
 export function beatSystem(kind: string, genre?: string, mode: StoryPictureMode = storyPictureMode()) {
   const framingNote = mode === 'two' && kind === 'story'
-    ? '\n\nCamera framing (two-picture mode): use only the 2 story images ("story" and "story-2"). Set "frame": "wide" | "medium" | "close" on the scene and poses, cutting on spoken words so no single framing is held longer than 4 seconds.'
+    ? '\n\nCamera framing (two-picture mode): use only the 2 story images ("story" and "story-2"). Set "frame": "wide" | "medium" | "close" on the scene and poses, cutting on spoken words so no single framing is held longer than 4 seconds. On a closing payoff beat, keep it calm (at most 2 pose cuts, never bouncing back and forth).'
     : '';
   return [
     guideIntroFor(genre),
@@ -633,7 +682,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
           const headings = devanagariHeadingIssues(raw);
           if (headings.length) { last = headings; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${headings.join('\n- ')}`; continue; }
           // Devanagari screen text is turned into Roman script before validation, so length limits apply to what is shown.
-          const result = validateBeat(autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(dropEchoLabels(fixIcons(wrapFlatShots({ ...raw, scenes: item.scenes })))), segments), segments), assetIds)), assetIds, segments, item.scenes);
+          const result = validateBeat(autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(dropEchoLabels(fixIcons(cleanDisplayPunctuation(wrapFlatShots({ ...raw, scenes: item.scenes }))))), segments), segments), assetIds)), assetIds, segments, item.scenes);
           if (result.beat) result.issues.push(...qualityIssues(result.beat));
           if (result.beat && !result.issues.length) accepted = result.beat;
           else { last = result.issues; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${result.issues.slice(0, 12).join('\n- ')}`; }
