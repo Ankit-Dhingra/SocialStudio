@@ -631,7 +631,7 @@ export function CreateReel({ reelId, starter, initialStep, onReelChange, isAdmin
                   <button type="button" className="cr-btn cr-btn-primary" onClick={generateScenes} disabled={!!busy}><Sparkles size={14} /><span>Generate scenes</span></button>
                 </div>
               )}
-              {(autoRunning || busy === 'scenes') && <Busy text={kit?.auto?.progress?.message ? kit.auto.progress.message.replace(/\s*\((Groq|Gemini|Cloudflare)[^)]*\)/gi, '') : 'Planning your scenes…'} />}
+              {(autoRunning || busy === 'scenes') && <Busy text={kit?.auto?.progress?.message ? kit.auto.progress.message.replace(/\s*\((OpenAI|Groq|Gemini|Cloudflare)[^)]*\)/gi, '') : 'Planning your scenes…'} />}
               {!autoRunning && kit?.draft && (
                 <div className="cr-note error">
                   <span>{kit.draft.done} of {kit.draft.total} scenes are ready. {kit.draft.total - kit.draft.done === 1 ? 'One scene' : `${kit.draft.total - kit.draft.done} scenes`} couldn't be made this time. Your credit was not used. Try again to finish only {kit.draft.total - kit.draft.done === 1 ? 'that scene' : 'those scenes'}.</span>

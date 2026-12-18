@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { OpenAIProvider, type OpenAIReasoningEffort } from '../ai-script/openai-provider.js';
+import { OpenAIProvider, OpenAIRateLimitError, OpenAIRequestError, type OpenAIReasoningEffort } from '../ai-script/openai-provider.js';
 import { GroqProvider, GroqRateLimitError } from '../ai-script/groq-provider.js';
 import type { ScriptSession } from '../ai-script/master-script-service.js';
 import { fullGuide, guideCues, guideImages, guideIntroFor, guideStructure, guideVocabulary, kindGuides } from './guide.js';
@@ -432,29 +432,48 @@ export function repairOutlineBeats(beats: Outline['beats'], sceneCount: number):
   return out;
 }
 
-/** Plans the outline (beats, kinds, story images) and normalises the fields the beats depend on. */
-async function planOutline(ai: Provider, session: ScriptSession, segments: NarrationSegment[], job: string, onProgress: (p: DirectorProgress) => void): Promise<Outline> {
+/** Plans the outline (beats, kinds, story images) and normalises the fields the beats depend on. Falls back to backup on failure. */
+async function planOutline(ai: Provider, backup: Provider | undefined, session: ScriptSession, segments: NarrationSegment[], job: string, onProgress: (p: DirectorProgress) => void): Promise<{ outline: Outline; usedBackup: boolean }> {
   onProgress({ message: `Planning the reel outline (${ai.name})…`, completed: 0, total: 1 });
   let outline: Outline | undefined;
+  let usedBackup = false;
   let outlineError = '';
-  for (let attempt = 0; attempt < 3 && !outline; attempt++) {
-    try {
-      const candidate = parse(await ai.json(`${job}${outlineError ? `\n\nFix: ${outlineError}` : ''}`, outlineSystem(session.genre), 4000)) as Outline;
-      candidate.beats = repairOutlineBeats(candidate.beats ?? [], segments.length);
-      const beats = candidate.beats;
-      const tooLong = beats.find(beat => beat.scenes[1] - beat.scenes[0] > 2);
-      if (tooLong) throw new Error(`beat ${JSON.stringify(tooLong.scenes)} covers more than 3 scenes; split it (one idea per beat).`);
-      if (beats[0].kind !== 'story') throw new Error('the first beat must be the story hook (kind "story").');
-      if (beats.at(-1)!.kind !== 'cta') throw new Error('the last beat must be kind "cta" (it covers the CTA scene).');
-      // The payoff is the beat before the CTA; if the model made it a data scene, it becomes the story payoff instead of failing the outline.
-      if (beats.length > 3 && beats.at(-2)!.kind !== 'story') {
-        const payoff = beats.at(-2)!;
-        payoff.intent = `Story payoff (hook image, warm grade, takeaways from these words). ${payoff.intent ?? ''}`;
-        payoff.kind = 'story';
+  let promptFix = '';
+  const rounds: Array<[Provider, number]> = backup ? [[ai, 3], [backup, 2]] : [[ai, 3]];
+  for (let roundIndex = 0; roundIndex < rounds.length && !outline; roundIndex++) {
+    const [client, tries] = rounds[roundIndex];
+    if (roundIndex > 0) {
+      usedBackup = true;
+      promptFix = '';
+      console.warn(`[Director] Outline primary (${ai.name}) failed (${outlineError}); falling back to ${client.name}...`);
+      onProgress({ message: `Planning the reel outline (${client.name})…`, completed: 0, total: 1 });
+    }
+    for (let attempt = 0; attempt < tries && !outline; attempt++) {
+      try {
+        const candidate = parse(await client.json(`${job}${promptFix ? `\n\nFix: ${promptFix}` : ''}`, outlineSystem(session.genre), 4000)) as Outline;
+        candidate.beats = repairOutlineBeats(candidate.beats ?? [], segments.length);
+        const beats = candidate.beats;
+        const tooLong = beats.find(beat => beat.scenes[1] - beat.scenes[0] > 2);
+        if (tooLong) throw new Error(`beat ${JSON.stringify(tooLong.scenes)} covers more than 3 scenes; split it (one idea per beat).`);
+        if (beats[0].kind !== 'story') throw new Error('the first beat must be the story hook (kind "story").');
+        if (beats.at(-1)!.kind !== 'cta') throw new Error('the last beat must be kind "cta" (it covers the CTA scene).');
+        // The payoff is the beat before the CTA; if the model made it a data scene, it becomes the story payoff instead of failing the outline.
+        if (beats.length > 3 && beats.at(-2)!.kind !== 'story') {
+          const payoff = beats.at(-2)!;
+          payoff.intent = `Story payoff (hook image, warm grade, takeaways from these words). ${payoff.intent ?? ''}`;
+          payoff.kind = 'story';
+        }
+        if (!candidate.assets?.some(asset => asset.role !== 'character')) throw new Error('add at least one story image asset (not only character sheets).');
+        outline = candidate;
+      } catch (error) {
+        outlineError = (error as Error).message;
+        const isProviderError = error instanceof OpenAIRateLimitError || error instanceof OpenAIRequestError;
+        promptFix = isProviderError ? '' : outlineError;
+        console.warn(`[Director] Outline try ${attempt + 1} (${client.name}) failed: ${outlineError}`);
+        // On a provider/quota/network error from OpenAI with a backup ready, switch immediately instead of retrying a broken call.
+        if (roundIndex === 0 && backup && isProviderError) break;
       }
-      if (!candidate.assets?.some(asset => asset.role !== 'character')) throw new Error('add at least one story image asset (not only character sheets).');
-      outline = candidate;
-    } catch (error) { outlineError = (error as Error).message; console.warn(`[Director] Outline try ${attempt + 1} failed: ${outlineError}`); }
+    }
   }
   if (!outline) throw new Error(`The visual director could not plan an outline: ${outlineError}`);
   // Normalise outline fields the beats depend on (header limits, file-safe asset ids, usable prompts).
@@ -473,7 +492,7 @@ async function planOutline(ai: Provider, session: ScriptSession, segments: Narra
   // A pose may only point at a sheet that exists; otherwise it is drawn without one.
   const sheetIds = new Set(outline.assets.filter(asset => asset.role === 'character').map(asset => asset.id));
   for (const asset of outline.assets) if (asset.reference && !sheetIds.has(asset.reference)) delete asset.reference;
-  return outline;
+  return { outline, usedBackup };
 }
 
 /** A partly planned reel: kept when some scenes fail, so Try again plans only the missing ones. */
@@ -517,7 +536,10 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
   const job = directorJob(session, segments);
   const key = planDraftKey(session, segments);
   const resume = draft?.key === key && draft.beats.length === draft.outline.beats.length ? draft : undefined;
-  const outline = resume?.outline ?? await planOutline(ai, session, segments, job, onProgress);
+  const planned = resume?.outline ? { outline: resume.outline, usedBackup: false } : await planOutline(ai, backup, session, segments, job, onProgress);
+  const { outline } = planned;
+  // If the outline already had to switch to backup due to a primary outage/quota error, keep beats on backup for this run.
+  let activeBeatAi = planned.usedBackup && backup ? backup : beatAi;
 
   // Character sheets are references only; beats show the scene images.
   const assetIds = outline.assets.filter(asset => asset.role !== 'character').map(asset => asset.id);
@@ -543,7 +565,10 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     let accepted: ReelBeat | undefined;
     let last: string[] = [];
     // Four tries with fix-up notes on the beat model, then a fresh round (clean prompt, the backup provider when one is set).
-    for (const [round, client, tries] of [[0, beatAi, 4], [1, backup ?? beatAi, 2]] as const) {
+    const beatRounds: Array<[number, Provider, number]> = backup && activeBeatAi !== backup
+      ? [[0, activeBeatAi, 4], [1, backup, 2]]
+      : [[0, activeBeatAi, 4], [1, activeBeatAi, 2]];
+    for (const [round, client, tries] of beatRounds) {
       let feedback = '';
       for (let attempt = 0; attempt < tries && !accepted && !outOfTime(); attempt++) {
         try {
@@ -555,7 +580,12 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
           if (result.beat) result.issues.push(...qualityIssues(result.beat));
           if (result.beat && !result.issues.length) accepted = result.beat;
           else { last = result.issues; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${result.issues.slice(0, 12).join('\n- ')}`; }
-        } catch (error) { last = [(error as Error).message]; feedback = `\n\nReturn valid JSON for the beat. Error: ${(error as Error).message}`; }
+        } catch (error) {
+          last = [(error as Error).message];
+          const isProviderError = error instanceof OpenAIRateLimitError || error instanceof OpenAIRequestError;
+          feedback = isProviderError ? '' : `\n\nReturn valid JSON for the beat. Error: ${(error as Error).message}`;
+          if (round === 0 && backup && client !== backup && isProviderError) { activeBeatAi = backup; break; }
+        }
       }
       if (accepted && round === 1) issues.push(`Beat ${index} (scenes ${item.scenes.join('–')}) needed a fresh retry${backup ? ` on ${backup.name}` : ''}.`);
       if (accepted) break;
@@ -586,7 +616,8 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
   for (const beat of beats as ReelBeat[]) for (const shot of beat.shots) {
     if (shot.scene.kind === 'cta') Object.assign(shot.scene, { kicker: genreOf(session.genre).ctaKicker, line: session.language === 'english' ? genreOf(session.genre).ctaLineEnglish : genreOf(session.genre).ctaLine });
   }
-  return { spec: useSparePoses({ version: 'kit/1', header: outline.header, assets: outline.assets, beats: beats as ReelBeat[] }, segments), model: ai.name, issues };
+  if (planned.usedBackup && backup) issues.push(`Outline fell back to ${backup.name}.`);
+  return { spec: useSparePoses({ version: 'kit/1', header: outline.header, assets: outline.assets, beats: beats as ReelBeat[] }, segments), model: planned.usedBackup && backup ? backup.name : ai.name, issues };
 }
 
 /** The plain story or closing layout, used only when the model cannot produce a valid one of these two kinds. */

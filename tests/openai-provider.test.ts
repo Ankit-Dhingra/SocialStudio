@@ -129,3 +129,63 @@ test('moderation asks OpenAI with minimal effort and room for a full answer', as
     }
   }
 });
+
+test('runAutomaticDirector falls back immediately on outline provider error without leaking it into the backup prompt', async () => {
+  const { runAutomaticDirector } = await import('../src/modules/kit/director.js');
+  const session: any = {
+    id: 'session_outline_fallback',
+    topic: 'FASTag',
+    genre: 'tech',
+    language: 'hinglish',
+    storyboard: {
+      title: 'FASTag',
+      scenes: [
+        { narration: 'Toll plaza par ruko mat', caption: 'Toll plaza par ruko mat' },
+        { narration: 'Follow DYC Studio now', caption: 'Follow DYC Studio now' },
+      ],
+    },
+    timeline: {
+      segments: [
+        { startFrame: 0, durationInFrames: 120, wordFrames: [0, 20, 40, 60, 80] },
+        { startFrame: 120, durationInFrames: 120, wordFrames: [0, 30, 60, 90] },
+      ],
+    },
+  };
+  let primaryCalls = 0;
+  const backupPrompts: string[] = [];
+  const result = await runAutomaticDirector(session, () => {}, {
+    clients: {
+      ai: {
+        name: 'openai:gpt-6.1-terra',
+        json: async () => {
+          primaryCalls++;
+          throw new OpenAIRequestError(429, 'OpenAI has no credit left [insufficient_quota]', false);
+        },
+      },
+      backup: {
+        name: 'groq:openai/gpt-oss-120b',
+        json: async prompt => {
+          backupPrompts.push(prompt);
+          if (backupPrompts.length === 1) {
+            return JSON.stringify({
+              header: { series: 'Tech', topic: 'FASTag' },
+              assets: [{ id: 'hook', prompt: 'An Indian car driving through a bright toll plaza gate at dusk.' }],
+              beats: [
+                { scenes: [0, 0], kind: 'story', intent: 'Hook at the toll plaza.' },
+                { scenes: [1, 1], kind: 'cta', intent: 'Closing follow line.' },
+              ],
+            });
+          }
+          if (prompt.includes('THIS BEAT (#0)')) {
+            return JSON.stringify({ shots: [{ scene: { kind: 'story', image: 'hook', focus: { x: 0.5, y: 0.45 }, grade: 'night' } }] });
+          }
+          return JSON.stringify({ shots: [{ scene: { kind: 'cta', kicker: 'TECH', line: 'Roz ek reel', followAt: '1@0' } }] });
+        },
+      },
+    },
+  });
+  assert.equal(primaryCalls, 1, 'provider error switches to backup right away without retrying primary');
+  assert.equal(result.model, 'groq:openai/gpt-oss-120b', 'reports backup model when outline fell back');
+  assert.equal(result.spec.beats.length, 2);
+  assert.ok(!backupPrompts[0].includes('insufficient_quota'), 'backup prompt must not contain primary provider error text');
+});

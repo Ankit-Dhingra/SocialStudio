@@ -683,14 +683,6 @@ function withSetup(setup: ReelSetup): ReelSetup {
 }
 
 export class MasterScriptService {
-  private readonly openaiKey: string;
-  private readonly scriptModel: string;
-
-  constructor() {
-    this.openaiKey = (process.env.OPENAI_API_KEY || '').trim();
-    this.scriptModel = (process.env.SCRIPT_MODEL || process.env.OPENAI_MODEL || 'gpt-6.1-terra').trim();
-  }
-
   /** Writes (or rewrites) the reel's Instagram caption from its script. */
   async writePostCaption(session: ScriptSession): Promise<string | undefined> {
     if (!session.sevenKeyScript) return undefined;
@@ -698,10 +690,12 @@ export class MasterScriptService {
   }
 
   private async callLLM(prompt: string, systemInstruction: string): Promise<string> {
-    // 1. Try OpenAI first if key is available
-    if (this.openaiKey) {
+    // 1. Try OpenAI first if key is available (read dynamically so env updates take effect immediately)
+    const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
+    const scriptModel = (process.env.SCRIPT_MODEL || process.env.OPENAI_MODEL || 'gpt-6.1-terra').trim() || 'gpt-6.1-terra';
+    if (openaiKey) {
       try {
-        const openai = new OpenAIProvider(this.openaiKey, this.scriptModel);
+        const openai = new OpenAIProvider(openaiKey, scriptModel);
         const options = { maxOutputTokens: 8192, timeoutMs: 120_000, retries: 2 };
         // JSON mode needs the word "JSON" in the request; every script, version and caption prompt asks for it.
         return /json/i.test(`${systemInstruction}\n${prompt}`)

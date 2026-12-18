@@ -161,7 +161,7 @@ function PrivacyPage({ signedIn }) {
         <li><b>Clerk</b> — sign-in and account security.</li>
         <li><b>Cashfree Payments</b> — payments.</li>
         <li><b>Cloudflare R2</b> — storing your videos and pictures.</li>
-        <li><b>AI providers</b> (for example Groq, Google Gemini, OpenAI, Sarvam AI, Cloudflare) — your script text or picture descriptions are sent to them to write scripts, create voices and draw pictures.</li>
+        <li><b>AI providers</b> (for example OpenAI, Groq, Sarvam AI, Cloudflare) — your script text or picture descriptions are sent to them to write scripts, create voices and draw pictures.</li>
         <li><b>Meta (Instagram)</b> — the reel and caption you choose to publish.</li>
       </ul>
       <p>Some of these providers process data outside India; they are bound by their own security and privacy commitments. We may also disclose data if the law requires it.</p>

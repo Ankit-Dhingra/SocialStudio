@@ -40,7 +40,9 @@ function defaultCheck(): ModerationCheck | null {
       { jsonObjectMode: true, maxCompletionTokens: 120, reasoningEffort: 'low' });
   };
   if (!openaiKey) return runGroq;
-  const openai = new OpenAIProvider(openaiKey, process.env.MODERATION_MODEL || 'gpt-6-luna');
+  const configuredModModel = (process.env.MODERATION_MODEL || '').trim();
+  const openaiModel = configuredModModel && !configuredModModel.includes('/') ? configuredModModel : 'gpt-6-luna';
+  const openai = new OpenAIProvider(openaiKey, openaiModel);
   return async text => {
     try {
       return await openai.generateJSON(`Text to check:\n"""\n${text}\n"""`, moderationPolicy,

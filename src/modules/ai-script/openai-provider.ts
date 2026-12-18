@@ -169,6 +169,9 @@ export class OpenAIProvider {
         if (err instanceof OpenAIRateLimitError || err instanceof OpenAIRequestError) {
           lastError = err;
           if (err instanceof OpenAIRateLimitError || !err.retryable || attempt >= maxRetries) throw err;
+          const waitMs = Math.min(10_000, 1_000 * 2 ** attempt);
+          options.onWait?.(waitMs);
+          await new Promise(resolve => setTimeout(resolve, waitMs));
           continue;
         }
         const timedOut = err?.name === 'TimeoutError' || err?.name === 'AbortError';

@@ -43,7 +43,7 @@ export const ApiPrices = mongoose.models.ApiPrices ?? mongoose.model('ApiPrices'
 
 /** The services this studio is set up to use (from .env, with the code's defaults), so prices can be entered before any call. */
 export function configuredModels(env = process.env): Array<Pick<PriceRow, 'provider' | 'kind' | 'model'>> {
-  return [
+  const rows: Array<Pick<PriceRow, 'provider' | 'kind' | 'model'>> = [
     { provider: 'openai', kind: 'text', model: env.SCRIPT_MODEL || 'gpt-6.1-terra' },
     { provider: 'openai', kind: 'text', model: env.OUTLINE_MODEL || 'gpt-6.1-terra' },
     { provider: 'openai', kind: 'text', model: env.BEAT_MODEL || 'gpt-6-luna' },
@@ -55,6 +55,13 @@ export function configuredModels(env = process.env): Array<Pick<PriceRow, 'provi
     { provider: 'sarvam', kind: 'transliterate', model: 'transliterate' },
     { provider: 'cloudflare', kind: 'image', model: env.REEL_KIT_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-klein-9b' },
   ];
+  const seen = new Set<string>();
+  return rows.filter(row => {
+    const key = keyOf(row);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 const keyOf = (row: { provider: string; kind: string; model: string }) => `${row.provider}|${row.kind}|${row.model}`;
