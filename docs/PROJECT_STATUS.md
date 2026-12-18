@@ -49,8 +49,8 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 2. Agent: make the voice samples and one English reel end to end (needs 1).
 3. **Merge `feat/studio-upgrades` into `final/dycstudio`** on the owner's go-ahead (this deploys it and activates Sentry on both Render and Vercel).
 4. Owner: check the studio and landing page on a real iPhone and Android phone.
-5. Models: text decided (OpenAI `gpt-6.1-terra` + `gpt-6-luna`). Build the OpenAI work (LIVE_CHECKLIST B), test the pictures (Flux klein 9B vs Nano Banana 2.1), then enter real API prices. Owner: an OpenAI key and a paid Gemini key.
-6. Lock the video style (test set, golden stills, QA gate).
+5. **Pipeline testing and lock** — the last big step before go-live, step by step in [PIPELINE_TESTING.md](PIPELINE_TESTING.md): build the OpenAI work (LIVE_CHECKLIST B), test 40 scripts and 40 dry plans, voice 5 topics and render 10 full reels (today's pictures vs 2 pictures + camera framing), fix, then lock (pinned models, versioned prompts, fixture tests, golden stills, QA gate) and enter real API prices. Owner pays $5 OpenAI and ₹100 Sarvam; a paid Gemini key only for the optional Nano Banana comparison.
+6. Go live: merge, settings on Render, one real reel, phone and ₹1 payment tests; Oracle and the merges to `main` after that.
 
 The full lists below are ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
