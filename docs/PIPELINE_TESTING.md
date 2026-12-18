@@ -27,7 +27,7 @@
 | Voice | Sarvam `bulbul:v4-flash`, per scene | Which 3–4 voices per language stay |
 | Word timing | Groq `whisper-large-v3`, per scene | Nothing |
 | Story pictures | Two ways to compare: **A** today's pipeline (character sheet + pictures drawn from it), **B** 2 pictures (picture 2 drawn from picture 1) + camera framing | A or B, and which picture model |
-| Picture model | Cloudflare `flux-2-klein-9b` today | Keep, or Gemini Nano Banana 2.1 (needs a paid Gemini key) |
+| Picture model | Cloudflare `flux-2-klein-9b` today | Keep, or OpenAI `gpt-image-2.6-flare` (same $5 OpenAI account; checked 18 Dec: $0.034 a picture at 1088×1920 medium, $0.019 low, plus the reference picture as input for picture 2) |
 
 "Locked" means (section 9): exact model names and settings pinned, prompts versioned, every AI answer checked against a fixed shape, a saved test set that must pass before any change is merged.
 
@@ -39,10 +39,10 @@ $1 = ₹90. Costs are estimates from measured reel sizes (LIVE_CHECKLIST B).
 
 | Account | Money | Planned use | Hard stop |
 |---|---|---|---|
-| OpenAI | $5 (₹450) | 40 scripts (≈ ₹110), 20 dry plans (≈ ₹70), 5 voiced reels' plans + 10 picture variants (≈ ₹40), moderation set (≈ ₹2), re-runs after fixes (≈ ₹100) | Stop at $4.00 used; keep $1 for the final check |
+| OpenAI | $5 (₹450), the only paid AI account | 40 scripts (≈ ₹110), 20 dry plans (≈ ₹70), 5 voiced reels' plans + 10 picture variants (≈ ₹40), about 12 OpenAI pictures for the picture comparison (≈ ₹45), moderation set (≈ ₹2), re-runs after fixes (≈ ₹100) | Stop at $4.50 used; keep $0.50 for the final check |
 | Sarvam | ₹100 (50,000 characters) | Voice samples (≈ 2,000 chars), 5 voiced test scripts (≈ 10,000), pronunciation checks (≈ 5,000), re-voicing after fixes (≈ 10,000), final check (≈ 10,000) | Stop at ₹85 used |
 | Cloudflare pictures | Free 10,000 neurons a day, then paid (~₹1.8 a picture on klein-9b) | Way A: 5 reels × 3 pictures; way B: 5 reels × 2 pictures; redraws ≈ 5 → about 30 pictures (≈ ₹55 if all paid) | Owner confirms before going past the free daily amount |
-| Gemini pictures (optional) | Needs a paid Gemini key (~$1 is enough) | 10 pictures for the Nano Banana comparison (≈ ₹30) | Skip this part if the owner does not add the key |
+| Gemini pictures | Not used: Gemini also needs a $5 minimum prepay (checked 18 Dec) | — | — |
 | Groq Whisper | Pennies | Timing for the 5 voiced scripts | — |
 | ChatGPT (owner's subscription) | Already paid | Optional: 2–3 reference pictures drawn by hand in ChatGPT and uploaded, to see the best possible look. **Not** a production path | — |
 
@@ -51,7 +51,7 @@ How the money stretches: **5 topics are voiced, and each is planned and rendered
 Keep `docs/qa/BUDGET.md` like this and update it after every paid run:
 
 ```
-| Date | Step | OpenAI ₹ | Sarvam chars | Cloudflare pictures | Gemini pictures | Running OpenAI ₹ | Running Sarvam chars |
+| Date | Step | OpenAI ₹ | Sarvam chars | Cloudflare pictures | OpenAI pictures | Running OpenAI ₹ | Running Sarvam chars |
 ```
 
 Check real usage in each provider's dashboard once a day and correct the running totals.
@@ -65,7 +65,7 @@ Check real usage in each provider's dashboard once a day and correct the running
 | O1 | Pay $5 at platform.openai.com → Billing; make an API key for a project named "dycstudio-test"; set a monthly limit of $6 | Key exists, limit set |
 | O2 | Add `OPENAI_API_KEY=<key>` to `env.dev` (not to any committed file) | Agent confirms the API answers (step 3.2) |
 | O3 | Top up Sarvam ₹100 | Sarvam dashboard shows the balance |
-| O4 | Optional: paid Gemini key in `env.dev` as `GEMINI_API_KEY` (only for the Nano Banana comparison) | — |
+| O4 | Nothing for Gemini: Nano Banana is not tested (a $5 minimum prepay on its own). OpenAI pictures come from the same $5 | — |
 | O5 | Check Cloudflare Workers AI billing (free daily amount or paid plan) | Owner says how many pictures a day are allowed |
 
 ### 3.1 Agent: prepare the folders
@@ -172,9 +172,10 @@ Each item: build it, add tests, run `npm test` and `npx tsc --noEmit -p .`, comm
 - Pictures never contain words, numbers or logos (the 13 Dec picture 2 lost its sign text and garbled the FASTag badge). All text stays a Remotion layer.
 - **Done when:** tests pass; a stills render of topic 1 with `two` shows 2 pictures and 3+ framings in the hook.
 
-### 5.6 Nano Banana option (only if the owner added a paid Gemini key)
+### 5.6 OpenAI picture option
 
-- Setting `IMAGE_PROVIDER=cloudflare|gemini`, `GEMINI_IMAGE_MODEL=gemini-nano-banana-2.1`, portrait 9:16 at 1K, with the same reference-picture rule.
+- Setting `IMAGE_PROVIDER=cloudflare|openai`, `OPENAI_IMAGE_MODEL=gpt-image-2.6-flare`, `OPENAI_IMAGE_QUALITY=medium`, size `1088x1920` (our reel size; custom sizes must be multiples of 16). Picture 1 through the Image API generate call; picture 2 through the edit call with picture 1 as the input picture (same reference rule as Flux). Do not auto-retry an `image_generation_user_error`: change the prompt first (OpenAI's guide says so).
+- OpenAI's own guide warns the model "may occasionally struggle" to keep recurring characters the same, so check likeness in picture 2 carefully.
 - **Done when:** one picture is made for topic 1 and saved; the cost is metered.
 
 ### 5.7 Picture redraw cap
@@ -265,7 +266,7 @@ If the beat model fails these, try `BEAT_REASONING_EFFORT=medium` on the 5 worst
 
 ### 6.4 Round 4: full reels (10 reels = 5 topics × way A and way B)
 
-For each of topics 1–5: plan with `classic`, make pictures, make stills, render. Then plan again with `two`, make pictures, make stills, render. Same voice for both. If the Nano Banana key exists, also draw the `two` pictures of topics 1–3 with Nano Banana (no extra renders needed; compare the stills).
+For each of topics 1–5: plan with `classic`, make pictures, make stills, render. Then plan again with `two`, make pictures, make stills, render. Same voice for both. Also draw the `two` pictures of all 5 topics with OpenAI `gpt-image-2.6-flare` at medium (and topics 1–2 at low, to see if low is good enough), make stills with them, and render the best 2 (≈ 12 pictures, ≈ ₹45). Compare Flux and OpenAI side by side on the same frames.
 
 Render locally (never on the live server): the studio's render button, or the render route. Then run `npx tsx scripts/qa/reel-check.ts <file>` on every MP4.
 

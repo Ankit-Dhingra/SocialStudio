@@ -19,7 +19,7 @@ Legend: ✅ done · 🟡 done, still to check · ⬜ not started · ⏸ waiting 
 | 5 | ~~Check that Render redeployed after the settings clean-up and that `/health` answers~~ **Done 18 Dec** (`Deploy succeeded | Live`, `/health` ok) | Agent | Done |
 | 6 | **Merge `feat/studio-upgrades` into `final/dycstudio`** (this deploys it to dycstudio.in) | Agent, on the owner's go-ahead | After #1–#3, so the voice choice works when it goes live |
 | 7 | After the merge, on a real iPhone (Safari and Chrome) and an Android phone: the Overview header no longer sticks; Preferences, Create reel, Ready to post and the landing page look right | Owner | Needs #6 |
-| 8 | OpenAI work and the model test (section B): text decided (OpenAI Terra + Luna), pictures to test | Agent; owner gives an OpenAI key and a paid Gemini key | Needs the keys |
+| 8 | OpenAI work and the model test (section B): text decided (OpenAI Terra + Luna), pictures to test | Agent; owner gives an OpenAI key ($5) and tops up Sarvam (₹100) | Needs the keys |
 | 9 | Lock the video style (section G) | Agent | Needs #8 |
 
 Not in this round: Oracle server, Meta App Review, pronunciation list for users, pure Hindi, light/dark themes, a new logo.
@@ -115,12 +115,12 @@ A Pro reel earns ₹25 before the Cashfree fee, the 2 free reels per sign-up, fa
 3. ⬜ **Moderation on Luna**, with OpenAI's free `omni-moderation-latest` as the fallback when the check fails
 4. ⬜ **Prompt caching:** reorder the beat prompt so the shared rules (intro, cues, vocabulary) and the reel's plan come first and the kind guide last; check the cached-token share in the metered usage
 5. ⬜ **2 pictures + camera framing, as a switch next to today's pictures:** with the switch on, the outline asks for exactly 2 story pictures (picture 2 drawn from picture 1, no character sheet) and the story shots use wide, medium and close framing on them; with it off, today's pipeline is unchanged. How the character stays the same without a sheet: picture 1's prompt carries a full description of the people (age, face, hair, clothes and colours, car); picture 2 repeats that description and is drawn with picture 1 as its reference picture, so it keeps the faces, place and light. Saves 1 picture per reel (≈ ₹1.8 on Flux 9B). If picture 1 is redrawn, picture 2 is redrawn from it. Nothing else from `story-shots` comes back; text stays a Remotion layer
-6. ⬜ **Gemini Nano Banana 2.1** as a picture option (9:16, picture 2 drawn from picture 1 as its reference), behind the same setting as Flux
+6. ⬜ **OpenAI `gpt-image-2.6-flare`** as a picture option (1088×1920, picture 2 drawn from picture 1 through the edit call), behind the same setting as Flux. Replaces Nano Banana in the test: Gemini needs its own $5 minimum prepay (checked 18 Dec), OpenAI pictures come from the same $5. About $0.034 a picture at medium, $0.019 at low (≈ ₹6–7 for 2 pictures with the reference input)
 7. ⬜ **Redraw cap:** 3 free redraws per reel, then 0.1 credit each
-8. ⬜ **Test, same 10 topics in Hinglish and English** (include FASTag, WhatsApp and SIP), on Terra / Luna: **today's pictures vs 2 pictures + camera framing**, each on flux-2-klein-9b and on Nano Banana 2.1 at 1K (2 pictures ≈ ₹14 on Flux, ≈ ₹16.5 on Nano Banana). Score: Hinglish quality of the script, beat retries and plain-layout fallbacks, picture look and likeness, softness at full size, cost and time per reel. The owner picks the picture approach and model from the results
+8. ⬜ **Test, same 10 topics in Hinglish and English** (include FASTag, WhatsApp and SIP), on Terra / Luna: **today's pictures vs 2 pictures + camera framing**, each on flux-2-klein-9b and on OpenAI gpt-image-2.6-flare (2 pictures ≈ ₹3.6 on Flux, ≈ ₹6–7 on OpenAI medium). Score: Hinglish quality of the script, beat retries and plain-layout fallbacks, picture look and likeness, softness at full size, cost and time per reel. The owner picks the picture approach and model from the results
 9. ⬜ **Lock** the set; enter the real prices in Admin → API usage → Prices (the cost alert needs them)
 
-Needs from the owner: an OpenAI API key and a paid Gemini key (in `env.dev` for the test, then Render).
+Needs from the owner: an OpenAI API key with $5 and ₹100 on Sarvam (in `env.dev` for the test, then Render). No Gemini payment.
 
 Note: a Pro reel earns ₹25 before the Cashfree fee, free reels, failed runs and redraws. Set 3 leaves about ₹5 on Pro; Starter and Creator are fine with either set.
 
