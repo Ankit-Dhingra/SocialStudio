@@ -1,6 +1,6 @@
 # DYC Studio — Project Status
 
-*Updated 17 Dec 2026 · work in progress on branch `feat/studio-upgrades` (not live yet; its checklist: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md)) · final branch `final/dycstudio` (`cashfree` + `feat/instagram-launching-soon` + clean-up, watermark, daily limit, payment fixes, support email, responsive studio) — **live on both Render and Vercel** · the plan, hosting and step-by-step guides: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
+*Updated 18 Dec 2026 · work in progress on branch `feat/studio-upgrades` (not live yet; its checklist: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md)) · final branch `final/dycstudio` (`cashfree` + `feat/instagram-launching-soon` + clean-up, watermark, daily limit, payment fixes, support email, responsive studio) — **live on both Render and Vercel** · the plan, hosting and step-by-step guides: [PRODUCTION_PLAN.md](PRODUCTION_PLAN.md)*
 
 This file and PRODUCTION_PLAN.md are the only source of truth. This one is **what is done and what is left**; tick items here in the same commit as the work.
 
@@ -20,7 +20,7 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 - **Not live yet:** the 17 Dec round on branch `feat/studio-upgrades` (look previews, voice, speed and language choices, English reels, Ready to post, onboarding, iPhone header fix, moderation, Sentry, cost alert, iPhone mockup on the landing page). It is pushed but not merged into `final/dycstudio`. Its own list: [LIVE_CHECKLIST.md](LIVE_CHECKLIST.md).
 - **Blocking right now:** **Sarvam has no credits**, so making a voice fails on the live site too.
 - **What's left:**
-  - owner tasks: top up Sarvam, a Sentry project, Meta part 2, paid AI keys, the Oracle server;
+  - owner tasks: top up Sarvam, Meta part 2, paid AI keys, the Oracle server;
   - decisions: models and costs, then the image-regeneration cap;
   - code: merge the round, the OpenAI provider, locking the video style.
 
@@ -36,7 +36,7 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 | Website and legal pages | ✅ Live on dycstudio.in. Not live yet: iPhone 15 Pro mockup and honest Instagram/language wording. Real-phone check left |
 | Hosting | 🟡 Live on free services without rendering; Oracle blocked on the PAYG upgrade |
 | Automation with OpenAI | 🟡 Runs on Groq; OpenAI provider not written |
-| Limits and safety | 🟡 Credits, concurrency, daily reel limit and watermark live. Moderation, Sentry and the cost alert built (not live yet; Sentry needs its keys). Image-regeneration cap left |
+| Limits and safety | 🟡 Credits, concurrency, daily reel limit and watermark live. Moderation, Sentry and the cost alert built (Sentry free Developer plan, projects, warning email alert rule, `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel set up 18 Dec; activates live on merge). Image-regeneration cap left |
 | Voice | 🔴 Sarvam has no credits: voice fails everywhere until topped up |
 | Launch | ⬜ Not started |
 
@@ -47,19 +47,17 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 ### Pending right now (in order)
 1. **Owner: top up Sarvam.** No credits: every voice call fails (402), on the live site too.
 2. Agent: make the voice samples and one English reel end to end (needs 1).
-3. Owner: create a Sentry project; add `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel.
-4. Check the Render redeploy after the settings clean-up and `/health`.
-5. **Merge `feat/studio-upgrades` into `final/dycstudio`** on the owner's go-ahead (this deploys it).
-6. Owner: check the studio and landing page on a real iPhone and Android phone.
-7. Models: text decided (OpenAI `gpt-6.1-terra` + `gpt-6-luna`). Build the OpenAI work (LIVE_CHECKLIST B), test the pictures (Flux klein 9B vs Nano Banana 2.1), then enter real API prices. Owner: an OpenAI key and a paid Gemini key.
-8. Lock the video style (test set, golden stills, QA gate).
+3. **Merge `feat/studio-upgrades` into `final/dycstudio`** on the owner's go-ahead (this deploys it and activates Sentry on both Render and Vercel).
+4. Owner: check the studio and landing page on a real iPhone and Android phone.
+5. Models: text decided (OpenAI `gpt-6.1-terra` + `gpt-6-luna`). Build the OpenAI work (LIVE_CHECKLIST B), test the pictures (Flux klein 9B vs Nano Banana 2.1), then enter real API prices. Owner: an OpenAI key and a paid Gemini key.
+6. Lock the video style (test set, golden stills, QA gate).
 
 The full lists below are ordered. The PRODUCTION_PLAN section with the steps is given in brackets.
 
 ### 1. Finish the quiet go-live (plan §3.1)
 - [x] **Put `final/dycstudio` live:** Render (`dycstudio-api`) and Vercel (`social-studio` Production environment) both switched to `final/dycstudio` and verified live (15 Dec)
 - [ ] ₹1 real Cashfree payment with a normal account, then set the test pack inactive (§4.1)
-- [x] Render → Environment: `TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*` deleted (17 Dec); check the redeploy and `/health`
+- [x] Render → Environment: `TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*` deleted (17 Dec); `SENTRY_DSN` added, redeploy and `/health` verified (18 Dec)
 - [ ] **Top up Sarvam** (it has no credits: every voice call fails with 402, on the live site too), then make the voice samples (`scripts/make-voice-samples.ts`)
 - [ ] Studio on dycstudio.in: write a script and make the voice (rendering stays queued, as expected)
 - [ ] Contact form: send a message and see it in Admin → Contact us
@@ -215,6 +213,7 @@ The full lists below are ordered. The PRODUCTION_PLAN section with the steps is 
 
 | Date | Commit | What |
 |---|---|---|
+| 18 Dec 2026 | — | Sentry free Developer org `dyc-studio` created (no card/billing info); projects `dycstudio-api` (Node) and `dycstudio-web` (React) created; warning email alert rule added for `#dyc-studio`; `SENTRY_DSN` added in Render (redeploy + `/health` verified) and `VITE_SENTRY_DSN` added in Vercel Production (activates on next deploy/merge) |
 | 17 Dec 2026 | branch `feat/studio-upgrades` (`043201c`…`432766d`) | Look previews; voice, speed and language (Hinglish, English) choices; "Post it in 3 steps"; first-reel guide; iPhone stuck-header fix; moderation, Sentry, daily API-cost alert; English reels; accurate iPhone mockup on the landing page. 115 tests pass. Not merged or live yet |
 | 15 Dec 2026 | `eb38f6e` | **`final/dycstudio` put live** on Render and Vercel; checked after the switch: new site and admin build served, `/health`, plans, admin, webhook refuses unsigned events |
 | 15 Dec 2026 | branch `final/dycstudio` | Studio made responsive: top bar and slide-in menu at 900 px and below, phone layouts for every page and dialog; checked at 320, 390 and 768 px with sample data |

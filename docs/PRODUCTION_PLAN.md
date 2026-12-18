@@ -1,6 +1,6 @@
 # DYC Studio — Production Plan
 
-*Updated 15 Dec 2026 · live branch `final/dycstudio` · both Render and Vercel deploy from it.*
+*Updated 18 Dec 2026 · live branch `final/dycstudio` · both Render and Vercel deploy from it.*
 
 **The two source-of-truth files.** This file says **how the product runs and the plan from here**: hosting, settings, deploys, and the step-by-step guides for the work still ahead. [PROJECT_STATUS.md](PROJECT_STATUS.md) says **what is done and what is left**, as checklists. There are no other planning docs. Update both in the same commit as the work they describe.
 
@@ -140,7 +140,7 @@ Render's unused voice settings (`TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*`
 
 **The 17 Dec round (`feat/studio-upgrades`) is pushed but not live.** To put it live, in this order:
 1. top up Sarvam; make the voice samples (`npx tsx scripts/make-voice-samples.ts`, ffmpeg on PATH) and test one English reel;
-2. create a Sentry project and add `SENTRY_DSN` (Render) and `VITE_SENTRY_DSN` (Vercel) (optional; nothing is sent without them);
+2. ~~create a Sentry project and add `SENTRY_DSN` (Render) and `VITE_SENTRY_DSN` (Vercel)~~ **done 18 Dec:** free Developer org `dyc-studio` (no payment method), projects `dycstudio-api` + `dycstudio-web`, warning email alert rule on `dycstudio-api`, `SENTRY_DSN` in Render (redeploy + `/health` verified), `VITE_SENTRY_DSN` in Vercel Production (activates when Vercel deploys on merge);
 3. merge `feat/studio-upgrades` into `final/dycstudio` (the push deploys Render and Vercel), then check `/health`, the landing page, Preferences and Create reel on dycstudio.in;
 4. check the studio and landing page on a real iPhone and Android phone.
 
@@ -188,7 +188,7 @@ Oracle Always Free Arm in Mumbai, 2 CPU / 12 GB.
    - an image-regeneration cap: decided after the models.
 5. **Safety:** **done on `feat/studio-upgrades` (17 Dec)**:
    - moderation of topics and script text before anything is charged (`src/modules/safety/moderation.ts`);
-   - Sentry for the API, worker and website (`src/bootstrap/monitoring.ts`, `dashboard/src/lib/monitoring.js`). Owner: create a free Sentry project, add `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel, and add a Sentry alert rule that emails on warnings;
+   - Sentry for the API, worker and website (`src/bootstrap/monitoring.ts`, `dashboard/src/lib/monitoring.js`): **setup done 18 Dec** on Sentry's free Developer plan (`dyc-studio` org, no card on file; `dycstudio-api` + `dycstudio-web` projects; warning email alert rule for `#dyc-studio`; `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel Production). Activates live once `feat/studio-upgrades` is merged into `final/dycstudio`;
    - the daily API-cost alert (`admin/server/cost-alert.ts`): hourly, once a day, to Sentry and Admin → Overview. It needs real prices in Admin → API usage → Prices.
 5a. **Studio upgrades (`feat/studio-upgrades`, 17 Dec): built, not live.** Look previews; voice, speed and language choices (Hinglish, English; `src/modules/tts/voices.ts`); English reels; "Post it in 3 steps"; first-reel guide; iPhone stuck-header fix; the landing demos in an accurate iPhone 15 Pro frame (`dashboard/src/components/IPhone.jsx`); honest wording (Instagram "coming soon", Hinglish and English). The earlier landing page and logo stay (a full redesign was tried and reverted at the owner's request). **Left:** voice samples after the Sarvam top-up, one English reel end to end, the merge (§3.1), a real-phone check.
 5b. **Models and costs (text decided 18 Dec):** OpenAI only for text: `gpt-6.1-terra` for the script, caption and outline, `gpt-6-luna` for scene beats and moderation, with an emergency backup on another provider (replaces `gemini-2.5-flash`). Pictures: test `flux-2-klein-9b` against Gemini Nano Banana 2.1 (1K). To build: OpenAI provider, separate outline model, prompt caching, per-genre picture limit, free moderation fallback, redraw cap; then the 10-topic test and real prices in Admin. About ₹16–20 a reel. Full list: LIVE_CHECKLIST B. Owner: an OpenAI key and a paid Gemini key.

@@ -15,8 +15,8 @@ Legend: ✅ done · 🟡 done, still to check · ⬜ not started · ⏸ waiting 
 | 1 | **Top up Sarvam.** It has no credits: every voice call fails with 402, **on the live site too**, so nobody can make a voice today | Owner | Needs payment in the Sarvam dashboard |
 | 2 | Make the voice samples (`npx tsx scripts/make-voice-samples.ts`, with ffmpeg on PATH), listen, keep the best 3–4 voices per language | Agent, then owner listens | Needs #1 |
 | 3 | Make one English reel end to end (script → voice → stills) and check the text fit | Agent | Needs #1 |
-| 4 | Create a free Sentry project; add `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel; add a Sentry alert rule that emails on warnings | Owner | Error reports and the cost alert send nothing until then |
-| 5 | Check that Render redeployed after the settings clean-up and that `/health` answers | Owner or agent | Not checked yet |
+| 4 | ~~Create a free Sentry project; add `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel; add a Sentry alert rule that emails on warnings~~ **Done 18 Dec** (free Developer org `dyc-studio`, `dycstudio-api` + `dycstudio-web`, warning email alert rule, `SENTRY_DSN` in Render, `VITE_SENTRY_DSN` in Vercel Production; activates live on #6 merge) | Owner / Agent | Done |
+| 5 | ~~Check that Render redeployed after the settings clean-up and that `/health` answers~~ **Done 18 Dec** (`Deploy succeeded | Live`, `/health` ok) | Agent | Done |
 | 6 | **Merge `feat/studio-upgrades` into `final/dycstudio`** (this deploys it to dycstudio.in) | Agent, on the owner's go-ahead | After #1–#3, so the voice choice works when it goes live |
 | 7 | After the merge, on a real iPhone (Safari and Chrome) and an Android phone: the Overview header no longer sticks; Preferences, Create reel, Ready to post and the landing page look right | Owner | Needs #6 |
 | 8 | OpenAI work and the model test (section B): text decided (OpenAI Terra + Luna), pictures to test | Agent; owner gives an OpenAI key and a paid Gemini key | Needs the keys |
@@ -29,7 +29,7 @@ Not in this round: Oracle server, Meta App Review, pronunciation list for users,
 ## A. Clean-ups
 
 - ✅ **Render → `dycstudio-api` → Environment:** `TTS_PROVIDER`, `EDGE_TTS_VOICE`, `ELEVENLABS_*` deleted (17 Dec; 35 settings left, `CASHFREE_MODE` kept)
-- 🟡 The redeploy after that change and `/health`: not checked yet (pending #5)
+- ✅ The redeploy after that change (and `SENTRY_DSN`) and `/health`: verified 18 Dec (`Deploy succeeded | Live`, `/health` returns `status: ok`)
 - ✅ **Cloudinary emptied** (17 Dec, with the owner's OK): all 671 files (465 MB) and the 3 folders. Nothing pointed to it. The account can be closed
 - ✅ **Old local database** `socialstudio_development` dropped (17 Dec); local work uses `dycstudio_development`
 - ✅ Decision: Cashfree receipts for now, no GST invoices
@@ -108,6 +108,8 @@ A Pro reel earns ₹25 before the Cashfree fee, the 2 free reels per sign-up, fa
 
 ### OpenAI work (to build, then test)
 
+**Step-by-step plan with budgets, pass rules and the lock: [PIPELINE_TESTING.md](PIPELINE_TESTING.md).** Owner pays $5 OpenAI and ₹100 Sarvam; 40 scripts and 40 dry plans are tested cheaply, and only 5 topics get voice, made into 10 full reels (way A and way B).
+
 1. ⬜ **OpenAI provider** for text (Responses API, JSON output, usage metered for Admin → API usage), behind `.env` settings, with the cross-provider emergency backup
 2. ⬜ **Separate outline model:** `planOutline` gets its own model setting (Terra); `directBeat` keeps the light one (Luna)
 3. ⬜ **Moderation on Luna**, with OpenAI's free `omni-moderation-latest` as the fallback when the check fails
@@ -142,8 +144,8 @@ Note: a Pro reel earns ₹25 before the Cashfree fee, free reels, failed runs an
 ## E. Safety and monitoring
 
 - ✅ **Topic and script moderation:** topics, pasted scripts and edited script, scene and caption text are checked before anything is charged. Clear cases are refused by rule, the rest by a short Groq check. Neutral education on hard subjects is allowed; if the check is down, the text is allowed. Live test: 8 of 8 right. `MODERATION=off` turns it off
-- 🟡 **Sentry:** built for the API, the render worker and the website; sends only when `SENTRY_DSN` / `VITE_SENTRY_DSN` is set, with no request bodies, cookies or headers. Waiting for the owner's Sentry project (pending #4)
-- 🟡 **Daily API-cost alert:** every hour the API adds up today's priced API cost; the first time a day it passes `COST_ALERT_INR` (default ₹500) it goes to Sentry and shows on Admin → Overview. Needs Sentry (#4) and real prices (B)
+- ✅ **Sentry:** built for the API, the render worker and the website; sends only when `SENTRY_DSN` / `VITE_SENTRY_DSN` is set, with no request bodies, cookies or headers. **Configured 18 Dec:** free Developer plan org `dyc-studio` (no billing/payment method on file), projects `dycstudio-api` (Node.js) and `dycstudio-web` (React), warning-level email alert rule on `dycstudio-api`, `SENTRY_DSN` set in Render and `VITE_SENTRY_DSN` set in Vercel Production (activates live on merge)
+- 🟡 **Daily API-cost alert:** every hour the API adds up today's priced API cost; the first time a day it passes `COST_ALERT_INR` (default ₹500) it goes to Sentry and shows on Admin → Overview. Sentry is ready; still needs real prices (B) and merge to go live
 
 ## F. Landing page
 
