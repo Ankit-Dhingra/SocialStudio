@@ -37,10 +37,22 @@ export async function finishPayment(orderId) {
   throw new Error(`Payment didn't go through: ${result.reason || 'it was declined.'} No money was taken.`);
 }
 
+const DUMMY_RUNS = new Set(['9876543210', '6789012345', '7654321098', '8765432109', '9012345678']);
+
+/** Cleans an Indian mobile number to 10 digits or returns null for invalid/obviously fake numbers. */
+export function validateIndianMobile(value) {
+  let digits = String(value ?? '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  if (!/^[6-9]\d{9}$/.test(digits)) return null;
+  if (/^(\d)\1{9}$/.test(digits) || DUMMY_RUNS.has(digits)) return null;
+  return digits;
+}
+
 /**
  * Buys one plan. Resolves with the receipt when paid, with null when the user closed the window,
- * and rejects with the reason when the payment could not be completed. An error with code "phone" means
- * the account has no mobile number: ask for one and call again with it.
+ * and rejects with the reason when the payment could not be completed. An error with code "phone" or "phone_in_use"
+ * means a mobile number is needed or already claimed by another account.
  */
 export async function buyPlan(planId, phone) {
   await loadCheckout();

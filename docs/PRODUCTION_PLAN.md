@@ -220,6 +220,7 @@ The webhook needs no setup: every order carries `https://dycstudio.in/api/paymen
 
 **How payments work** (for anyone changing the code: `src/modules/payments/`):
 - The server prices the order from the plan in MongoDB. The browser never sends a price.
+- If the account has no mobile number (from Clerk or `user_phones`), `POST /api/payments/order` returns `code: 'phone'` and `BuyTab.jsx` opens a modal popup asking once; `src/modules/accounts/phones.ts` validates against dummy/invalid numbers (`saneIndianMobile`) and saves one unique number per user in `user_phones` (returning `409` `phone_in_use` if another account already owns it).
 - Each purchase is a `subscriptions` row, and the Cashfree order id is `dyc_<subscription id>` (older orders: `ss_…`).
 - When the checkout pop-up closes, `POST /api/payments/verify` reads the order's payments from Cashfree. It checks the amount (in paise) and the currency, then adds the credits.
 - `POST /api/payments/webhook` does the same for tabs closed early. It accepts only events signed with the secret of the mode the order was made in.

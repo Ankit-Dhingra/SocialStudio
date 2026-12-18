@@ -7,6 +7,8 @@ import { after, before, beforeEach, test, type TestContext } from 'node:test';
 import express from 'express';
 import mongoose from 'mongoose';
 import { chargeNewReel, CreditLedger, creditBalance, DAILY_REELS, DailyReelLimit, grantTrial, istDayStart, moveCredits, needsWatermark, preparePurchases, reelsToday, refundCredits, Subscription } from '../src/modules/accounts/credits.js';
+import { InvalidPhoneError, PhoneInUseError, prepareUserPhones, savedPhoneOf, saveUserPhone, UserPhone } from '../src/modules/accounts/phones.js';
+import { Plan } from '../src/modules/accounts/plans.js';
 import { StudioUser } from '../src/modules/accounts/users.js';
 import { checkUnpaidOrders, paymentsRouter } from '../src/modules/payments/payments.routes.js';
 
@@ -19,17 +21,29 @@ let base = '';
 let close = () => {};
 /** What the fake Cashfree says about every order. */
 let payments: unknown[] = [];
+let apiUser: { id: string; email: string; mobile: string | null } | null = null;
 
 before(async () => {
   process.env.CASHFREE_TEST_APP_ID = 'TEST_APP'; process.env.CASHFREE_TEST_SECRET_KEY = SECRET;
   delete process.env.CASHFREE_LIVE_SECRET_KEY; delete process.env.NODE_ENV;
-  globalThis.fetch = (async (input: any, init?: any) => String(input).startsWith('https://sandbox.cashfree.com/')
-    ? new Response(JSON.stringify(payments), { status: 200 }) : realFetch(input, init)) as typeof fetch;
+  globalThis.fetch = (async (input: any, init?: any) => {
+    const url = String(input);
+    if (url === 'https://sandbox.cashfree.com/pg/orders') {
+      return new Response(JSON.stringify({ cf_order_id: 101, order_id: JSON.parse(init.body).order_id, order_amount: 599, order_currency: 'INR', order_status: 'ACTIVE', payment_session_id: 'sess_test' }), { status: 200 });
+    }
+    return url.startsWith('https://sandbox.cashfree.com/') ? new Response(JSON.stringify(payments), { status: 200 }) : realFetch(input, init);
+  }) as typeof fetch;
   try { await mongoose.connect(uri, { serverSelectionTimeoutMS: 1500, dbName: 'dycstudio_purchases_test' }); dbReady = true; }
   catch { /* no local MongoDB: the tests below are skipped */ }
-  if (dbReady) for (const model of [StudioUser, CreditLedger, Subscription] as mongoose.Model<any>[]) { await model.init(); await model.deleteMany({}); }
+  if (dbReady) {
+    for (const model of [StudioUser, CreditLedger, Subscription, UserPhone, Plan] as mongoose.Model<any>[]) { await model.init(); await model.deleteMany({}); }
+    await prepareUserPhones();
+  }
   const app = express();
-  const open: express.RequestHandler = (_req, _res, next) => next();
+  const open: express.RequestHandler = (_req, res, next) => {
+    if (apiUser) { res.locals.studioUserId = apiUser.id; res.locals.studioAccount = { email: apiUser.email, mobile: apiUser.mobile }; }
+    next();
+  };
   app.use('/api/payments', paymentsRouter({ account: [open], api: [open], media: [open] } as any));
   const server = app.listen(0);
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/payments/webhook`;
@@ -42,7 +56,7 @@ after(async () => {
   await mongoose.disconnect();
   process.env = savedEnv;
 });
-beforeEach(() => { payments = []; });
+beforeEach(() => { payments = []; apiUser = null; });
 
 const needDb = (t: TestContext) => { if (!dbReady) t.skip('local MongoDB not running'); return dbReady; };
 let n = 0;
@@ -160,4 +174,44 @@ test('daily limit: new reels stop at the limit; failed ones, finished old ones a
 test('the Indian day starts at midnight IST', () => {
   assert.equal(istDayStart(Date.parse('2026-12-15T18:29:00Z')).toISOString(), '2026-12-14T18:30:00.000Z');
   assert.equal(istDayStart(Date.parse('2026-12-15T18:31:00Z')).toISOString(), '2026-12-15T18:30:00.000Z');
+});
+
+test('user_phones: validates, stores one unique mobile per user, and reuses it on future orders', async t => {
+  if (!needDb(t)) return;
+  await UserPhone.deleteMany({});
+  const u1 = await newUser();
+  const u2 = await newUser();
+  await assert.rejects(saveUserPhone(u1, '9999999999'), InvalidPhoneError);
+  await assert.rejects(saveUserPhone(u1, '9876543210'), InvalidPhoneError);
+  assert.equal(await saveUserPhone(u1, '+91 98112 34567'), '9811234567');
+  assert.equal(await savedPhoneOf(u1), '9811234567');
+  assert.equal(await saveUserPhone(u1, '9811234567'), '9811234567');
+  await assert.rejects(saveUserPhone(u2, '9811234567'), PhoneInUseError);
+
+  const plan = await Plan.create({ name: 'Starter', price: 599, credits: 15, active: true });
+  const orderUrl = base.replace(/\/webhook$/, '/order');
+  const postOrder = (userId: string, body: Record<string, unknown>) => {
+    apiUser = { id: userId, email: `${userId}@example.com`, mobile: null };
+    return fetch(orderUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  };
+
+  const u3 = await newUser();
+  const missing = await postOrder(u3, { planId: String(plan._id) });
+  assert.equal(missing.status, 400);
+  assert.equal((await missing.json()).code, 'phone');
+
+  const invalid = await postOrder(u3, { planId: String(plan._id), phone: '8888888888' });
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).code, 'phone');
+
+  const inUse = await postOrder(u3, { planId: String(plan._id), phone: '9811234567' });
+  assert.equal(inUse.status, 409);
+  assert.equal((await inUse.json()).code, 'phone_in_use');
+
+  const firstOk = await postOrder(u3, { planId: String(plan._id), phone: '9822334455' });
+  assert.equal(firstOk.status, 200);
+  assert.equal(await savedPhoneOf(u3), '9822334455');
+
+  const secondOk = await postOrder(u3, { planId: String(plan._id) });
+  assert.equal(secondOk.status, 200);
 });

@@ -153,7 +153,7 @@ The full lists below are ordered. The PRODUCTION_PLAN section with the steps is 
 - Credits page with Buy, Credit history and Payments tabs.
 
 **Payments (Cashfree; Razorpay rejected the account on 13 Dec)**
-- The server sets the price; checkout is a pop-up (UPI, cards, net banking, wallets); a mobile number is asked once.
+- The server sets the price; checkout is a pop-up (UPI, cards, net banking, wallets). Accounts without a mobile number are asked once in a matching modal popup (`BuyTab.jsx`), checked for invalid/dummy numbers, and saved uniquely per user in `user_phones` (without OTP for now; refuses duplicates with "This mobile number is already in use.").
 - Verify after the pop-up, plus a signed webhook (checked on the live site 15 Dec), plus a check of unpaid orders every 10 minutes; credits are added once.
 - Amount and currency are checked; the return from Cashfree's page (`/?cf_order=`) is handled.
 - Test/live switch in Admin → Payments; test payments carry a badge and stay out of revenue.
@@ -213,6 +213,7 @@ The full lists below are ordered. The PRODUCTION_PLAN section with the steps is 
 
 | Date | Commit | What |
 |---|---|---|
+| 18 Dec 2026 | branch `feat/studio-upgrades` | Mobile number popup on Credits → Buy (`BuyTab.jsx`), code-level sanity validation (`saneIndianMobile`), and unique per-user persistence in MongoDB `user_phones` (`src/modules/accounts/phones.ts`, `409` if number is already used by another account) |
 | 18 Dec 2026 | — | Sentry free Developer org `dyc-studio` created (no card/billing info); projects `dycstudio-api` (Node) and `dycstudio-web` (React) created; warning email alert rule added for `#dyc-studio`; `SENTRY_DSN` added in Render (redeploy + `/health` verified) and `VITE_SENTRY_DSN` added in Vercel Production (activates on next deploy/merge) |
 | 17 Dec 2026 | branch `feat/studio-upgrades` (`043201c`…`432766d`) | Look previews; voice, speed and language (Hinglish, English) choices; "Post it in 3 steps"; first-reel guide; iPhone stuck-header fix; moderation, Sentry, daily API-cost alert; English reels; accurate iPhone mockup on the landing page. 115 tests pass. Not merged or live yet |
 | 15 Dec 2026 | `eb38f6e` | **`final/dycstudio` put live** on Render and Vercel; checked after the switch: new site and admin build served, `/health`, plans, admin, webhook refuses unsigned events |

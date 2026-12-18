@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Loader2, ShieldCheck, X } from 'lucide-react';
-import { buyPlan, finishPayment } from '../../lib/checkout.js';
+import { buyPlan, finishPayment, validateIndianMobile } from '../../lib/checkout.js';
 import { OfferTag } from '../../components/OfferTag.jsx';
 import { rupees } from './format.js';
 
@@ -38,6 +38,13 @@ export function BuyTab({ selectedPlanId, onPurchased, returnedOrder }) {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    if (!phonePlan) return undefined;
+    const onKey = event => { if (event.key === 'Escape' && !busyPlan) { setPhonePlan(null); setPhoneError(''); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phonePlan, busyPlan]);
+
   async function buy(plan, mobile) {
     setSelected(plan.id);
     setNotice(null);
@@ -45,10 +52,11 @@ export function BuyTab({ selectedPlanId, onPurchased, returnedOrder }) {
     try {
       const receipt = await buyPlan(plan.id, mobile);
       setPhonePlan(null);
+      setPhoneError('');
       if (receipt) onPurchased(receipt);
       else setNotice({ tone: 'info', text: 'Payment cancelled. No money was taken.' });
     } catch (failure) {
-      if (failure.code === 'phone') {
+      if (failure.code === 'phone' || failure.code === 'phone_in_use') {
         setPhonePlan(plan);
         setPhoneError(mobile ? failure.message : '');
       } else {
@@ -57,6 +65,23 @@ export function BuyTab({ selectedPlanId, onPurchased, returnedOrder }) {
     } finally {
       setBusyPlan(null);
     }
+  }
+
+  function submitPhone(event) {
+    event.preventDefault();
+    if (!phonePlan || busyPlan) return;
+    const cleaned = validateIndianMobile(phone);
+    if (!cleaned) {
+      setPhoneError('Enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    void buy(phonePlan, cleaned);
+  }
+
+  function closePhoneModal() {
+    if (busyPlan) return;
+    setPhonePlan(null);
+    setPhoneError('');
   }
 
   return (
@@ -70,20 +95,27 @@ export function BuyTab({ selectedPlanId, onPurchased, returnedOrder }) {
       {!paymentsOn && <div className="cr-alert" role="alert"><span>Payments are not available right now. Please try again later.</span></div>}
 
       {phonePlan && (
-        <form className="bc-phone" onSubmit={event => { event.preventDefault(); void buy(phonePlan, phone); }}>
-          <label htmlFor="bc-phone-input">Mobile number for the payment</label>
-          <p className="cr-muted">Cashfree needs a mobile number to process your payment for {phonePlan.name}. We use it only for this payment.</p>
-          <div className="bc-phone-row">
-            <span className="bc-phone-prefix">+91</span>
-            <input id="bc-phone-input" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={14} placeholder="98765 43210"
-              value={phone} onChange={event => { setPhone(event.target.value); setPhoneError(''); }} autoFocus />
-            <button type="submit" className="cr-btn cr-btn-primary" disabled={!!busyPlan || phone.replace(/\D/g, '').length < 10}>
-              {busyPlan ? <><Loader2 size={15} className="cr-spin" /> Opening payment…</> : `Continue to pay ${rupees(phonePlan.price)}`}
-            </button>
-            <button type="button" className="cr-btn cr-btn-secondary" onClick={() => { setPhonePlan(null); setPhoneError(''); }} disabled={!!busyPlan}>Cancel</button>
-          </div>
-          {phoneError && <p className="bc-phone-error" role="alert">{phoneError}</p>}
-        </form>
+        <div className="app-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closePhoneModal(); }}>
+          <form className="app-dialog bc-phone-dialog" role="dialog" aria-modal="true" aria-labelledby="bc-phone-title" onSubmit={submitPhone}>
+            <div className="bc-phone-dialog-head">
+              <h3 id="bc-phone-title">Mobile number for payment</h3>
+              <button type="button" className="cr-icon-btn" onClick={closePhoneModal} disabled={!!busyPlan} aria-label="Close"><X size={16} /></button>
+            </div>
+            <p>Cashfree needs a valid Indian mobile number for {phonePlan.name}. It will be saved to your account for future payments.</p>
+            <div className="bc-phone-row">
+              <span className="bc-phone-prefix">+91</span>
+              <input id="bc-phone-input" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={14} placeholder="98112 34567"
+                aria-label="10-digit Indian mobile number" value={phone} onChange={event => { setPhone(event.target.value); setPhoneError(''); }} autoFocus />
+            </div>
+            {phoneError && <p className="bc-phone-error" role="alert">{phoneError}</p>}
+            <div className="app-dialog-actions">
+              <button type="button" className="cr-btn cr-btn-secondary" onClick={closePhoneModal} disabled={!!busyPlan}>Cancel</button>
+              <button type="submit" className="cr-btn cr-btn-primary" disabled={!!busyPlan || phone.replace(/\D/g, '').length < 10}>
+                {busyPlan ? <><Loader2 size={15} className="cr-spin" /> Opening payment…</> : `Continue to pay ${rupees(phonePlan.price)}`}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {plans === null && <p className="cr-muted">Loading plans…</p>}

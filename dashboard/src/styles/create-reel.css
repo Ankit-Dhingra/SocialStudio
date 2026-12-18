@@ -233,6 +233,12 @@
 .bc-phone { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 14px; border: 1px solid var(--border-active); background: var(--bg-card); }
 .bc-phone label { font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .bc-phone p { margin: 0; font-size: 13px; }
+.bc-phone-dialog { display: flex; flex-direction: column; gap: 10px; }
+.bc-phone-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bc-phone-dialog-head h3 { margin: 0; }
+.bc-phone-dialog .bc-phone-row { margin-top: 4px; }
+.bc-phone-dialog .bc-phone-row input { flex: 1; min-width: 0; width: auto; }
+.bc-phone-dialog .app-dialog-actions { margin-top: 8px; }
 .bc-phone-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .bc-phone-prefix { height: 40px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border);
   background: var(--bg-muted); color: var(--text-secondary); font-size: 14px; }

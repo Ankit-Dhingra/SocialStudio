@@ -6,6 +6,7 @@ import { createApp } from './app.js';
 import { masterScriptService } from './modules/ai-script/master-script-service.js';
 import { studioAuthConfig } from './modules/accounts/auth.js';
 import { preparePurchases } from './modules/accounts/credits.js';
+import { prepareUserPhones } from './modules/accounts/phones.js';
 import { seedPlans } from './modules/accounts/plans.js';
 import { connectAccounts } from './modules/accounts/users.js';
 import { isStudioUserBusy } from './modules/pipeline/work-limit.js';
@@ -31,6 +32,7 @@ if (reelMedia) {
 }
 await seedPlans();
 await preparePurchases();
+await prepareUserPhones();
 await markRazorpayPurchasesTest();
 for (const problem of paymentProblems(await currentMode())) console.warn(`[Payments] ${problem}`);
 startPaymentCheck();

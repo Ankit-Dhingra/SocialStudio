@@ -12,6 +12,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import { accountId, type StudioAuth } from '../accounts/auth.js';
 import { completePurchase, creditBalance, Subscription } from '../accounts/credits.js';
+import { InvalidPhoneError, PhoneInUseError, savedPhoneOf, saveUserPhone } from '../accounts/phones.js';
 import { livePrice, Plan } from '../accounts/plans.js';
 import {
   createOrder, currentMode, fetchPayments, hasKeys, indianMobile, webhookMode, type CashfreePayment, type PayMode,
@@ -142,12 +143,19 @@ export function paymentsRouter(auth: StudioAuth) {
       const plan = mongoose.isValidObjectId(planId) ? await Plan.findOne({ _id: planId, active: true }).lean() : null;
       if (!plan) return res.status(404).json({ error: 'That plan is no longer available.' });
       const { email, mobile, firstName, lastName } = res.locals.studioAccount ?? {};
-      // Cashfree needs a mobile number for every order; ask for one when the account has none.
-      const phone = indianMobile(mobile) ?? indianMobile(req.body?.phone);
-      if (!phone) {
-        return res.status(400).json({ code: 'phone', error: req.body?.phone ? 'Enter a valid 10-digit Indian mobile number.' : 'Enter your mobile number to continue to payment.' });
-      }
       const userId = accountId(res);
+      // Cashfree needs a mobile number for every order; reuse Clerk's verified mobile or `user_phones`, otherwise ask once and save uniquely.
+      let phone = indianMobile(mobile) ?? await savedPhoneOf(userId);
+      if (!phone) {
+        if (!req.body?.phone) return res.status(400).json({ code: 'phone', error: 'Enter your mobile number to continue to payment.' });
+        try {
+          phone = await saveUserPhone(userId, req.body.phone);
+        } catch (error) {
+          if (error instanceof InvalidPhoneError) return res.status(400).json({ code: 'phone', error: error.message });
+          if (error instanceof PhoneInUseError) return res.status(409).json({ code: 'phone_in_use', error: error.message });
+          throw error;
+        }
+      }
       const { price } = livePrice(plan);
       const subscription = await Subscription.create({
         userId, source: 'online', gateway: 'cashfree', mode, plan: { planId: String(plan._id), name: plan.name, price, credits: plan.credits },

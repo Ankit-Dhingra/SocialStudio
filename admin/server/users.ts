@@ -2,6 +2,7 @@
 import mongoose, { Types } from 'mongoose';
 import { z } from 'zod';
 import { creditHistory, moveCredits, Subscription } from '../../src/modules/accounts/credits.js';
+import { savedPhoneOf, UserPhone } from '../../src/modules/accounts/phones.js';
 import { Plan } from '../../src/modules/accounts/plans.js';
 import { StudioUser } from '../../src/modules/accounts/users.js';
 import { InstagramAccount, InstagramPost } from '../../src/modules/instagram/instagram-store.js';
@@ -32,7 +33,10 @@ export async function listUsers(input: z.infer<typeof listQuery>, pageSize = 25)
   const match: Record<string, unknown> = {};
   if (input.q) {
     const words = new RegExp(escapeRegex(input.q), 'i');
+    const phoneMatches = await UserPhone.find({ phone: words }, { userId: 1 }).lean<{ userId: string }[]>();
+    const phoneUserIds = phoneMatches.map(row => row.userId).filter(id => Types.ObjectId.isValid(id)).map(id => new Types.ObjectId(id));
     match.$or = [{ email: words }, { firstName: words }, { lastName: words }, { mobile: words },
+      ...(phoneUserIds.length ? [{ _id: { $in: phoneUserIds } }] : []),
       ...(Types.ObjectId.isValid(input.q) ? [{ _id: new Types.ObjectId(input.q) }] : [])];
   }
   if (input.filter === 'blocked') match.isActive = false;
@@ -53,20 +57,22 @@ export async function listUsers(input: z.infer<typeof listQuery>, pageSize = 25)
   ]);
   const ids = users.map(user => user._id as Types.ObjectId);
   const textIds = ids.map(String);
-  const [reelCounts, spent, instagram] = await Promise.all([
+  const [reelCounts, spent, instagram, phones] = await Promise.all([
     reels().aggregate([{ $match: { userId: { $in: ids }, deletedAt: { $exists: false } } }, { $group: { _id: '$userId', count: { $sum: 1 } } }]).toArray(),
     Subscription.aggregate([{ $match: { userId: { $in: textIds }, status: 'paid', mode: { $ne: 'test' } } }, { $group: { _id: '$userId', total: { $sum: '$plan.price' } } }]),
     InstagramAccount.find({ userId: { $in: textIds } }, { userId: 1, username: 1 }).lean(),
+    UserPhone.find({ userId: { $in: textIds } }, { userId: 1, phone: 1 }).lean<{ userId: string; phone: string }[]>(),
   ]);
   const reelsBy = new Map(reelCounts.map(row => [String(row._id), row.count as number]));
   const spentBy = new Map(spent.map(row => [String(row._id), row.total as number]));
   const igBy = new Map(instagram.map(account => [account.userId, account.username]));
+  const phoneBy = new Map(phones.map(row => [row.userId, row.phone]));
   return {
     total, page: input.page, pages: Math.max(1, Math.ceil(total / pageSize)),
     users: users.map(user => {
       const id = String(user._id);
       return {
-        id, name: fullName(user), email: user.email, mobile: user.mobile ?? null, credits: user.credits ?? 0,
+        id, name: fullName(user), email: user.email, mobile: user.mobile ?? phoneBy.get(id) ?? null, credits: user.credits ?? 0,
         reels: reelsBy.get(id) ?? 0, spent: spentBy.get(id) ?? 0, instagram: igBy.get(id) ?? null,
         blocked: user.isActive === false, owner: user.role === 'admin', joinedAt: user.createdAt,
       };
@@ -79,7 +85,7 @@ export async function userDetail(id: string) {
   const user = await StudioUser.findById(id).lean();
   if (!user) return null;
   const objectId = user._id as Types.ObjectId;
-  const [history, purchases, reelRows, reelCount, account, posts] = await Promise.all([
+  const [history, purchases, reelRows, reelCount, account, posts, savedPhone] = await Promise.all([
     creditHistory(id, 50),
     Subscription.find({ userId: id }).sort({ createdAt: -1 }).limit(100).lean(),
     reels().find({ userId: objectId, deletedAt: { $exists: false } }, {
@@ -88,11 +94,12 @@ export async function userDetail(id: string) {
     reels().countDocuments({ userId: objectId, deletedAt: { $exists: false } }),
     InstagramAccount.findOne({ userId: id }, { username: 1, status: 1, connectedAt: 1 }).lean(),
     InstagramPost.aggregate([{ $match: { userId: id } }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+    savedPhoneOf(id),
   ]);
   const postsBy = Object.fromEntries(posts.map(row => [row._id, row.count]));
   return {
     user: {
-      id, name: fullName(user), email: user.email, mobile: user.mobile ?? null, credits: user.credits ?? 0,
+      id, name: fullName(user), email: user.email, mobile: user.mobile ?? savedPhone, credits: user.credits ?? 0,
       blocked: user.isActive === false, owner: user.role === 'admin', joinedAt: user.createdAt,
     },
     spent: purchases.filter(p => p.status === 'paid' && p.mode !== 'test').reduce((sum, p) => sum + (p.plan?.price ?? 0), 0),

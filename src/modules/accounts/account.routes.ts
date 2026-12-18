@@ -3,6 +3,7 @@ import express from 'express';
 import { accountId, type StudioAuth } from './auth.js';
 import { reelTitles } from '../storage/reel-store.js';
 import { creditBalance, creditCost, creditHistory, grantAdminCredits, grantTrial, purchaseHistory } from './credits.js';
+import { savedPhoneOf } from './phones.js';
 import { paymentsEnabled } from '../payments/cashfree.js';
 import { activePlans } from './plans.js';
 import { preferencesOf, savePreferences } from './preferences.js';
@@ -21,11 +22,12 @@ export function accountRouter(auth: StudioAuth) {
   router.get('/account', ...auth.account, async (_req, res, next) => {
     try {
       const { email, mobile, firstName, lastName, isActive, createdAt, updatedAt } = res.locals.studioAccount;
+      const id = accountId(res);
       const admin = !!res.locals.studioOwner;
       if (admin && res.locals.studioAccount.role !== 'admin') await StudioUser.updateOne({ _id: res.locals.studioAccount._id }, { $set: { role: 'admin' } });
-      await (admin ? grantAdminCredits(accountId(res)) : grantTrial(accountId(res)));
-      res.json({ id: accountId(res), email, mobile, firstName, lastName, isAdmin: admin,
-        credits: await creditBalance(accountId(res)), preferences: await preferencesOf(accountId(res), admin),
+      await (admin ? grantAdminCredits(id) : grantTrial(id));
+      res.json({ id, email, mobile: mobile ?? await savedPhoneOf(id), firstName, lastName, isAdmin: admin,
+        credits: await creditBalance(id), preferences: await preferencesOf(id, admin),
         isActive, createdAt, updatedAt });
     } catch (error) { next(error); }
   });

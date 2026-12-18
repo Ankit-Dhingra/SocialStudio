@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import test from 'node:test';
+import { saneIndianMobile } from '../src/modules/accounts/phones.js';
 import { envMode, hasKeys, indianMobile, paymentProblems, webhookMode, type CashfreePayment } from '../src/modules/payments/cashfree.js';
 import { outcomeOf } from '../src/modules/payments/payments.routes.js';
 
@@ -35,6 +36,16 @@ test('mobile numbers are cleaned to the 10 digits Cashfree wants', () => {
   assert.equal(indianMobile('12345'), null);
   assert.equal(indianMobile('5876543210'), null);
   assert.equal(indianMobile(null), null);
+});
+
+test('saneIndianMobile rejects identical-digit and sequential dummy numbers', () => {
+  assert.equal(saneIndianMobile('+91 98112 34567'), '9811234567');
+  assert.equal(saneIndianMobile('09811234567'), '9811234567');
+  assert.equal(saneIndianMobile('9999999999'), null);
+  assert.equal(saneIndianMobile('8888888888'), null);
+  assert.equal(saneIndianMobile('9876543210'), null);
+  assert.equal(saneIndianMobile('6789012345'), null);
+  assert.equal(saneIndianMobile('12345'), null);
 });
 
 test('webhook signature: base64 HMAC of timestamp + raw body, and it tells the mode', () => {
