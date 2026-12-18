@@ -119,7 +119,8 @@ test('moderation asks OpenAI with low effort and room for a full answer', async 
         assert.equal(calls.length, 1);
         assert.deepEqual(calls[0].body.reasoning, { effort: 'low' });
         assert.ok(calls[0].body.max_output_tokens >= 500);
-        assert.equal(calls[0].body.text.format.type, 'json_object');
+        assert.equal(calls[0].body.text.format.type, 'json_schema');
+        assert.equal(calls[0].body.text.format.strict, true);
       },
       () => new Response(JSON.stringify({ status: 'completed', output_text: '{"allowed": false, "category": "other", "reason": "Test refusal."}' }), { status: 200 }),
     );

@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { OpenAIProvider, OpenAIRateLimitError, OpenAIRequestError, type OpenAIReasoningEffort } from '../ai-script/openai-provider.js';
 import { GroqProvider, GroqRateLimitError } from '../ai-script/groq-provider.js';
+import { stripNulls, type JsonSchemaSpec } from '../ai-script/schemas.js';
+import { beatSchemaFor, outlineSchema } from './schemas.js';
 import type { ScriptSession } from '../ai-script/master-script-service.js';
 import { fullGuide, guideCues, guideImages, guideIntroFor, guideStructure, guideVocabulary, kindGuides } from './guide.js';
 import { genreGuide, genreOf } from './genres.js';
@@ -221,7 +223,7 @@ export function sourcePack(scriptPrompt: string) {
 }
 
 // ------------------------------------------------------------------ automatic director
-export type Provider = { name: string; json(prompt: string, system: string, maxTokens: number, onWait?: (ms: number) => void): Promise<string> };
+export type Provider = { name: string; json(prompt: string, system: string, maxTokens: number, onWait?: (ms: number) => void, responseJsonSchema?: JsonSchemaSpec): Promise<string> };
 
 const hasGroqKey = () => Boolean((process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY || '').split(',').some(key => key.trim()));
 const reasoningEffort = (): OpenAIReasoningEffort => {
@@ -256,11 +258,12 @@ function provider(override?: string, modelOverride?: string, effortOverride?: Op
     const openai = new OpenAIProvider(key, model);
     return {
       name: `openai:${openai.modelName}`,
-      json: (prompt, system, maxTokens, onWait) => openai.generateJSON(prompt, system, {
+      json: (prompt, system, maxTokens, onWait, responseJsonSchema) => openai.generateJSON(prompt, system, {
         maxOutputTokens: maxTokens,
         timeoutMs: 180_000,
         reasoningEffort: effortOverride,
         onWait,
+        ...(responseJsonSchema ? { responseJsonSchema } : {}),
       }),
     };
   }
@@ -450,7 +453,7 @@ async function planOutline(ai: Provider, backup: Provider | undefined, session: 
     }
     for (let attempt = 0; attempt < tries && !outline; attempt++) {
       try {
-        const candidate = parse(await client.json(`${job}${promptFix ? `\n\nFix: ${promptFix}` : ''}`, outlineSystem(session.genre), 4000)) as Outline;
+        const candidate = stripNulls(parse(await client.json(`${job}${promptFix ? `\n\nFix: ${promptFix}` : ''}`, outlineSystem(session.genre), 4000, undefined, outlineSchema))) as Outline;
         candidate.beats = repairOutlineBeats(candidate.beats ?? [], segments.length);
         const beats = candidate.beats;
         const tooLong = beats.find(beat => beat.scenes[1] - beat.scenes[0] > 2);
@@ -572,7 +575,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
       let feedback = '';
       for (let attempt = 0; attempt < tries && !accepted && !outOfTime(); attempt++) {
         try {
-          const raw = parse(await client.json(context + feedback, beatSystem(item.kind, session.genre), 6000, onWait));
+          const raw = stripNulls(parse(await client.json(context + feedback, beatSystem(item.kind, session.genre), 6000, onWait, beatSchemaFor(item.kind))));
           const headings = devanagariHeadingIssues(raw);
           if (headings.length) { last = headings; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${headings.join('\n- ')}`; continue; }
           // Devanagari screen text is turned into Roman script before validation, so length limits apply to what is shown.

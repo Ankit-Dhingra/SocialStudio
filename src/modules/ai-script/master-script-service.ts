@@ -7,6 +7,7 @@ import { convertCreatorScriptToStoryboard, decodePastedScript, isCreatorScript, 
 import { completeScriptVersions } from './script-versions.js';
 import { cleanCaption, writeCaption } from './post-caption.js';
 import { OpenAIProvider } from './openai-provider.js';
+import { captionSchema, scriptSchemaFor, type JsonSchemaSpec } from './schemas.js';
 
 export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
@@ -686,19 +687,19 @@ export class MasterScriptService {
   /** Writes (or rewrites) the reel's Instagram caption from its script. */
   async writePostCaption(session: ScriptSession): Promise<string | undefined> {
     if (!session.sevenKeyScript) return undefined;
-    return writeCaption(session.sevenKeyScript, brandName(session.brand), (prompt, system) => this.callLLM(prompt, system));
+    return writeCaption(session.sevenKeyScript, brandName(session.brand), (prompt, system) => this.callLLM(prompt, system, captionSchema));
   }
 
-  private async callLLM(prompt: string, systemInstruction: string): Promise<string> {
+  private async callLLM(prompt: string, systemInstruction: string, responseJsonSchema?: JsonSchemaSpec): Promise<string> {
     // 1. Try OpenAI first if key is available (read dynamically so env updates take effect immediately)
     const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
     const scriptModel = (process.env.SCRIPT_MODEL || process.env.OPENAI_MODEL || 'gpt-6.1-terra').trim() || 'gpt-6.1-terra';
     if (openaiKey) {
       try {
         const openai = new OpenAIProvider(openaiKey, scriptModel);
-        const options = { maxOutputTokens: 8192, timeoutMs: 120_000, retries: 2 };
-        // JSON mode needs the word "JSON" in the request; every script, version and caption prompt asks for it.
-        return /json/i.test(`${systemInstruction}\n${prompt}`)
+        const options = { maxOutputTokens: 8192, timeoutMs: 120_000, retries: 2, ...(responseJsonSchema ? { responseJsonSchema } : {}) };
+        // JSON mode / strict schema needs the word "JSON" in the request; every script, version and caption prompt asks for it.
+        return responseJsonSchema || /json/i.test(`${systemInstruction}\n${prompt}`)
           ? await openai.generateJSON(prompt, systemInstruction, options)
           : await openai.generateText(prompt, systemInstruction, options);
       } catch (err: any) {
@@ -752,7 +753,7 @@ export class MasterScriptService {
     angle = angle?.trim() || undefined;
 
     console.log(`[MasterScript] Generating initial master script for Topic: "${topic}"...`);
-    const responseText = await this.callLLM(userPrompt, systemPrompt);
+    const responseText = await this.callLLM(userPrompt, systemPrompt, scriptSchemaFor(setup.genre, setup.language));
 
     // Try parsing as 7-key JSON (Contract V4)
     const sevenKeyObj = tryParseSevenKeyJson(responseText);
