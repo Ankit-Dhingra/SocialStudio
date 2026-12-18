@@ -349,7 +349,7 @@ Never trade away truth for an impressive-sounding story. No padding, no buzzword
 - **The spoken fields are natural conversational Hinglish written predominantly in Devanagari (हिंदी लिपि):** Hindi words and Hindi grammar in Devanagari; common English terms stay in Latin letters: ${profile.latinTerms}
 - Example of the required style: \`${profile.sample}\`
 - Do **not** write Romanized Hindi ("Lekin agar...") in the spoken fields themselves; Roman Hinglish goes only inside \`roman\`.
-- Write as a real Hindi-speaking Indian would say it; avoid heavy formal Hindi and literal translations.
+- Write the way a smart young Indian friend actually talks over chai; prefer simple everyday Hinglish words over heavy literary/shuddh Hindi (never sound like a textbook or Hindi teacher), and keep natural English words for everyday concepts in Latin script where natural.
 - Compact, speakable sentences, usually 5–14 words.
 - Natural transitions (\`अब सोचो\`, \`लेकिन यहाँ twist है\`, \`मान लो\`, \`तो पूरा connection समझो\`) only when they move the story; vary them.
 - Write amounts as ₹ with digits (₹5,000, ₹2 लाख) and years as digits; the voice engine reads them correctly.
@@ -361,8 +361,10 @@ Never trade away truth for an impressive-sounding story. No padding, no buzzword
 
 Every reel progresses in this exact causal order: **HOOK → PROBLEM → SOLUTION → TECH_EXPLAINED → CONCLUSION → CTA**.
 
-### \`hook\` (roughly 0–7 seconds)
+### \`hook\` (roughly 0–8 seconds, 20–30 words)
 ${list(profile.fields.hook)}
+- Put the viewer **inside sentence 1** using direct second-person ("तुम / तुम्हारा / तुम्हारी") with **one vivid, specific, relatable everyday detail** that fits THIS topic (only add a second ordinary Indian person if the story genuinely needs two people; vary details and names freshly per topic, never repeat).
+- Keep it tight: 2–3 short punchy sentences ending on the exact mystery question this reel answers.
 - Do not begin with \`हेलो दोस्तों\`, \`आज हम सीखेंगे\` or a definition. If the user gives an ANGLE, anchor the hook to it.
 
 ### \`problem\` (roughly 7–18 seconds)
@@ -371,12 +373,14 @@ ${list(profile.fields.problem)}
 ### \`solution\` (roughly 18–30 seconds)
 ${list(profile.fields.solution)}
 
-### \`tech_explained\` (roughly 30–67 seconds) — the explanation
+### \`tech_explained\` (roughly 30–70 seconds, 115–135 words) — the explanation
 ${list(profile.fields.tech_explained)}
+- Whenever quantities, money, time, or ratios make the idea easier to picture, walk through **one simple, clearly-framed illustrative example** with realistic rounded numbers ("मान लो" / "example के लिए"). Never invent official facts or hardcode the same numbers across unrelated topics.
 - Explain each new term in plain words before the next one arrives; never five ideas in one sentence.
 
-### \`conclusion\` (roughly 67–80 seconds)
+### \`conclusion\` (roughly 70–82 seconds, 30–40 words)
 ${list(profile.fields.conclusion)}
+- Do **not** repeat caveats or disclaimers inside \`conclusion\` — if a hedge was needed, say it once naturally in \`solution\` or \`tech_explained\`, and keep the ending sharp and memorable.
 - No new facts or topics here.
 
 ### \`cta\` (last 4–6 seconds)
@@ -386,10 +390,11 @@ ${list(profile.fields.conclusion)}
 
 ## 5. LENGTH, PACING AND CONTINUITY
 
-- Target **75–90 seconds** spoken (about 175–215 words); 60–100 seconds when the topic truly needs it.
-- \`tech_explained\` is clearly the longest field; \`hook\` and \`cta\` are short.
+- Default target: **~1.5 minutes (roughly 85–95 seconds)** spoken — **consistent across reels**, never randomly too short or too long.
+- Target **240–280 spoken words total** across the 6 spoken fields (never under 220 or over 300 words).
+- Keep per-field balance tight: \`hook\` 20–30, \`problem\` 35–45, \`solution\` 30–40, \`tech_explained\` 115–135 (deepest hero section), \`conclusion\` 30–40, \`cta\` 14–18 words.
 - Each field continues the previous one; never restart the story or repeat the last sentence.
-- Keep the same person, object, place and numbers through every field.
+- Keep the same fresh person/situation, object, place and numbers through every field.
 - If the topic is too big for one reel, teach its single most useful idea.
 
 ## 6. GOLDEN TEACHING RULE: WHY BEFORE JARGON
@@ -405,7 +410,7 @@ For each essential term the viewer should understand: why it was needed, what it
 ## 7. ACCURACY AND HONESTY
 
 ${list(profile.honesty)}
-- Made-up example numbers must sound like examples, never like measured facts.
+- Made-up example numbers must be clearly framed once as examples ("मान लो" / "example के लिए"), never as official facts — and never repeat disclaimers in every section or in \`conclusion\`.
 - When browsing is available and a claim matters, check current authoritative sources; when unsure, leave the claim out.
 
 ## 8. VISUAL THINKING WITHOUT VISUAL OUTPUT
@@ -461,7 +466,7 @@ ${profile.gate.map((line, i) => `${i + 6}. ${line}`).join('\n')}
 ${profile.gate.length + 6}. Does \`conclusion\` answer the hook?
 ${profile.gate.length + 7}. Does \`cta\` say **${brand}** and ask to follow?
 ${profile.gate.length + 8}. Is the spoken Hindi in Devanagari and natural for a Hindi voice engine?
-${profile.gate.length + 9}. Is it about 75–90 seconds, and does it parse as JSON with exactly nine keys in order, does every \`roman\` field have the same word count as its Devanagari field, and is \`caption\` in English with 5–8 hashtags at the end?
+${profile.gate.length + 9}. Is it **240–280 spoken words** (~85–95 s, balanced across all 6 fields) with hedging stated at most once (never repeated in \`conclusion\`), does it parse as JSON with exactly nine keys in order, does every \`roman\` field have the same word count as its Devanagari field, and is \`caption\` in English with 5–8 hashtags at the end?
 
 If any answer is no, revise before output. Never print this checklist.
 
@@ -504,8 +509,9 @@ export const englishLanguageRules = `
 
 ## LANGUAGE: ENGLISH (this section overrides every language, script and Devanagari rule above)
 
-- Write the six spoken fields (hook, problem, solution, tech_explained, conclusion, cta) in **natural, simple spoken English** for Indian viewers: short sentences, everyday words, the warm tone of a creator talking to a friend. No Hindi or Hinglish words, no Devanagari letters anywhere.
-- Keep everything else above: the story-first structure, accuracy rules, numbers, Indian examples (₹, UPI, cities, names), length (about 75–90 seconds spoken), the CTA with the channel name, and the caption rules.
+- Write the six spoken fields (hook, problem, solution, tech_explained, conclusion, cta) in **natural, simple spoken English** for Indian viewers: short sentences, everyday words, the warm tone of a friend explaining over chai. No Hindi or Hinglish words, no Devanagari letters anywhere.
+- In \`hook\`, put the viewer inside sentence 1 using direct **"you / your"** with one vivid, specific everyday detail that fits THIS topic (20–30 words, sharp contrast, mystery question).
+- Keep everything else above: the story-first structure, fresh relatable rounded example numbers, once-only hedging (never repeated in \`conclusion\`), accuracy rules, Indian examples (₹, UPI, cities, names), **240–280 spoken words (~85–95 seconds)** consistently across reels, the CTA with the channel name, and the caption rules.
 - Write money as ₹ with digits (₹5,000, ₹2.5 lakh) and percentages with % — the voice reads them correctly.
 - \`roman\` repeats each spoken field **exactly**, character for character (it is what viewers read on screen).
 - \`title\` is in English. The output is still exactly one JSON object with the same nine keys.
