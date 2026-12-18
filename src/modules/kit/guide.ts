@@ -192,6 +192,18 @@ export const guideImages = `## Images (assets, max 10)
 - The key prop must be large and clearly placed (e.g. "phone held up at upper-right", "FASTag sticker on the windshield, centre"), and set "focus" to match.
 - Never ask for text, numbers, logos or readable screens in the image. Those are overlays.`;
 
+export const guideImagesTwo = `## Images (assets: exactly 2)
+- Every reel uses exactly TWO story images (no character sheet); the camera ("frame": "wide" | "medium" | "close", "focus", "move") and the overlays make the other shots.
+- "story" = the WIDE establishing shot: every person, the place and the key object clearly visible. Start the prompt with a fixed description of each person: name, age, build, face, hair, skin tone, exact clothes and colours ("Rahul: 26, slim, short neat black hair, light stubble, mustard-yellow hoodie over a white T-shirt, dark blue jeans").
+- "story-2" = the KEY MOMENT of THIS script (what the narration says happens, never a guess), with "reference": "story" (it is drawn from the first picture, so the people stay the same). Repeat the same person descriptions WORD FOR WORD, then the new action ("Rahul looks down at his phone as the SMS arrives"). Same place.
+- Only when the key moment happens in a DIFFERENT place or years later (history, a life story), add "place": "new" to story-2 and describe the new place, and any change of age or clothes. The people still come from "story"; the background does not.
+- The payoff reuses "story" (warm grade); never ask for a third picture.
+- In story beats, cut between "wide", "medium" and "close" framings on spoken words (via "frame" on the scene and poses) and never hold one framing longer than 4 seconds.
+- prompt = only the scene: who, where, time of day, the key prop and WHERE it is in the frame, the emotion. 2–5 sentences. The channel style (illustration look, no text, portrait, empty top/bottom) is appended automatically — do not repeat it.
+- Ground it in the script's own situation (Manali dhaba, toll plaza at night, dark store aisle, metro station). Indian context.
+- The key prop must be large and clearly placed (e.g. "phone held up at upper-right", "FASTag sticker on the windshield, centre"), and set "focus" to match.
+- Never ask for text, numbers, logos or readable screens in the image. Those are overlays.`;
+
 export const guideOutput = `## Output
 Return exactly ONE JSON object (the reel spec). In ChatGPT: inside a single \`\`\`json code block, no prose. Check before returning: every narration scene covered once in order; every cue uses a real scene and word index; every node/link/asset id exists; text limits respected; no Devanagari on screen.`;
 

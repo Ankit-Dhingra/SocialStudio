@@ -178,9 +178,10 @@ Each item: build it, add tests, run `npm test` and `npx tsc --noEmit -p .`, comm
 - OpenAI's own guide warns the model "may occasionally struggle" to keep recurring characters the same, so check likeness in picture 2 carefully.
 - **Done when:** one picture is made for topic 1 and saved; the cost is metered.
 
-### 5.7 Picture redraw cap
+### 5.7 Picture redraw pricing (decision 18 Dec)
 
-- 3 free redraws per reel, then 0.1 credit each (asked first). Test it like `tests/picture-retry.test.ts`.
+- Keep today's **`0.25` credit per paid redraw** (`creditCost.image = 0.25`, refunded on failure) with **no hard cap on paid redraws** (paying users cover image cost with healthy margin).
+- Do not add `0.1` credit (ledger uses `0.25` increments). Revisit giving **1 free redraw per reel** only after real metered costs from Rounds 1–4 confirm Pro margin allows it.
 
 ### 5.8 Test tools (`scripts/qa/`)
 

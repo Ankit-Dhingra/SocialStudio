@@ -47,9 +47,11 @@ const storyScene = z.strictObject({
     image: short(120).describe('Image asset id: another pose or camera angle of the same scene'),
     at: cue.describe('Cut to this pose on this word'),
     focus: z.strictObject({ x: z.number().min(0.1).max(0.9), y: z.number().min(0.15).max(0.75) }).optional(),
+    frame: z.enum(['wide', 'medium', 'close']).optional().describe('Camera framing on the image; default wide'),
     move: z.enum(cameraMoves).optional().describe('Camera move while this pose is on screen; default push'),
     fx: z.array(z.enum(storyEffects)).max(2).optional().describe('Atmosphere for this pose; default: the scene fx'),
   })).max(5).optional(),
+  frame: z.enum(['wide', 'medium', 'close']).optional().describe('Camera framing for the first image; default wide'),
   move: z.enum(cameraMoves).optional().describe('Camera move for the first image; default push'),
   fx: z.array(z.enum(storyEffects)).max(2).optional().describe('Moving atmosphere drawn over the image'),
 });
@@ -214,6 +216,7 @@ export const reelSpec = z.strictObject({
     file: z.string().optional(),
     role: z.enum(['character', 'scene']).optional().describe('character = a character sheet (never shown), used as the reference for scene images'),
     reference: z.string().optional().describe('Asset id this image is drawn from: a character sheet (new pose), or another story image (same frame, only the action changes)'),
+    place: z.literal('new').optional().describe('Drawn from the reference for the people and style only: the moment happens somewhere else (or years later)'),
   })).max(10)
     .describe('Story images. prompt = image-generation prompt (scene only; the channel style is added automatically)'),
   chapters: z.strictObject({ labels: z.array(short(14)).min(2).max(4), until: cue.optional(),

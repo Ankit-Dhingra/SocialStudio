@@ -6,10 +6,18 @@ const sheetFraming = 'Character sheet: the person (or people) full body, standin
 const keepSame = 'Keep exactly the same people as in the reference image: same faces, hairstyles, skin tones, clothes and art style. Only the pose, place, camera angle and expression change.';
 // A variant of a story image: the next "animation frame" of the same shot.
 const sameFrame = 'Redraw the reference image as the next moment of the same shot: identical camera angle, framing, background, lighting, art style and people in the same places. Change ONLY what this prompt describes (expressions, hands, what they hold or do).';
+// Two-picture mode: picture 2 drawn from picture 1 (same people, place, lighting and style; camera framing and action change).
+const twoShotSamePlace = 'The reference image is the previous shot of this story. Keep exactly the same people (same faces, hairstyles, skin tones, clothes and colours), the same place, the same lighting and the same art style. Change ONLY the camera framing, the poses and the action this prompt describes.';
+// The same story somewhere else (or years later): the reference is only for the people and the style.
+const newPlace = 'The reference image is an earlier shot of this story. Keep exactly the same people (same faces, hairstyles and skin tones; clothes and age only as this prompt says) and the same art style. The place, lighting, camera and action are new, as this prompt describes; do not copy the reference background.';
 
 /** Full image prompt for one story asset. A character sheet gets plain framing; a pose made from a sheet is told to keep the people the same. */
-export function storyImagePrompt(scene: string, theme?: string, options: { role?: 'character' | 'scene'; reference?: boolean; variant?: boolean } = {}) {
-  const keep = !options.reference || options.role === 'character' ? '' : options.variant ? sameFrame : keepSame;
+export function storyImagePrompt(scene: string, theme?: string, options: { role?: 'character' | 'scene'; reference?: boolean; variant?: boolean; newPlace?: boolean; twoPictureMode?: boolean } = {}) {
+  const keep = !options.reference || options.role === 'character'
+    ? ''
+    : options.variant
+      ? (options.newPlace ? newPlace : options.twoPictureMode ? twoShotSamePlace : sameFrame)
+      : keepSame;
   return [scene.trim(), options.role === 'character' ? sheetFraming : '', themeImageStyle(theme), keep].filter(Boolean).join('\n\n');
 }
 

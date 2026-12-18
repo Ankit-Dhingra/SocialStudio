@@ -11,7 +11,7 @@ import { resolveReel, segmentsFromSession, type ResolvedReel } from './resolve.j
 import { storyImagePrompt } from './style.js';
 import { stageLogos } from './logos.js';
 
-export type KitAsset = { url?: string; focus?: { x: number; y: number }; source?: 'upload' | 'cloudflare'; updatedAt?: number };
+export type KitAsset = { url?: string; focus?: { x: number; y: number }; source?: 'upload' | 'cloudflare' | 'openai'; updatedAt?: number };
 export interface KitVisuals {
   source: 'manual' | 'automatic';
   spec: ReelSpec;
@@ -72,6 +72,11 @@ export function sniffImage(bytes: Buffer): 'png' | 'jpg' | 'webp' | undefined {
   return undefined;
 }
 
+/** Story pictures drawn from this one (e.g. picture 2 is drawn from picture 1). */
+export function dependentsOf(kit: KitVisuals, assetId: string) {
+  return kit.spec.assets.filter(asset => asset.reference === assetId).map(asset => asset.id);
+}
+
 export async function saveKitAsset(session: ScriptSession, assetId: string, bytes: Buffer, source: KitAsset['source']) {
   const kit = session.kitVisuals;
   if (!kit?.spec.assets.some(asset => asset.id === assetId)) throw new Error('This image is not part of the current reel plan.');
@@ -80,27 +85,110 @@ export async function saveKitAsset(session: ScriptSession, assetId: string, byte
   fs.mkdirSync(assetDir(session.id), { recursive: true });
   const file = `${assetId}-${createHash('sha256').update(bytes).digest('hex').slice(0, 12)}.${extension}`;
   fs.writeFileSync(path.join(assetDir(session.id), file), bytes);
+  // Replacing a reference picture makes every picture drawn from it stale: clear them so they are redrawn cleanly.
+  if (kit.assets[assetId]?.url) {
+    for (const dependent of dependentsOf(kit, assetId)) {
+      if (kit.assets[dependent]) delete kit.assets[dependent].url;
+    }
+  }
   kit.assets[assetId] = { ...kit.assets[assetId], url: assetUrl(session.id, file), source, updatedAt: Date.now() };
   delete kit.stills;
   kit.updatedAt = Date.now();
 }
 
-export async function generateKitAsset(session: ScriptSession, assetId: string) {
+export type ImageProviderName = 'cloudflare' | 'openai';
+export const imageProviderName = (): ImageProviderName =>
+  process.env.IMAGE_PROVIDER?.trim().toLowerCase() === 'openai' ? 'openai' : 'cloudflare';
+
+async function generateOpenAIImage(prompt: string, referenceBytes?: Buffer, referenceMime = 'image/png'): Promise<Buffer> {
+  const key = process.env.OPENAI_API_KEY?.trim();
+  if (!key) throw new Error('Set OPENAI_API_KEY for OpenAI image generation.');
+  const model = process.env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.6-flare';
+  const quality = process.env.OPENAI_IMAGE_QUALITY?.trim() || 'medium';
+  const size = '1088x1920';
+
+  let response: Response;
+  if (referenceBytes) {
+    const form = new FormData();
+    form.set('model', model);
+    form.set('prompt', prompt);
+    form.set('size', size);
+    form.set('quality', quality);
+    const ext = referenceMime === 'image/jpeg' ? 'jpg' : referenceMime === 'image/webp' ? 'webp' : 'png';
+    form.set('image', new Blob([new Uint8Array(referenceBytes)], { type: referenceMime }), `reference.${ext}`);
+    response = await fetch('https://api.openai.com/v1/images/edits', {
+      method: 'POST', headers: { Authorization: `Bearer ${key}` }, body: form, signal: AbortSignal.timeout(180_000),
+    });
+  } else {
+    response = await fetch('https://api.openai.com/v1/images/generations', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, prompt, size, quality }),
+      signal: AbortSignal.timeout(180_000),
+    });
+  }
+
+  const json = await response.json().catch(() => undefined) as any;
+  if (!response.ok) {
+    const code = json?.error?.type || json?.error?.code || '';
+    const msg = typeof json?.error?.message === 'string' && json.error.message.trim()
+      ? json.error.message.trim().slice(0, 220)
+      : `OpenAI image generation failed (HTTP ${response.status}).`;
+    if (code === 'image_generation_user_error') {
+      throw Object.assign(new Error(`OpenAI rejected the image prompt (do not retry unchanged): ${msg}`), { permanent: true });
+    }
+    throw new Error(msg);
+  }
+  const b64 = json?.data?.[0]?.b64_json;
+  if (typeof b64 !== 'string' || !b64) throw new Error('OpenAI image API returned no image data.');
+  return Buffer.from(b64, 'base64');
+}
+
+export async function generateKitAsset(session: ScriptSession, assetId: string, options: { provider?: ImageProviderName } = {}) {
   const asset = session.kitVisuals?.spec.assets.find(item => item.id === assetId);
   if (!asset?.prompt) throw new Error('This image has no prompt in the reel plan.');
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
-  const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
-  if (!accountId || !token) throw new Error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN, or upload the image manually.');
-  // Klein takes a reference image, so every pose matches its character sheet (checked when the motion comic was built).
-  const model = process.env.REEL_KIT_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-klein-9b';
+  const providerChoice = options.provider ?? imageProviderName();
   const kit = session.kitVisuals!;
   const sheet = asset.reference ? kit.assets[asset.reference] : undefined;
   if (asset.reference && !sheet?.url) throw new Error(`Make "${asset.reference}" first; this image is drawn from it.`);
   const variant = Boolean(asset.reference && kit.spec.assets.find(item => item.id === asset.reference)?.role !== 'character');
   // Without a named sheet, fall back to any image already made (older plans).
   const reference = sheet ?? Object.values(kit.assets).find(item => item.url && item !== kit.assets[assetId]);
+  const twoPictureMode = process.env.STORY_PICTURES?.trim().toLowerCase() === 'two';
+
+  if (providerChoice === 'openai') {
+    const fullPrompt = storyImagePrompt(asset.prompt, session.theme, {
+      role: asset.role,
+      reference: Boolean(reference?.url),
+      variant,
+      newPlace: asset.place === 'new',
+      twoPictureMode,
+    });
+    let refBytes: Buffer | undefined;
+    let refMime = 'image/png';
+    if (reference?.url) {
+      refBytes = fs.readFileSync(localAssetPath(reference.url));
+      const kind = sniffImage(refBytes);
+      refMime = kind === 'jpg' ? 'image/jpeg' : kind === 'webp' ? 'image/webp' : 'image/png';
+    }
+    const bytes = await generateOpenAIImage(fullPrompt, refBytes, refMime);
+    await saveKitAsset(session, assetId, bytes, 'openai');
+    return;
+  }
+
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  if (!accountId || !token) throw new Error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN, or upload the image manually.');
+  // Klein takes a reference image, so every pose matches its character sheet (checked when the motion comic was built).
+  const model = process.env.REEL_KIT_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-klein-9b';
   const form = new FormData();
-  form.set('prompt', storyImagePrompt(asset.prompt, session.theme, { role: asset.role, reference: Boolean(reference?.url && /klein/.test(model)), variant }));
+  form.set('prompt', storyImagePrompt(asset.prompt, session.theme, {
+    role: asset.role,
+    reference: Boolean(reference?.url && /klein/.test(model)),
+    variant,
+    newPlace: asset.place === 'new',
+    twoPictureMode,
+  }));
   form.set('width', '1088');
   form.set('height', '1920');
   if (reference?.url && /klein/.test(model)) {

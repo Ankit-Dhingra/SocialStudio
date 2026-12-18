@@ -47,6 +47,10 @@ export function identifyApiCall(url: string, init?: RequestInit): ApiCallMatch |
   if (host === 'api.openai.com' && path.endsWith('/responses')) {
     return { provider: 'openai', kind: 'text', model: String(jsonBody(init).model ?? 'unknown'), units: {}, readUsage: 'openai-responses' };
   }
+  if (host === 'api.openai.com' && (path.endsWith('/images/generations') || path.endsWith('/images/edits'))) {
+    const model = init?.body instanceof FormData ? String(init.body.get('model') ?? 'gpt-image-2.6-flare') : String(jsonBody(init).model ?? 'gpt-image-2.6-flare');
+    return { provider: 'openai', kind: 'image', model, units: {}, readUsage: 'image' };
+  }
   if (host === 'api.groq.com' && path.endsWith('/chat/completions')) {
     return { provider: 'groq', kind: 'text', model: String(jsonBody(init).model ?? 'unknown'), units: {}, readUsage: 'openai' };
   }

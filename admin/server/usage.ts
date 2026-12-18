@@ -54,6 +54,9 @@ export function configuredModels(env = process.env): Array<Pick<PriceRow, 'provi
     { provider: 'sarvam', kind: 'voice', model: env.SARVAM_MODEL || 'bulbul:v4-flash' },
     { provider: 'sarvam', kind: 'transliterate', model: 'transliterate' },
     { provider: 'cloudflare', kind: 'image', model: env.REEL_KIT_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-klein-9b' },
+    ...(env.IMAGE_PROVIDER?.trim().toLowerCase() === 'openai' || env.OPENAI_IMAGE_MODEL?.trim()
+      ? [{ provider: 'openai', kind: 'image' as const, model: env.OPENAI_IMAGE_MODEL?.trim() || 'gpt-image-2.6-flare' }]
+      : []),
   ];
   const seen = new Set<string>();
   return rows.filter(row => {

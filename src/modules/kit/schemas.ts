@@ -18,6 +18,7 @@ const outlineZod = z.strictObject({
     prompt: z.string(),
     role: z.enum(['character', 'scene']).optional(),
     reference: z.string().optional(),
+    place: z.literal('new').optional(),
   })),
   chapters: z.strictObject({
     labels: z.array(z.string()),

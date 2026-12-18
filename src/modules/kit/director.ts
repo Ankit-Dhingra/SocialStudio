@@ -7,7 +7,7 @@ import { GroqProvider, GroqRateLimitError } from '../ai-script/groq-provider.js'
 import { stripNulls, type JsonSchemaSpec } from '../ai-script/schemas.js';
 import { beatSchemaFor, outlineSchema } from './schemas.js';
 import type { ScriptSession } from '../ai-script/master-script-service.js';
-import { fullGuide, guideCues, guideImages, guideIntroFor, guideStructure, guideVocabulary, kindGuides } from './guide.js';
+import { fullGuide, guideCues, guideImages, guideImagesTwo, guideIntroFor, guideStructure, guideVocabulary, kindGuides } from './guide.js';
 import { genreGuide, genreOf } from './genres.js';
 import { brandName } from '../ai-script/script-prompts.js';
 import { segmentsFromSession, validateBeat, type NarrationSegment } from './resolve.js';
@@ -366,14 +366,21 @@ function fitLimits(raw: any, issues: any[]) {
 }
 
 export type DirectorProgress = { message: string; completed: number; total: number };
-type Outline = { header: ReelSpec['header']; assets: Array<{ id: string; prompt: string; role?: 'character' | 'scene'; reference?: string }>; chapters?: { labels: string[] };
+export type StoryPictureMode = 'classic' | 'two';
+export const storyPictureMode = (): StoryPictureMode =>
+  process.env.STORY_PICTURES?.trim().toLowerCase() === 'two' ? 'two' : 'classic';
+
+type Outline = { header: ReelSpec['header']; assets: Array<{ id: string; prompt: string; role?: 'character' | 'scene'; reference?: string; place?: 'new' }>; chapters?: { labels: string[] };
   beats: Array<{ scenes: [number, number]; kind: string; intent: string }> };
 
-const outlineSystem = (genre?: string) => [guideIntroFor(genre), guideStructure, '## Scene kinds (summary)',
-  Object.entries(kindGuides).map(([kind, text]) => `- ${kind}: ${text.split('\n')[0].replace(/^### kind "[^"]+" — /, '')}`).join('\n'), guideImages,
+const outlineSystem = (genre?: string, mode: StoryPictureMode = storyPictureMode()) => [guideIntroFor(genre), guideStructure, '## Scene kinds (summary)',
+  Object.entries(kindGuides).map(([kind, text]) => `- ${kind}: ${text.split('\n')[0].replace(/^### kind "[^"]+" — /, '')}`).join('\n'),
+  mode === 'two' ? guideImagesTwo : guideImages,
   `## Your task now: the OUTLINE only
 Return JSON: { "header": {"series","topic","brand"},
-"assets": [ {"id":"rahul-sheet","role":"character","prompt":"<character bible>"}, {"id":"hook-wide","reference":"rahul-sheet","prompt":"<bible + scene + wide shot>"}, {"id":"hook-phone","reference":"rahul-sheet","prompt":"<bible + close-up>"} ... max 8 ],
+${mode === 'two'
+  ? '"assets": [ {"id":"story","prompt":"<fixed person descriptions + wide establishing scene>"}, {"id":"story-2","reference":"story","prompt":"<same person descriptions + key moment action>"} ], // optionally "place":"new" on story-2 if somewhere else or years later'
+  : '"assets": [ {"id":"rahul-sheet","role":"character","prompt":"<character bible>"}, {"id":"hook-wide","reference":"rahul-sheet","prompt":"<bible + scene + wide shot>"}, {"id":"hook-phone","reference":"rahul-sheet","prompt":"<bible + close-up>"} ... max 8 ],'}
 "chapters": {"labels":[...]} (optional),
 "beats": [ { "scenes": [first,last], "kind": "story|phone|cards|flow|record|window|chart|compare|stat|timeline|diagram|cta", "intent": "1–3 sentences: what is on screen, which names/values, which words trigger the changes" } ] }
 Beats cover every narration scene once, in order, each beat 1–3 scenes (one idea per beat).
@@ -381,13 +388,16 @@ First beat = story hook (kind story), last = cta, the one before = story payoff 
 Write each intent concretely: the on-screen names, numbers and values from the script, and which spoken words trigger which change.`].join('\n\n');
 
 // Shared rules come before the beat-specific kind guide so OpenAI's prefix cache matches across beats (same prompt content, better order).
-export function beatSystem(kind: string, genre?: string) {
+export function beatSystem(kind: string, genre?: string, mode: StoryPictureMode = storyPictureMode()) {
+  const framingNote = mode === 'two' && kind === 'story'
+    ? '\n\nCamera framing (two-picture mode): use only the 2 story images ("story" and "story-2"). Set "frame": "wide" | "medium" | "close" on the scene and poses, cutting on spoken words so no single framing is held longer than 4 seconds.'
+    : '';
   return [
     guideIntroFor(genre),
     guideCues,
     guideVocabulary,
     'Values written like "≤26" in the reference are LENGTH LIMITS. Never output "≤…" — write real, short Roman-Hinglish/English text from the script.',
-    kindGuides[kind] ?? '',
+    (kindGuides[kind] ?? '') + framingNote,
     `## Your task now: ONE beat
 Return JSON: { "scenes": [first,last], "shots": [ { "scene": { "kind": "${kind}", ... } } ] } — usually one shot. Every cue must use the numbered words of THIS beat's scenes only.`,
   ].join('\n\n');
@@ -461,7 +471,7 @@ function feedbackForError(error: unknown, kind: 'outline' | 'beat'): string {
 }
 
 /** Plans the outline (beats, kinds, story images) and normalises the fields the beats depend on. Falls back to backup on failure. */
-async function planOutline(ai: Provider, backup: Provider | undefined, session: ScriptSession, segments: NarrationSegment[], job: string, onProgress: (p: DirectorProgress) => void): Promise<{ outline: Outline; usedBackup: boolean }> {
+async function planOutline(ai: Provider, backup: Provider | undefined, session: ScriptSession, segments: NarrationSegment[], job: string, onProgress: (p: DirectorProgress) => void, mode: StoryPictureMode = storyPictureMode()): Promise<{ outline: Outline; usedBackup: boolean }> {
   onProgress({ message: `Planning the reel outline (${ai.name})…`, completed: 0, total: 1 });
   let outline: Outline | undefined;
   let usedBackup = false;
@@ -478,7 +488,7 @@ async function planOutline(ai: Provider, backup: Provider | undefined, session: 
     }
     for (let attempt = 0; attempt < tries && !outline; attempt++) {
       try {
-        const candidate = stripNulls(parse(await client.json(`${job}${promptFix ? `\n\nFix: ${promptFix}` : ''}`, outlineSystem(session.genre), 4000, undefined, outlineSchema))) as Outline;
+        const candidate = stripNulls(parse(await client.json(`${job}${promptFix ? `\n\nFix: ${promptFix}` : ''}`, outlineSystem(session.genre, mode), 4000, undefined, outlineSchema))) as Outline;
         candidate.beats = repairOutlineBeats(candidate.beats ?? [], segments.length);
         const beats = candidate.beats;
         const tooLong = beats.find(beat => beat.scenes[1] - beat.scenes[0] > 2);
@@ -515,15 +525,28 @@ async function planOutline(ai: Provider, backup: Provider | undefined, session: 
   };
   outline.header = { series: cut(outline.header?.series, 24, genreOf(session.genre).series), topic: cut(outline.header?.topic, 20, cut(session.topic, 20, 'Tech')), brand: brandName(session.brand) };
   const safeId = (value: unknown) => String(value ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
-  outline.assets = outline.assets.slice(0, 8).map((asset, index) => ({
-    id: safeId(asset.id) || `story-${index + 1}`,
-    prompt: cut(asset.prompt, 1200, `A real-life Indian scene that shows: ${session.storyboard.title}`).padEnd(20, '.'),
-    ...(asset.role === 'character' ? { role: 'character' as const } : {}),
-    ...(asset.reference ? { reference: safeId(asset.reference) } : {}),
-  }));
-  // A pose may only point at a sheet that exists; otherwise it is drawn without one.
-  const sheetIds = new Set(outline.assets.filter(asset => asset.role === 'character').map(asset => asset.id));
-  for (const asset of outline.assets) if (asset.reference && !sheetIds.has(asset.reference)) delete asset.reference;
+  if (mode === 'two') {
+    const storyAssets = outline.assets.filter(asset => asset.role !== 'character').slice(0, 2);
+    const chosen = storyAssets.length ? storyAssets : outline.assets.slice(0, 2);
+    outline.assets = chosen.map((asset, index) => {
+      const id = safeId(asset.id) || (index === 0 ? 'story' : 'story-2');
+      const prompt = cut(asset.prompt, 1200, `A real-life Indian scene that shows: ${session.storyboard.title}`).padEnd(20, '.');
+      if (index === 0) return { id, prompt };
+      const firstId = safeId(chosen[0].id) || 'story';
+      return { id: id === firstId ? `${id}-2`.slice(0, 40) : id, prompt, reference: firstId, ...(asset.place === 'new' ? { place: 'new' as const } : {}) };
+    });
+  } else {
+    outline.assets = outline.assets.slice(0, 8).map((asset, index) => ({
+      id: safeId(asset.id) || `story-${index + 1}`,
+      prompt: cut(asset.prompt, 1200, `A real-life Indian scene that shows: ${session.storyboard.title}`).padEnd(20, '.'),
+      ...(asset.role === 'character' ? { role: 'character' as const } : {}),
+      ...(asset.reference ? { reference: safeId(asset.reference) } : {}),
+      ...(asset.place === 'new' ? { place: 'new' as const } : {}),
+    }));
+    // A pose may only point at a sheet that exists; otherwise it is drawn without one.
+    const sheetIds = new Set(outline.assets.filter(asset => asset.role === 'character').map(asset => asset.id));
+    for (const asset of outline.assets) if (asset.reference && !sheetIds.has(asset.reference)) delete asset.reference;
+  }
   return { outline, usedBackup };
 }
 
@@ -555,10 +578,12 @@ export type DirectorOptions = {
   parallel?: number;
   /** Test seam: AI clients to use instead of the configured providers. */
   clients?: { ai: Provider; backup?: Provider };
+  /** Override STORY_PICTURES env (classic or two) for testing/benchmarking. */
+  storyPictures?: StoryPictureMode;
 };
 
 export async function runAutomaticDirector(session: ScriptSession, onProgress: (p: DirectorProgress) => void, options: DirectorOptions = {}): Promise<{ spec: ReelSpec; model: string; issues: string[] }> {
-  const { draft, clients, onDraft, deadline = Infinity, sceneBudgetMs = Infinity } = options;
+  const { draft, clients, onDraft, deadline = Infinity, sceneBudgetMs = Infinity, storyPictures = storyPictureMode() } = options;
   const ai = clients?.ai ?? provider();
   const beatAi = clients?.ai ?? (ai.name.startsWith('openai:')
     ? provider('openai', process.env.BEAT_MODEL || 'gpt-6-luna', reasoningEffort())
@@ -568,7 +593,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
   const job = directorJob(session, segments);
   const key = planDraftKey(session, segments);
   const resume = draft?.key === key && draft.beats.length === draft.outline.beats.length ? draft : undefined;
-  const planned = resume?.outline ? { outline: resume.outline, usedBackup: false } : await planOutline(ai, backup, session, segments, job, onProgress);
+  const planned = resume?.outline ? { outline: resume.outline, usedBackup: false } : await planOutline(ai, backup, session, segments, job, onProgress, storyPictures);
   const { outline } = planned;
   // If the outline already had to switch to backup due to a primary outage/quota error, keep beats on backup for this run.
   let activeBeatAi = planned.usedBackup && backup ? backup : beatAi;
@@ -604,7 +629,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
       let feedback = '';
       for (let attempt = 0; attempt < tries && !accepted && !outOfTime(); attempt++) {
         try {
-          const raw = stripNulls(parse(await client.json(context + feedback, beatSystem(item.kind, session.genre), 6000, onWait, beatSchemaFor(item.kind))));
+          const raw = stripNulls(parse(await client.json(context + feedback, beatSystem(item.kind, session.genre, storyPictures), 6000, onWait, beatSchemaFor(item.kind))));
           const headings = devanagariHeadingIssues(raw);
           if (headings.length) { last = headings; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${headings.join('\n- ')}`; continue; }
           // Devanagari screen text is turned into Roman script before validation, so length limits apply to what is shown.

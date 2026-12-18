@@ -180,6 +180,11 @@ test('the API meter recognises each paid AI call and only those', async () => {
   const json = (body: object) => ({ method: 'POST', body: JSON.stringify(body) });
   assert.deepEqual(identifyApiCall('https://api.openai.com/v1/responses', json({ model: 'gpt-6.1-terra' })),
     { provider: 'openai', kind: 'text', model: 'gpt-6.1-terra', units: {}, readUsage: 'openai-responses' });
+  assert.deepEqual(identifyApiCall('https://api.openai.com/v1/images/generations', json({ model: 'gpt-image-2.6-flare' })),
+    { provider: 'openai', kind: 'image', model: 'gpt-image-2.6-flare', units: {}, readUsage: 'image' });
+  const imgForm = new FormData(); imgForm.append('model', 'gpt-image-2.6-flare');
+  assert.deepEqual(identifyApiCall('https://api.openai.com/v1/images/edits', { method: 'POST', body: imgForm }),
+    { provider: 'openai', kind: 'image', model: 'gpt-image-2.6-flare', units: {}, readUsage: 'image' });
   assert.equal(identifyApiCall('https://api.groq.com/openai/v1/chat/completions', json({ model: 'openai/gpt-oss-120b' }))?.model, 'openai/gpt-oss-120b');
   const form = new FormData(); form.append('model', 'whisper-large-v3');
   assert.equal(identifyApiCall('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', body: form })?.kind, 'transcribe');

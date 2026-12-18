@@ -98,12 +98,22 @@ export type StoryProps = {
   card?: { who: string; text: string; time: string; altTime?: string; at: number; highlightAt?: number };
   takeaways?: { title: { kicker?: string; text: string; tone?: Tone; at?: number };
     items: Array<{ text: string; icon?: string; tone: Tone; at: number }>; note?: { text: string; at: number } };
-  poses?: Array<{ image: string; at: number; focus?: { x: number; y: number }; move?: CameraMove; fx?: StoryEffect[] }>;
+  poses?: Array<{ image: string; at: number; focus?: { x: number; y: number }; frame?: ShotFrame; move?: CameraMove; fx?: StoryEffect[] }>;
+  frame?: ShotFrame;
   move?: CameraMove;
   fx?: StoryEffect[];
 };
 type CameraMove = 'push' | 'pull' | 'pan-left' | 'pan-right' | 'still';
-type Pose = { image: string; at: number; focus: { x: number; y: number }; move?: CameraMove; fx?: StoryEffect[] };
+type ShotFrame = 'wide' | 'medium' | 'close';
+type Pose = { image: string; at: number; focus: { x: number; y: number }; frame?: ShotFrame; move?: CameraMove; fx?: StoryEffect[] };
+
+/**
+ * A medium or close shot is the same drawing with the camera moved in on the focus point. Kept gentle (1.6× at most) so
+ * the drawing stays sharp, and the camera aims between the focus point and the centre so a guessed focus cannot frame an empty corner.
+ */
+const frameScale: Record<ShotFrame, number> = { wide: 1, medium: 1.3, close: 1.6 };
+const aimFor = (focus: { x: number; y: number }, frame: ShotFrame = 'wide') => frame === 'wide' ? focus
+  : { x: 0.5 + (focus.x - 0.5) * 0.5, y: 0.5 + (focus.y - 0.5) * 0.5 };
 
 /** Camera transform for one pose: scale and horizontal shift over the time it is on screen. */
 function camera(move: CameraMove, p: number) {
@@ -124,9 +134,11 @@ function PoseLayer({ pose, src, end, f, zoom, filter, opacity }: { pose: Pose; s
   const breathe = 1 + 0.005 * Math.sin(f / 19);
   const driftX = Math.sin(f / 47) * 5;
   const driftY = Math.cos(f / 61) * 4;
+  const framing = frameScale[pose.frame ?? 'wide'];
+  const aim = aimFor(pose.focus, pose.frame);
   return <Img src={staticFile(src)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity,
-    transform: `translate(${cam.x}%, 0) translate(${driftX}px, ${driftY}px) scale(${(cam.scale + punch) * breathe + zoom * 0.55})`,
-    transformOrigin: `${pose.focus.x * 100}% ${pose.focus.y * 100}%`, filter }} />;
+    transform: `translate(${cam.x}%, 0) translate(${driftX}px, ${driftY}px) scale(${(cam.scale * framing + punch) * breathe + zoom * 0.55})`,
+    transformOrigin: `${aim.x * 100}% ${aim.y * 100}%`, filter }} />;
 }
 
 // Text on a story image must read against the photo, so its fade follows the theme's story text, not the page colour.
@@ -135,12 +147,14 @@ const veil = (a: number) => `rgba(${T.storyText.ink === '#FFFFFF' || T.storyText
 export function StoryScene({ scene, images, duration }: { scene: StoryProps; images: Record<string, string>; duration: number }) {
   const f = useCurrentFrame();
   // Motion comic: the first image plus later poses, each cut in on its word.
-  const poses: Pose[] = [{ image: scene.image, at: 0, focus: scene.focus, move: scene.move ?? (scene.takeaways ? 'pull' : 'push'), fx: scene.fx },
+  const poses: Pose[] = [{ image: scene.image, at: 0, focus: scene.focus, frame: scene.frame, move: scene.move ?? (scene.takeaways ? 'pull' : 'push'), fx: scene.fx },
     ...(scene.poses ?? []).map(pose => ({ ...pose, focus: pose.focus ?? scene.focus, fx: pose.fx ?? scene.fx }))].sort((a, b) => a.at - b.at);
   const current = poses.reduce((index, pose, i) => (f >= pose.at ? i : index), 0);
   const pose = poses[current];
   const previous = current > 0 ? poses[current - 1] : undefined;
-  const fade = interpolate(f - pose.at, [0, 6], [0, 1], clamp);
+  // Clean cut between framings of the same picture; short cross-fade only when the picture itself changes.
+  const sameImageCut = Boolean(previous && previous.image === pose.image);
+  const fade = sameImageCut ? 1 : interpolate(f - pose.at, [0, 6], [0, 1], clamp);
   // Cartoon titles get a comic outline; the others a soft shadow in the contrasting colour.
   const storyShadow = T.glow === 'hard'
     ? `3px 3px 0 ${T.storyText.shadow}, -2px -2px 0 ${T.storyText.shadow}, 2px -2px 0 ${T.storyText.shadow}, -2px 2px 0 ${T.storyText.shadow}`
