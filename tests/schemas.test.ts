@@ -153,3 +153,15 @@ test('saved whatsapp-offline example reel matches outline and per-kind beat stri
     assert.equal(reelBeat.safeParse(stripNulls(beat)).success, true, `beat ${i} must still pass Zod reelBeat`);
   }
 });
+
+test('beatSystem puts shared rules before the per-kind guide for OpenAI prefix caching', async () => {
+  const { beatSystem } = await import('../src/modules/kit/director.js');
+  const story = beatSystem('story', 'tech');
+  const flow = beatSystem('flow', 'tech');
+  let common = 0;
+  while (common < story.length && common < flow.length && story[common] === flow[common]) common++;
+  const sharedPrefix = story.slice(0, common);
+  assert.ok(sharedPrefix.includes('LENGTH LIMITS'), 'length-limit note must stay in the shared cached prefix');
+  assert.ok(story.indexOf('### kind "story"') > story.indexOf('LENGTH LIMITS'), 'kind guide must come after the shared rules');
+  assert.ok(flow.indexOf('### kind "flow"') > flow.indexOf('LENGTH LIMITS'), 'kind guide must come after the shared rules');
+});

@@ -380,11 +380,17 @@ Beats cover every narration scene once, in order, each beat 1–3 scenes (one id
 First beat = story hook (kind story), last = cta, the one before = story payoff (kind story, same image, warm). In between, use the genre's preferred scene kinds (best first: ${genreOf(genre).scenes.join(', ')}) and vary them: no two beats in a row of the same kind unless the idea continues.
 Write each intent concretely: the on-screen names, numbers and values from the script, and which spoken words trigger which change.`].join('\n\n');
 
-function beatSystem(kind: string, genre?: string) {
-  return [guideIntroFor(genre), guideCues, kindGuides[kind] ?? '', guideVocabulary,
+// Shared rules come before the beat-specific kind guide so OpenAI's prefix cache matches across beats (same prompt content, better order).
+export function beatSystem(kind: string, genre?: string) {
+  return [
+    guideIntroFor(genre),
+    guideCues,
+    guideVocabulary,
     'Values written like "≤26" in the reference are LENGTH LIMITS. Never output "≤…" — write real, short Roman-Hinglish/English text from the script.',
+    kindGuides[kind] ?? '',
     `## Your task now: ONE beat
-Return JSON: { "scenes": [first,last], "shots": [ { "scene": { "kind": "${kind}", ... } } ] } — usually one shot. Every cue must use the numbered words of THIS beat's scenes only.`].join('\n\n');
+Return JSON: { "scenes": [first,last], "shots": [ { "scene": { "kind": "${kind}", ... } } ] } — usually one shot. Every cue must use the numbered words of THIS beat's scenes only.`,
+  ].join('\n\n');
 }
 
 /**

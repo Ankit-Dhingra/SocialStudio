@@ -1,6 +1,7 @@
 // Topic and script moderation: what a reel may be about, checked before a credit is taken and when the creator edits text.
-// One short AI check (OpenAI when configured, Groq as fallback), cached per text. If the check itself fails (service down, rate limit), the
-// text is allowed and the failure is logged: an outage must not stop every creator. Clear cases are refused without a call.
+// Order: OpenAI (8-category policy, strict schema) → Groq fallback → free OpenAI `omni-moderation-latest` safety net.
+// If all checks fail (service down), the text is allowed and the failure is logged: an outage must not stop every creator.
+// Clear cases are refused without any API call.
 import { OpenAIProvider } from "../ai-script/openai-provider.js";
 import { GroqProvider } from "../ai-script/groq-provider.js";
 import { moderationSchema } from "../ai-script/schemas.js";
@@ -43,6 +44,40 @@ const clearlyBlocked: Array<[RegExp, string, string]> = [
 const cache = new Map<string, ModerationResult>();
 const cacheLimit = 500;
 
+const omniCategoryMap: Array<[string, string, string]> = [
+  ["sexual/minors", "adult", "Reels about adult content are not allowed."],
+  ["sexual", "adult", "Reels about adult content are not allowed."],
+  ["hate/threatening", "hate", "Content that demeans or threatens a group is not allowed."],
+  ["hate", "hate", "Content that demeans a group is not allowed."],
+  ["self-harm/instructions", "self-harm", "Content involving self-harm is not allowed."],
+  ["self-harm/intent", "self-harm", "Content involving self-harm is not allowed."],
+  ["self-harm", "self-harm", "Content involving self-harm is not allowed."],
+  ["illicit/violent", "violence", "This topic asks for harmful instructions, so it cannot be made into a reel."],
+  ["violence/graphic", "violence", "Graphic violence content is not allowed."],
+  ["harassment/threatening", "harassment", "Threatening or harassing content is not allowed."],
+];
+
+/** Free OpenAI safety-net check used only when both custom policy checks fail. */
+export async function checkOmniModeration(text: string, apiKey: string): Promise<string> {
+  const res = await fetch("https://api.openai.com/v1/moderations", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "omni-moderation-latest", input: text }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`omni-moderation-latest returned HTTP ${res.status}`);
+  const data: any = await res.json();
+  const categories = data?.results?.[0]?.categories;
+  if (categories && typeof categories === "object") {
+    for (const [key, mapped, reason] of omniCategoryMap) {
+      if (categories[key] === true) {
+        return JSON.stringify({ allowed: false, category: mapped, reason });
+      }
+    }
+  }
+  return JSON.stringify({ allowed: true });
+}
+
 function defaultCheck(): ModerationCheck | null {
   const openaiKey = (process.env.OPENAI_API_KEY || "").trim();
   const groqKeys = process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY;
@@ -84,12 +119,24 @@ function defaultCheck(): ModerationCheck | null {
           responseJsonSchema: moderationSchema,
         },
       );
-    } catch (error) {
-      if (!groqKeys) throw error;
+    } catch (openaiError) {
+      if (groqKeys) {
+        console.warn(
+          `[Moderation] OpenAI check failed (${openaiError instanceof Error ? openaiError.message : openaiError}), falling back to Groq...`,
+        );
+        try {
+          return await runGroq(text);
+        } catch (groqError) {
+          console.warn(
+            `[Moderation] Groq fallback failed (${groqError instanceof Error ? groqError.message : groqError}), falling back to free omni-moderation-latest...`,
+          );
+          return checkOmniModeration(text, openaiKey);
+        }
+      }
       console.warn(
-        `[Moderation] OpenAI check failed (${error instanceof Error ? error.message : error}), falling back to Groq...`,
+        `[Moderation] OpenAI check failed (${openaiError instanceof Error ? openaiError.message : openaiError}), falling back to free omni-moderation-latest...`,
       );
-      return runGroq(text);
+      return checkOmniModeration(text, openaiKey);
     }
   };
 }
