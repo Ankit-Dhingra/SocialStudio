@@ -46,7 +46,7 @@ function defaultCheck(): ModerationCheck | null {
   return async text => {
     try {
       return await openai.generateJSON(`Text to check:\n"""\n${text}\n"""`, moderationPolicy,
-        { maxOutputTokens: 500, timeoutMs: 12_000, reasoningEffort: 'minimal', retries: 1 });
+        { maxOutputTokens: 500, timeoutMs: 12_000, reasoningEffort: 'low', retries: 1 });
     } catch (error) {
       if (!groqKeys) throw error;
       console.warn(`[Moderation] OpenAI check failed (${error instanceof Error ? error.message : error}), falling back to Groq...`);

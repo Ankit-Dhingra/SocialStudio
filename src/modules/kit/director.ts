@@ -226,7 +226,7 @@ export type Provider = { name: string; json(prompt: string, system: string, maxT
 const hasGroqKey = () => Boolean((process.env.GROQ_API_KEYS || process.env.GROQ_API_KEY || '').split(',').some(key => key.trim()));
 const reasoningEffort = (): OpenAIReasoningEffort => {
   const raw = (process.env.BEAT_REASONING_EFFORT || 'low').trim().toLowerCase();
-  return raw === 'minimal' || raw === 'low' || raw === 'medium' || raw === 'high' ? raw : 'low';
+  return raw === 'none' || raw === 'low' || raw === 'medium' || raw === 'high' || raw === 'xhigh' || raw === 'max' ? raw : 'low';
 };
 const defaultDirectorChoice = () => {
   const configured = (process.env.REEL_KIT_DIRECTOR_PROVIDER || process.env.REEL_DIRECTOR_PROVIDER || '').trim().toLowerCase();

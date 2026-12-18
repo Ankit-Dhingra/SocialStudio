@@ -13,7 +13,7 @@ async function pingOpenAI() {
   const provider = new OpenAIProvider(key, model);
   const text = await provider.generateText('Reply with OK', 'Reply with exactly OK.', {
     maxOutputTokens: 20,
-    reasoningEffort: 'minimal',
+    reasoningEffort: 'none',
     timeoutMs: 20_000,
     retries: 0,
   });

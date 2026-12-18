@@ -13,3 +13,4 @@
 | Date | Step | OpenAI ₹ | Sarvam chars | Cloudflare pictures | OpenAI pictures | Running OpenAI ₹ | Running Sarvam chars |
 |---|---|---|---|---|---|---|---|
 | 18 Dec 2026 | Setup & `docs/qa/` | 0 | 0 | 0 | 0 | 0 | 0 |
+| 18 Dec 2026 | §3.2 `ping.ts` + OpenAI re-check | < 0.01 | 7 | 0 | 0 | < 0.01 | 7 |

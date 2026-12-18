@@ -1,4 +1,4 @@
-export type OpenAIReasoningEffort = 'minimal' | 'low' | 'medium' | 'high';
+export type OpenAIReasoningEffort = 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 export type OpenAIRequestOptions = {
   responseJsonSchema?: { name: string; schema: object; strict?: boolean };

@@ -106,7 +106,7 @@ test('no credit left (insufficient_quota) fails at once without waiting or retry
   );
 });
 
-test('moderation asks OpenAI with minimal effort and room for a full answer', async () => {
+test('moderation asks OpenAI with low effort and room for a full answer', async () => {
   const saved = { openai: process.env.OPENAI_API_KEY, groqs: process.env.GROQ_API_KEYS, groq: process.env.GROQ_API_KEY, mod: process.env.MODERATION };
   process.env.OPENAI_API_KEY = 'sk-test-key';
   delete process.env.GROQ_API_KEYS; delete process.env.GROQ_API_KEY; delete process.env.MODERATION;
@@ -117,7 +117,7 @@ test('moderation asks OpenAI with minimal effort and room for a full answer', as
         const result = await moderate('a unique test topic about toll plaza queues 7c1f');
         assert.equal(result.allowed, false);
         assert.equal(calls.length, 1);
-        assert.deepEqual(calls[0].body.reasoning, { effort: 'minimal' });
+        assert.deepEqual(calls[0].body.reasoning, { effort: 'low' });
         assert.ok(calls[0].body.max_output_tokens >= 500);
         assert.equal(calls[0].body.text.format.type, 'json_object');
       },
