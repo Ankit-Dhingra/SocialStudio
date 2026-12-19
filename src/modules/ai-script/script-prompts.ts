@@ -364,6 +364,7 @@ Every reel progresses in this exact causal order: **HOOK → PROBLEM → SOLUTIO
 ### \`hook\` (roughly 0–8 seconds, 20–30 words)
 ${list(profile.fields.hook)}
 - Put the viewer **inside sentence 1** using direct second-person ("तुम / तुम्हारा / तुम्हारी") with **one vivid, specific, relatable everyday detail** that fits THIS topic (only add a second ordinary Indian person if the story genuinely needs two people; vary details and names freshly per topic, never repeat).
+- When it fits naturally (never forced), anchor the moment to **one observable cue** a viewer can picture instantly — a visible physical shift or reaction (science), a time/place/turning point (history), a number or bill contrast (finance), or a surprising scale (facts). Never force alerts/numbers if the topic doesn't need them.
 - Keep it tight: 2–3 short punchy sentences ending on the exact mystery question this reel answers.
 - Do not begin with \`हेलो दोस्तों\`, \`आज हम सीखेंगे\` or a definition. If the user gives an ANGLE, anchor the hook to it.
 

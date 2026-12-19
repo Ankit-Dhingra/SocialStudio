@@ -76,7 +76,7 @@ export const kindGuides: Record<string, string> = {
   "poses": [ { "image": "<asset id>", "at": cue, "focus": { "x": 0.5, "y": 0.5 }, "move": "<move>" } ×≤5 ],   // MOTION COMIC: cut to another pose / camera angle on a spoken word
   "fx": ["steam" | "rain" | "snow" | "dust" | "sparkle" | "fireflies" ×≤2] }                         // moving atmosphere over the image
 - focus = where the key prop is in the image (0–1, from top-left). The dive transition and focusChip use it. Describe the prop's position in the image prompt so it matches (e.g. "phone held up at upper-right").
-- Title/people disappear when notifications start. Use only the overlays the narration needs; 3–5 overlays make a great hook.
+- Title/people disappear when notifications start. Keep "title" on screen for at least ~2.5–3 seconds (never hide it after 1 second) unless notifications replace it. Use only the overlays the narration genuinely supports (3–5 overlays make a great hook: e.g. notifications/card/counter for app or money triggers; title + focusChip state shift + question + fx + camera framing cuts for science/history/visual stories). Never invent fake alerts or numbers just to fill the screen.
 - Payoff: same image id as the hook (or a pose of it), grade "warm", only "takeaways".
 - MOTION COMIC (makes the story feel animated): give the hook 2–4 poses of the same scene, cut on the words where the action changes — wide shot of everyone → medium shot as the phone comes out → close-up of the hand/phone. Mix camera moves (push, pan, pull) so consecutive poses move differently. Add fx when the place has it (chai/food → steam, monsoon → rain, hills in winter → snow, sunset/old room → dust, night village → fireflies, money/success → sparkle).`,
 

@@ -58,6 +58,7 @@ Every reel MUST progress in this exact causal order:
 ### `hook`: Make the viewer stop (roughly 0–8 seconds, 20–30 words)
 - Put the viewer **inside sentence 1** using direct second-person ("तुम / तुम्हारा / तुम्हारी") so it feels like it happened to *them* right now (only introduce a second ordinary Indian person if the story genuinely needs two people, and vary names freshly per topic).
 - Swap generic nouns ("restaurant", "item", "order", "message", "app") for **ONE vivid, specific, relatable everyday detail** from Indian life that fits THIS topic — never reuse the same detail across unrelated topics.
+- When it fits the story naturally (never forced), ground the opening in **one observable moment** a viewer can picture instantly — such as a time/place, a visible action or state change, a contrast, or an illustrative number/alert. Never invent official figures or cram in fake notifications when the topic doesn't call for them.
 - Drop straight into the moment with sharp contrast, in **2–3 short punchy sentences**, and end on the exact mystery question this reel will answer.
 - Do not begin with `हेलो दोस्तों`, `आज हम सीखेंगे`, generic definitions or unsupported interview anecdotes.
 - When the user provides an ANGLE, anchor the hook to that angle.
