@@ -251,13 +251,14 @@ export type DiagramProps = { title: Title; center: { label: string; sub?: string
   parts: Array<{ label: string; sub?: string; icon?: string; tone: Tone; at: number }>; note?: { text: string; tone: Tone; at: number } };
 export function DiagramScene({ scene }: { scene: DiagramProps }) {
   const cx = 540;
-  const cy = 900;
+  // Slightly lifted center and tighter orbit keep wrapped bottom part boxes clear of the fixed bottom note (y=1350).
+  const cy = 840;
   const color = toneColor(scene.center.tone, C.cyan);
   const shown = usePop(scene.center.at ?? 0, 14);
   const visual = (scene.center.logo ? Logo({ name: scene.center.logo, size: 120 }) : null) ?? <IconByName name={scene.center.icon ?? 'circle-dot'} size={120} color={color} />;
   const places = scene.parts.map((_, i) => {
     const angle = (-90 + (i * 360) / scene.parts.length) * Math.PI / 180;
-    return [cx + Math.cos(angle) * 330, cy + Math.sin(angle) * 330] as const;
+    return [cx + Math.cos(angle) * 305, cy + Math.sin(angle) * 305] as const;
   });
   return (
     <AbsoluteFill>
@@ -276,8 +277,9 @@ export function DiagramScene({ scene }: { scene: DiagramProps }) {
         {scene.center.sub && <div style={{ position: 'absolute', left: cx - 200, width: 400, top: cy + 140, textAlign: 'center', fontFamily: sans, fontWeight: 700, fontSize: 26,
           color: C.secondary, opacity: shown }}>{scene.center.sub}</div>}
         {scene.parts.map((part, i) => <DiagramPart key={i} part={part} at={places[i]} />)}
-        <NoteAt note={scene.note} top={1300} />
       </BelowTitle>
+      {/* Keep bottom note in fixed safe band above captions (y=1520), never pushed down by title shift. */}
+      <NoteAt note={scene.note} top={1350} />
     </AbsoluteFill>
   );
 }
@@ -297,8 +299,8 @@ function DiagramPart({ part, at }: { part: DiagramProps['parts'][number]; at: re
   const w = 290;
   const left = Math.min(1080 - 50 - w, Math.max(50, at[0] - w / 2));
   return (
-    <div style={{ position: 'absolute', left, top: at[1] - 62, width: w, minHeight: 124, borderRadius: radius(24), padding: '14px 18px', ...card(color, shown > 0.5),
-      opacity: shown, transform: `scale(${0.8 + shown * 0.2})`, display: 'flex', alignItems: 'center', gap: 14 }}>
+    <div style={{ position: 'absolute', left, top: at[1], width: w, minHeight: 124, borderRadius: radius(24), padding: '14px 18px', ...card(color, shown > 0.5),
+      opacity: shown, transform: `translateY(-50%) scale(${0.8 + shown * 0.2})`, display: 'flex', alignItems: 'center', gap: 14 }}>
       <div style={{ flexShrink: 0 }}><IconByName name={part.icon ?? 'circle-dot'} size={52} color={color} /></div>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 30, color: C.ink, lineHeight: 1.1 }}>{part.label}</div>

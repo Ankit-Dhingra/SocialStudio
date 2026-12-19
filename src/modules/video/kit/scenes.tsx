@@ -174,7 +174,9 @@ export function StoryScene({ scene, images, duration }: { scene: StoryProps; ima
   const brightness = scene.grade === 'night' ? (lit >= 0 && f >= chips[lit].at ? 0.98 : 0.8) : 1;
   const filter = scene.grade === 'warm' ? 'sepia(0.35) saturate(1.25) hue-rotate(-12deg) brightness(1.08) contrast(1.05)'
     : `brightness(${brightness}) saturate(${scene.grade === 'night' ? 0.9 : 1})`;
-  const crowdEnd = scene.notifications?.at;
+  // Hide title before notifications or card appears in the same upper band.
+  const topOverlayStarts = [scene.notifications?.at, scene.card?.at].filter((x): x is number => x !== undefined);
+  const crowdEnd = topOverlayStarts.length ? Math.min(...topOverlayStarts) : undefined;
   const titleShown = useShown(scene.title?.at ?? 9e9, scene.title?.until ?? crowdEnd);
   const peopleShown = useShown(scene.people?.at ?? 9e9, scene.people?.until ?? crowdEnd);
   const counterShown = usePop(scene.counter?.at ?? 9e9);
@@ -273,12 +275,12 @@ export function StoryScene({ scene, images, duration }: { scene: StoryProps; ima
         <div style={{ padding: '26px 30px', borderRadius: radius(28), background: panel(0.95), border: `${stroke(2)}px solid ${line(0.14)}`,
           boxShadow: `0 22px 50px ${shade(0.5)}` }}>
           <div style={{ fontFamily: sans, fontSize: 28, color: C.secondary }}>{scene.card.who}</div>
-          <div style={{ fontFamily: sans, fontWeight: 700, fontSize: 44, color: C.ink, margin: '6px 0 16px' }}>{scene.card.text}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-            <span style={{ fontFamily: mono, fontSize: 36, fontWeight: 700, padding: '6px 16px', borderRadius: radius(14), color: cardRing > 0.5 ? C.cyan : C.body,
-              boxShadow: `0 0 0 ${cardRing * 4}px ${alpha(C.cyan, cardRing)}, 0 0 ${cardRing * 30}px ${alpha(C.cyan, cardRing * 0.6)}` }}>{scene.card.time}</span>
+          <div style={{ fontFamily: sans, fontWeight: 700, fontSize: 44, color: C.ink, margin: scene.card.time || scene.card.altTime ? '6px 0 16px' : '6px 0 0' }}>{scene.card.text}</div>
+          {(scene.card.time || scene.card.altTime) && <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+            {scene.card.time && <span style={{ fontFamily: mono, fontSize: 36, fontWeight: 700, padding: '6px 16px', borderRadius: radius(14), color: cardRing > 0.5 ? C.cyan : C.body,
+              boxShadow: `0 0 0 ${cardRing * 4}px ${alpha(C.cyan, cardRing)}, 0 0 ${cardRing * 30}px ${alpha(C.cyan, cardRing * 0.6)}` }}>{scene.card.time}</span>}
             {scene.card.altTime && <span style={{ fontFamily: sans, fontSize: 26, color: C.detail, textDecoration: cardRing > 0.5 ? 'line-through' : 'none', opacity: cardRing }}>{scene.card.altTime}</span>}
-          </div>
+          </div>}
         </div>
       </div>}
 
@@ -335,23 +337,27 @@ export function PhoneScene({ scene }: { scene: PhoneProps }) {
   const f = useCurrentFrame();
   const { screen, side } = scene;
   const withSide = Boolean(side);
-  const width = withSide ? 400 : 440;
-  const left = withSide ? 80 : 320;
+  const hasCenteredNotes = !withSide && Boolean(scene.notes?.length);
+  const width = withSide ? 400 : hasCenteredNotes ? 390 : 440;
+  const left = withSide ? 80 : Math.round((1080 - width) / 2);
   const alert = usePop(side?.alert?.at ?? 9e9, 10);
   const sideShown = usePop(side?.at ?? 0);
   const shake = side?.alert?.shake !== false && side?.alert && f > side.alert.at ? Math.sin(f * 2.3) * 6 * Math.max(0, 1 - (f - side.alert.at) / 30) : 0;
+  const shift = contentShift([scene.title]);
+  // With centered notes below the phone, keep phone bottom comfortably above y=1355 even when the title shifts down.
+  const phoneTop = hasCenteredNotes ? Math.max(410, 460 - Math.max(0, shift - 20)) : 500;
   return (
     <AbsoluteFill>
       <KitTitle title={scene.title} />
-      <BelowTitle shift={contentShift([scene.title])}>
+      <BelowTitle shift={shift}>
       <div style={{ transform: `translateX(${shake}px)` }}>
-        <IPhoneMockup look={phoneLook()} width={width} top={500} left={left}>
+        <IPhoneMockup look={phoneLook()} width={width} top={phoneTop} left={left}>
           <div style={{ position: 'absolute', inset: '11% 6.5% 5.5%', display: 'flex', flexDirection: 'column', gap: screen.type === 'steps' ? 16 : 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 10, borderBottom: `${stroke(1)}px solid ${line(0.1)}` }}>
               {Logo({ name: scene.app.logo, size: 44 })}
               <span style={{ fontFamily: sans, fontWeight: 800, fontSize: 30, color: C.ink }}>{screen.type === 'chat' ? screen.title ?? scene.app.name : scene.app.name}</span>
             </div>
-            {screen.type === 'steps' ? <StepsScreen screen={screen} /> : screen.type === 'chat' ? <ChatScreen screen={screen} /> : <SummaryScreen screen={screen} />}
+            {screen.type === 'steps' ? <StepsScreen screen={screen} /> : screen.type === 'chat' ? <ChatScreen screen={screen} /> : <SummaryScreen screen={screen} compact={width <= 400} />}
           </div>
         </IPhoneMockup>
       </div>
@@ -374,8 +380,10 @@ export function PhoneScene({ scene }: { scene: PhoneProps }) {
           {side.alert.sub && <div style={{ fontFamily: sans, fontWeight: 700, fontSize: 30, color: C.secondary, marginTop: 16, width: 400 }}>{side.alert.sub}</div>}
         </div>}
       </div>}
-      <Notes notes={scene.notes} top={1190} />
+      {withSide && <Notes notes={scene.notes} top={1190} left={540} />}
       </BelowTitle>
+      {/* Centered phone notes sit cleanly below the phone bezel (bottom <=1340) and above captions (y=1520). */}
+      {!withSide && <Notes notes={scene.notes} top={1395} centered />}
     </AbsoluteFill>
   );
 }
@@ -429,7 +437,7 @@ function ChatScreen({ screen }: { screen: Extract<PhoneProps['screen'], { type: 
     </>
   );
 }
-function SummaryScreen({ screen }: { screen: Extract<PhoneProps['screen'], { type: 'summary' }> }) {
+function SummaryScreen({ screen, compact = false }: { screen: Extract<PhoneProps['screen'], { type: 'summary' }>; compact?: boolean }) {
   const f = useCurrentFrame();
   const changed = Boolean(screen.change && f >= screen.change.at);
   const statusOn = usePop(screen.status?.at ?? 9e9, 10);
@@ -450,12 +458,12 @@ function SummaryScreen({ screen }: { screen: Extract<PhoneProps['screen'], { typ
           const struck = item.strikeAt !== undefined && f >= item.strikeAt;
           const color = toneColor(item.tone, C.cyan);
           return (
-            <div key={item.label + i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: radius(14),
+            <div key={item.label + i} style={{ display: 'flex', alignItems: 'center', gap: compact ? 8 : 10, padding: compact ? '9px 10px' : '10px 12px', borderRadius: radius(14),
               background: line(0.05), border: `${stroke(1)}px solid ${on > 0.5 ? alpha(color, 0.45) : line(0.08)}`, opacity: 0.25 + on * 0.75 }}>
-              {item.icon && <IconByName name={item.icon} size={24} color={color} />}
-              <span style={{ fontFamily: sans, fontWeight: 700, fontSize: 23, color: C.ink, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              {item.icon && <div style={{ flexShrink: 0 }}><IconByName name={item.icon} size={compact ? 21 : 24} color={color} /></div>}
+              <span style={{ fontFamily: sans, fontWeight: 700, fontSize: compact ? 19 : 21, lineHeight: 1.15, color: C.ink, flex: 1, minWidth: 0, overflowWrap: 'anywhere',
                 textDecoration: struck ? 'line-through' : 'none' }}>{item.label}</span>
-              <span style={{ fontFamily: mono, fontWeight: 800, fontSize: 22, color: struck ? C.detail : color, flexShrink: 0,
+              <span style={{ fontFamily: mono, fontWeight: 800, fontSize: compact ? 18 : 20, color: struck ? C.detail : color, flexShrink: 0, whiteSpace: 'nowrap',
                 textDecoration: struck ? 'line-through' : 'none' }}>{item.value}</span>
             </div>
           );
@@ -655,8 +663,8 @@ export function FlowScene({ scene }: { scene: FlowProps }) {
       {scene.lists?.map((list, i) => <Ledger key={list.title} list={list} top={i === 0 ? 560 : 1000} />)}
       <Notes notes={leftNotes} top={560} left={60} width={240} />
       </BelowTitle>
-      {/* Keep bottom notes in fixed screen space above the captions (y=1520), never pushed down by flowShift. */}
-      <Notes notes={bottomNotes} top={1350} centered />
+      {/* Keep bottom notes in fixed screen space below row-2 store labels and above captions (y=1520). */}
+      <Notes notes={bottomNotes} top={1395} centered />
     </AbsoluteFill>
   );
 }

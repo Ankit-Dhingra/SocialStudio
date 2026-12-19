@@ -13,6 +13,10 @@ export const cue = z.string().regex(/^\d+(?::.+|@\d+)([+-]\d+)?$/, 'Cue must loo
 const tone = z.enum(['cyan', 'purple', 'green', 'amber', 'red', 'white']);
 // Any Lucide icon name in kebab-case ("piggy-bank", "trending-up", "flask-conical"), or the kit's short names (server, db, phone, gear…).
 const icon = z.string().min(1).max(40).refine(isKnownIcon, { message: 'Unknown icon: use a Lucide icon name in kebab-case, e.g. "piggy-bank", "trending-up", "atom", "scroll".' });
+// Phone steps accept either a Lucide icon name or a short emoji (including ZWJ emojis).
+const stepIcon = z.string().min(1).max(40).refine(val => isKnownIcon(val) || (!/^[\x20-\x7e]+$/.test(val) && val.length <= 12), {
+  message: 'Use a valid Lucide icon name in kebab-case or a short emoji.',
+});
 const short = (max: number) => z.string().min(1).max(max);
 
 const title = z.strictObject({ kicker: short(40).optional(), text: short(48), tone: tone.optional(), at: cue.optional() });
@@ -37,7 +41,7 @@ const storyScene = z.strictObject({
     remaining: z.strictObject({ from: z.number().int(), to: z.number().int(), label: short(20) }).optional(),
     until: cue.optional() }).optional(),
   question: z.strictObject({ text: short(40), accent: short(20).optional(), at: cue, until: cue.optional() }).optional(),
-  card: z.strictObject({ who: short(24), text: short(40), time: short(16), altTime: short(24).optional(), at: cue,
+  card: z.strictObject({ who: short(24), text: short(40), time: short(16).optional(), altTime: short(24).optional(), at: cue,
     highlightAt: cue.optional() }).optional(),
   takeaways: z.strictObject({ title: title, items: z.array(z.strictObject({ text: short(40), icon: icon.optional(), tone, at: cue })).min(2).max(5),
     note: z.strictObject({ text: short(48), at: cue }).optional() }).optional(),
@@ -63,7 +67,7 @@ const phoneScene = z.strictObject({
   app: z.strictObject({ name: short(20), logo: z.string().optional() }),
   screen: z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('steps'), counter: z.strictObject({ to: z.number().int(), label: short(12), at: cue }).optional(),
-      items: z.array(z.strictObject({ label: short(18), icon: short(4).optional(), tag: short(8).optional(), tone, at: cue })).min(1).max(5),
+      items: z.array(z.strictObject({ label: short(18), icon: stepIcon.optional(), tag: short(8).optional(), tone, at: cue })).min(1).max(5),
       result: z.strictObject({ text: short(20), tone, at: cue }).optional() }),
     z.strictObject({ type: z.literal('chat'), title: short(16).optional(),
       items: z.array(z.strictObject({ who: short(16), text: short(28), time: short(14), logo: z.string().optional() })).min(1).max(6),
@@ -71,7 +75,7 @@ const phoneScene = z.strictObject({
     z.strictObject({ type: z.literal('summary'),
       heroLabel: short(18).optional(), heroValue: short(14), heroTone: tone.optional(),
       change: z.strictObject({ to: short(14), tone, at: cue }).optional(),
-      items: z.array(z.strictObject({ label: short(20), value: short(14), icon: icon.optional(), tone: tone.optional(), at: cue, strikeAt: cue.optional() })).min(1).max(5),
+      items: z.array(z.strictObject({ label: short(26), value: short(14), icon: icon.optional(), tone: tone.optional(), at: cue, strikeAt: cue.optional() })).min(1).max(5),
       status: z.strictObject({ text: short(22), tone, at: cue }).optional() }),
   ]),
   side: z.strictObject({

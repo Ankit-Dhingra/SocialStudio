@@ -69,14 +69,14 @@ export const kindGuides: Record<string, string> = {
   "notifications": { "app": "WhatsApp", "logo": "WhatsApp", "at": cue, "every": 7,
       "items": [ { "who": "≤24", "text": "≤40", "time": "≤16", "logo": "<brand if the sender is a company>" } ×2–10 ], "remaining": { "from": 1000, "to": 640, "label": "≤20" } },  // phone notification stack
   "question": { "text": "≤40", "accent": "≤20 (amber)", "at": cue },                             // the hook question
-  "card": { "who": "≤24", "text": "≤40", "time": "≤16", "altTime": "≤24", "at": cue, "highlightAt": cue },   // one message/receipt card, a value highlighted
+  "card": { "who": "≤24", "text": "≤40", "time": "≤16 (optional)", "altTime": "≤24", "at": cue, "highlightAt": cue },   // one message/receipt card; omit "time" if no clock time fits
   "takeaways": { "title": { "kicker": "✓ HOW IT WORKS", "text": "≤48", "tone": "green", "at": cue },
       "items": [ { "text": "≤40", "icon": "<icon>", "tone": "<tone>", "at": cue } ×2–4 ], "note": { "text": "≤48", "at": cue } },   // payoff only (keep concise so the picture stays visible)
   "move": "push" | "pull" | "pan-left" | "pan-right" | "still",                                    // camera move on the first image (default push)
   "poses": [ { "image": "<asset id>", "at": cue, "focus": { "x": 0.5, "y": 0.5 }, "move": "<move>" } ×≤5 ],   // MOTION COMIC: cut to another pose / camera angle on a spoken word
   "fx": ["steam" | "rain" | "snow" | "dust" | "sparkle" | "fireflies" ×≤2] }                         // moving atmosphere over the image
 - focus = where the key prop is in the image (0–1, from top-left). The dive transition and focusChip use it. Describe the prop's position in the image prompt so it matches (e.g. "phone held up at upper-right").
-- Title/people disappear when notifications start. Keep "title" on screen for at least ~2.5–3 seconds (never hide it after 1 second) unless notifications replace it. Use only the overlays the narration genuinely supports (3–5 overlays make a great hook: e.g. notifications/card/counter for app or money triggers; title + focusChip state shift + question + fx + camera framing cuts for science/history/visual stories). Never invent fake alerts or numbers just to fill the screen.
+- Title/people disappear when notifications or card start. Keep "title" on screen for at least ~2.5–3 seconds (never hide it after 1 second) unless notifications/card replace it. For **app, order, bill, payment, or message** hooks, actively dramatize the opening image with believable UI overlays (e.g. a crisp "card" alert/receipt or "notifications" stack + tonal ✕/●/✓ focusChips + contrasting title/question "accent" + "shake" on twist). For **science, history, or everyday facts** with no app/payment/message moment, never invent fake phone alerts — use crisp title + accent, tonal focusChip state shifts, question, fx, and camera framing cuts.
 - Payoff: same image id as the hook (or a pose of it), grade "warm", only "takeaways".
 - MOTION COMIC (makes the story feel animated): give the hook 2–4 poses of the same scene, cut on the words where the action changes — wide shot of everyone → medium shot as the phone comes out → close-up of the hand/phone. Mix camera moves (push, pan, pull) so consecutive poses move differently. Add fx when the place has it (chai/food → steam, monsoon → rain, hills in winter → snow, sunset/old room → dust, night village → fireflies, money/success → sparkle).`,
 
@@ -84,12 +84,12 @@ export const kindGuides: Record<string, string> = {
 { "kind": "phone", "title": { "kicker": "❌ NAIVE APPROACH", "text": "≤48", "tone": "red" },
   "app": { "name": "≤20", "logo": "<logo>" },
   "screen": { "type": "steps", "counter": { "to": 1000, "label": "≤12", "at": cue },
-              "items": [ { "label": "≤18", "icon": "1 emoji", "tag": "≤8", "tone": "<tone>", "at": cue } ×1–5 ],
+              "items": [ { "label": "≤18", "icon": "<icon> or 1 emoji", "tag": "≤8", "tone": "<tone>", "at": cue } ×1–5 ],
               "result": { "text": "≤20", "tone": "red", "at": cue } }
         OR { "type": "chat", "title": "≤16", "items": [ { "who": "≤16", "text": "≤28", "time": "≤14", "logo": "<brand if the sender is a company>" } ×1–6 ],
               "highlightAt": cue, "flip": { "to": "≤14", "at": cue, "tone": "red" } }     // flip = every time changes (wrong-time bugs, price changes)
         OR { "type": "summary", "heroLabel": "≤18", "heroValue": "≤14", "heroTone": "<tone>", "change": { "to": "≤14", "tone": "<tone>", "at": cue },
-              "items": [ { "label": "≤20", "value": "≤14", "icon": "<icon>", "tone": "<tone>", "at": cue, "strikeAt": cue } ×1–5 ],
+              "items": [ { "label": "≤26", "value": "≤14", "icon": "<icon>", "tone": "<tone>", "at": cue, "strikeAt": cue } ×1–5 ],
               "status": { "text": "≤22", "tone": "<tone>", "at": cue } },                 // fare/bill/balance/receipt card with animated total change
   "side": { "heading": "≤24", "at": cue, "gauges": [ { "label": "≤14", "from": 0–100, "to": 0–100, "at": cue } ×≤3 ],
             "alert": { "text": "≤20", "sub": "≤48", "at": cue } },                          // resources, load, battery, latency

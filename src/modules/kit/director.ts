@@ -7,12 +7,12 @@ import { GroqProvider, GroqRateLimitError } from '../ai-script/groq-provider.js'
 import { stripNulls, type JsonSchemaSpec } from '../ai-script/schemas.js';
 import { beatSchemaFor, outlineSchema } from './schemas.js';
 import type { ScriptSession } from '../ai-script/master-script-service.js';
-import { fullGuide, guideCues, guideImages, guideImagesTwo, guideIntroFor, guideStructure, guideVocabulary, kindGuides } from './guide.js';
+import { fullGuide, guideCues, guideImages, guideImagesTwo, guideIntroFor, guideOutput, guideStructure, guideVocabulary, kindGuides } from './guide.js';
 import { genreGuide, genreOf } from './genres.js';
 import { qualityExampleFor } from './quality-examples.js';
 import { brandName } from '../ai-script/script-prompts.js';
 import { segmentsFromSession, validateBeat, type NarrationSegment } from './resolve.js';
-import { nodeKinds, reelBeat, storeLooks, type ReelBeat, type ReelSpec } from './reel-spec.js';
+import { nodeKinds, reelBeat, reelSpec, storeLooks, type ReelBeat, type ReelSpec } from './reel-spec.js';
 import { manualImagePrompt } from './style.js';
 import { iconSet, isKnownIcon, listedIcon } from './icons.js';
 import { toHinglish } from '../video/hinglish-text.js';
@@ -466,15 +466,18 @@ function fitLimits(raw: any, issues: any[]) {
 
 export type DirectorProgress = { message: string; completed: number; total: number };
 export type StoryPictureMode = 'classic' | 'two';
+export type DirectorMode = 'single' | 'split';
 export const storyPictureMode = (): StoryPictureMode =>
   process.env.STORY_PICTURES?.trim().toLowerCase() === 'two' ? 'two' : 'classic';
+export const directorMode = (): DirectorMode =>
+  process.env.DIRECTOR_MODE?.trim().toLowerCase() === 'split' ? 'split' : 'single';
 
 type Outline = { header: ReelSpec['header']; assets: Array<{ id: string; prompt: string; role?: 'character' | 'scene'; reference?: string; place?: 'new' }>; chapters?: { labels: string[] };
   beats: Array<{ scenes: [number, number]; kind: string; intent: string }> };
 
 const kindCapabilities: Record<string, string> = {
   story: 'AI illustration + timed overlays: title, focusChip (status above prop), people (avatars), counter, notifications (with logo), card (highlightAt), question, shake, zoomAt, fx (steam/rain/snow/dust/sparkle/fireflies), move/poses/frame; payoff uses grade "warm" + concise takeaways (2–4)',
-  phone: 'iPhone mockup ONLY when the script involves an app/device/bill/message: screen "steps" (counter/items/result), "chat" (highlightAt/flip), or "summary" (heroValue + optional change flip, itemized rows with strikeAt, status pill); optional side (gauges, alert), notes, rainAt, brand logo',
+  phone: 'iPhone mockup — USE whenever the script mentions a phone screen, app, bill, fare, order, balance, receipt, or message: screen "steps" (counter/items/result), "chat" (highlightAt/flip), or "summary" (heroValue + optional change flip, itemized rows with strikeAt, status pill); optional side (gauges, alert), notes, rainAt, brand logo. Skip only when the script has no phone/app/bill moment.',
   cards: '2–4 numbered principle/step cards with icon, note, and doneAt checkmarks',
   flow: 'nodes (person/service/store/device + real logo + icon) + links (twoWay) + store look (cylinder/jar/piggy/wallet/bank/vault/book/beaker/globe/box) + frame "phone" (optional) + ticker (clock/value chip) + lists (status table) + events (packet count/fail/lock, state, count, badge, tag, break, note)',
   record: 'one object/entry card with logo, 1–5 fields (lockAt, strikeAt), optional timeline bar and note',
@@ -698,17 +701,209 @@ export type DirectorOptions = {
   clients?: { ai: Provider; backup?: Provider };
   /** Override STORY_PICTURES env (classic or two) for testing/benchmarking. */
   storyPictures?: StoryPictureMode;
+  /** Override DIRECTOR_MODE env (single or split) for testing/benchmarking. */
+  directorMode?: DirectorMode;
 };
+
+/** Full single-shot system prompt for planning the entire reel in one cohesive pass (all 5 genres, zero topic hardcoding). */
+export function singleShotSystem(genre?: string, storyPictures: StoryPictureMode = storyPictureMode()) {
+  const imagesGuide = storyPictures === 'two' ? guideImagesTwo : guideImages;
+  const directorTaste = [
+    '## Director Taste & Quality Bar (ALL genres)',
+    '- Plan the ENTIRE reel as one cohesive story arc from hook to payoff — avoid repeating static slide-like shots (`compare`, `list`) back-to-back when a richer visual works (`phone` `summary`/`steps`/`chat`, `record`, `calc`, `diagram`, `timeline`, `chart`, or an evolving `flow`).',
+    '- **When to use `phone`:** whenever the narration explicitly mentions the viewer seeing a **phone screen, app bill, fare, order, balance, receipt, or chat**, DO show it inside a `phone` (`summary` / `chat` / `steps`). Skip `phone` only when the script has no phone/app/bill moment.',
+    '- **Opening `story` hook energy:** when the narration involves an **app, order, bill, payment, phone alert, or message**, actively dramatize the opening image with believable UI storytelling props grounded in the scenario (`card` receipt/alert with optional `time`, OR a short `notifications` stack + `remaining`/`counter`/`people` when quantity matters), contrasting `accent` color on `title`/`question`, tonal `✕ / ● / ✓` `focusChip` state shifts, and `shake` on overload/twist. When the narration is **science, history, or everyday facts with NO app/payment/message moment**, never invent fake phone alerts — use crisp `title` + `accent`, tonal `focusChip` state shifts, `question`, moving `fx`, and dynamic camera framing cuts.',
+    '- **`flow` choreography:** use the full renderer toolkit whenever the mechanism supports it — `twoWay` links, live `count` draining/filling stores, `break` for offline/stale/failed paths, `badge` for rules/states, `ticker` for time/clock/rate progression, `tag` for payloads/entities, and real brand `logo`s.',
+    '- **Exact visual continuity:** keep all on-screen labels/headings/values in crisp **English only** (even for Hinglish narration), include `chapters` (2–4 short labels, each ≤14 chars, hidden during `story` shots), and keep every `list`, `cards`, and `calc` shot at ≥2 items.',
+    '- **Strict anti-clone rule:** the reference JSON below is a DIFFERENT topic and a **quality/choreography bar ONLY**. NEVER copy its topic, character names (pick a fresh Indian name suited to this story), numbers, chat messages, `phone` screens, or `cylinder` stores unless THIS narration genuinely calls for them.',
+    '- **Exact version:** set `"version": "kit/1"`.',
+    storyPictures === 'two'
+      ? '- **Exact assets:** include EXACTLY 2 assets (`"story"` and `"story-2"` with `"reference": "story"`), and reuse `"story"` (warm grade) for the payoff.'
+      : '- **Assets:** start with character sheets for recurring people, then poses referencing those sheets.',
+  ].join('\n');
+  return [
+    guideIntroFor(genre),
+    guideCues,
+    guideStructure,
+    '## Scene kinds',
+    ...Object.values(kindGuides),
+    guideVocabulary,
+    imagesGuide,
+    guideOutput,
+    directorTaste,
+    '## Complete reference reel (DIFFERENT topic — match choreography quality & story flow, DO NOT clone content)\n```json\n' + exampleSpec() + '\n```',
+  ].join('\n\n');
+}
+
+function finalizeSpec(spec: ReelSpec, segments: NarrationSegment[], genre?: string): ReelSpec {
+  for (const beat of spec.beats) for (const shot of beat.shots) {
+    if (shot.scene.kind === 'cta') Object.assign(shot.scene, { kicker: genreOf(genre).ctaKicker, line: genreOf(genre).ctaLineEnglish });
+  }
+  const chapters = buildChapters(spec.chapters?.labels, spec.beats);
+  return useSparePoses({ ...spec, ...(chapters ? { chapters } : { chapters: undefined }) }, segments);
+}
+
+function cleanSingleShotRaw(raw: any, segments: NarrationSegment[], storyPictures: StoryPictureMode, genre?: string) {
+  if (!raw || typeof raw !== 'object') return raw;
+  const out = { ...raw, version: 'kit/1' };
+  if (Array.isArray(out.assets)) {
+    if (storyPictures === 'two') {
+      const sceneAssets = out.assets.filter((a: any) => a && a.role !== 'character').slice(0, 2);
+      out.assets = sceneAssets.map((a: any, i: number) => ({
+        id: i === 0 ? 'story' : 'story-2',
+        prompt: String(a.prompt ?? '').trim(),
+        ...(i === 1 ? { reference: 'story' } : {}),
+        ...(i === 1 && a.place === 'new' ? { place: 'new' } : {}),
+      }));
+    }
+  }
+  const assetIds = Array.isArray(out.assets) ? out.assets.filter((a: any) => a?.role !== 'character' && a?.id).map((a: any) => a.id) : [];
+  if (Array.isArray(out.beats)) {
+    out.beats = out.beats.map((b: any) => {
+      if (!b || typeof b !== 'object') return b;
+      const cleaned = autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(dropEchoLabels(fixIcons(cleanDisplayPunctuation(wrapFlatShots(b))))), segments), segments), assetIds));
+      if (Array.isArray(cleaned?.shots) && cleaned.shots[0] && cleaned.shots[0].at !== undefined) {
+        delete cleaned.shots[0].at;
+      }
+      if (Array.isArray(cleaned?.shots)) {
+        for (const sh of cleaned.shots) {
+          if (sh?.scene?.kind === 'cta') {
+            sh.scene.kicker = genreOf(genre).ctaKicker;
+            sh.scene.line = genreOf(genre).ctaLineEnglish;
+          }
+        }
+      }
+      return cleaned;
+    });
+  }
+  if (out.chapters?.labels && Array.isArray(out.chapters.labels)) {
+    out.chapters.labels = out.chapters.labels.map((l: any) => String(l ?? '').trim().slice(0, 14).trim()).filter(Boolean).slice(0, 4);
+    if (out.chapters.labels.length < 2) delete out.chapters;
+  }
+  return out;
+}
+
+/**
+ * Cost-capped single-shot planner: 1 whole-reel call on gpt-6-luna (medium by default),
+ * followed by at most 1 whole-reel repair OR up to 2 targeted strict-schema beat repairs (hard cap: 3 calls total).
+ * Falls back to split mode on provider outage or if the cap is exceeded.
+ */
+async function runSingleShotDirector(session: ScriptSession, segments: NarrationSegment[], job: string, onProgress: (p: DirectorProgress) => void, options: DirectorOptions, storyPictures: StoryPictureMode): Promise<{ spec: ReelSpec; model: string; issues: string[] } | null> {
+  const singleModel = process.env.SINGLE_DIRECTOR_MODEL || process.env.BEAT_MODEL || 'gpt-6-luna';
+  const rawEffort = (process.env.SINGLE_DIRECTOR_EFFORT || 'medium').trim().toLowerCase();
+  const singleEffort: OpenAIReasoningEffort = rawEffort === 'none' || rawEffort === 'low' || rawEffort === 'medium' || rawEffort === 'high' || rawEffort === 'xhigh' || rawEffort === 'max' ? rawEffort : 'medium';
+  const client = options.clients?.ai ?? provider('openai', singleModel, singleEffort);
+  const sys = singleShotSystem(session.genre, storyPictures);
+  const prompt = [
+    '# THIS REEL',
+    `GENRE: ${session.genre ?? 'tech'}`,
+    `LANGUAGE: ${session.language ?? 'hinglish'} (narration language; all on-screen text MUST be crisp English)`,
+    job,
+    'Write the complete "kit/1" reel spec JSON for this narration. Return ONLY one JSON object.',
+  ].join('\n\n');
+  const issues: string[] = [];
+  const onWait = (ms: number) => onProgress({ message: `Waiting for the AI service (busy), about ${Math.ceil(ms / 1000)} s…`, completed: 0, total: 1 });
+  const validateWhole = (candidate: any) => {
+    const parsed = reelSpec.safeParse(candidate);
+    if (!parsed.success) {
+      const badBeats = new Set<number>();
+      const msgs = parsed.error.issues.slice(0, 20).map(issue => {
+        if (issue.path[0] === 'beats' && typeof issue.path[1] === 'number') badBeats.add(issue.path[1]);
+        return `${issue.path.join('.') || 'spec'}: ${issue.message}`;
+      });
+      return { ok: false, msgs, badBeats, spec: undefined as ReelSpec | undefined };
+    }
+    const assetIds = parsed.data.assets.filter(a => a.role !== 'character').map(a => a.id);
+    const badBeats = new Set<number>();
+    const msgs: string[] = [];
+    let expected = 0;
+    parsed.data.beats.forEach((beat, idx) => {
+      if (beat.scenes[0] !== expected || beat.scenes[1] < beat.scenes[0]) {
+        badBeats.add(idx);
+        msgs.push(`beats[${idx}].scenes: expected [${expected}, ...], got [${beat.scenes.join(', ')}]`);
+      }
+      expected = beat.scenes[1] + 1;
+      const res = validateBeat(beat, assetIds, segments, beat.scenes);
+      if (res.issues.length) {
+        badBeats.add(idx);
+        msgs.push(...res.issues.map(m => `beats[${idx}].${m}`));
+      }
+    });
+    if (expected !== segments.length) {
+      msgs.push(`beats: must cover scenes 0..${segments.length - 1}, ended at ${expected - 1}.`);
+    }
+    return { ok: msgs.length === 0, msgs, badBeats, spec: parsed.data };
+  };
+
+  onProgress({ message: 'Directing the full reel…', completed: 0, total: 1 });
+  let obj: any;
+  try {
+    obj = cleanSingleShotRaw(parse(await client.json(prompt, sys, 28000, onWait)), segments, storyPictures, session.genre);
+  } catch (error) {
+    console.warn(`[Director] Single-shot failed (${(error as Error).message}); falling back to split mode.`);
+    return null;
+  }
+
+  let check = validateWhole(obj);
+  if (!check.ok) {
+    // Hard retry cap: at most 1 whole-reel repair OR up to 2 targeted strict-schema beat repairs (max 3 total calls).
+    if (check.badBeats.size >= 1 && check.badBeats.size <= 2 && Array.isArray(obj?.beats) && Array.isArray(obj?.assets) && check.msgs.every(m => m.startsWith('beats[') || m.startsWith('beats.'))) {
+      const assetIds = obj.assets.filter((a: any) => a?.role !== 'character' && a?.id).map((a: any) => a.id);
+      for (const idx of check.badBeats) {
+        const badBeat = obj.beats[idx];
+        const kind = badBeat?.shots?.[0]?.scene?.kind;
+        if (!badBeat || !Array.isArray(badBeat.scenes) || typeof kind !== 'string') continue;
+        const beatScenes = badBeat.scenes as [number, number];
+        const sceneIndexes = Array.from({ length: beatScenes[1] - beatScenes[0] + 1 }, (_, k) => beatScenes[0] + k);
+        const beatMsg = [
+          `REEL: ${session.topic} · story images: ${assetIds.join(', ')}`,
+          `THIS BEAT (#${idx}): scenes [${beatScenes.join(', ')}], kind "${kind}".`,
+          ...sceneIndexes.map(sc => `SCENE ${sc} words: ${segments[sc]?.words.map((w, wi) => `${wi}:${w}`).join(' ') ?? ''}`),
+          `Fix every issue below and return the corrected beat JSON:\n- ${check.msgs.filter(m => m.startsWith(`beats[${idx}]`) || m.startsWith(`beats.${idx}`)).slice(0, 10).join('\n- ')}`,
+        ].join('\n\n');
+        try {
+          const fixedRaw = stripNulls(parse(await client.json(beatMsg, beatSystem(kind, session.genre, storyPictures), 6000, onWait, beatSchemaFor(kind))));
+          obj.beats[idx] = cleanSingleShotRaw({ version: 'kit/1', assets: obj.assets, beats: [{ ...fixedRaw, scenes: beatScenes }] }, segments, storyPictures, session.genre).beats[0];
+          issues.push(`Beat ${idx} repaired with 1 targeted strict call.`);
+        } catch (error) {
+          console.warn(`[Director] Single-shot beat ${idx} repair failed: ${(error as Error).message}`);
+        }
+      }
+      check = validateWhole(obj);
+    } else {
+      try {
+        const fixPrompt = [prompt, '## PREVIOUS DRAFT', JSON.stringify(obj), repairPrompt(check.msgs)].join('\n\n');
+        obj = cleanSingleShotRaw(parse(await client.json(fixPrompt, sys, 28000, onWait)), segments, storyPictures, session.genre);
+        issues.push('Full plan repaired once.');
+        check = validateWhole(obj);
+      } catch (error) {
+        console.warn(`[Director] Single-shot repair failed: ${(error as Error).message}`);
+      }
+    }
+  }
+
+  if (!check.ok || !check.spec) {
+    console.warn(`[Director] Single-shot still invalid after retry cap (${check.msgs.slice(0, 3).join(' | ')}); falling back to split mode.`);
+    return null;
+  }
+  onProgress({ message: 'Visual plan ready.', completed: 1, total: 1 });
+  return { spec: finalizeSpec(check.spec, segments, session.genre), model: client.name, issues };
+}
 
 export async function runAutomaticDirector(session: ScriptSession, onProgress: (p: DirectorProgress) => void, options: DirectorOptions = {}): Promise<{ spec: ReelSpec; model: string; issues: string[] }> {
   const { draft, clients, onDraft, deadline = Infinity, sceneBudgetMs = Infinity, storyPictures = storyPictureMode() } = options;
+  const mode = options.directorMode ?? (clients ? 'split' : directorMode());
+  const segments = segmentsFromSession(session as any);
+  const job = directorJob(session, segments);
+  if (mode === 'single' && !draft) {
+    const single = await runSingleShotDirector(session, segments, job, onProgress, options, storyPictures);
+    if (single) return single;
+  }
   const ai = clients?.ai ?? provider();
   const beatAi = clients?.ai ?? (ai.name.startsWith('openai:')
     ? provider('openai', process.env.BEAT_MODEL || 'gpt-6-luna', reasoningEffort())
     : ai);
   const backup = clients ? clients.backup : backupProvider(ai.name);
-  const segments = segmentsFromSession(session as any);
-  const job = directorJob(session, segments);
   const key = planDraftKey(session, segments);
   const resume = draft?.key === key && draft.beats.length === draft.outline.beats.length ? draft : undefined;
   const planned = resume?.outline ? { outline: resume.outline, usedBackup: false } : await planOutline(ai, backup, session, segments, job, onProgress, storyPictures);
