@@ -171,11 +171,11 @@ test('motion comic: poses must use known images, references must point at charac
   assert.throws(() => resolveReel(withSheet('nope'), segments), (error: KitCueError) => /unknown asset "nope"/.test(error.issues.join('\n')));
 });
 
-test('director repairs: icons stay on the list, unused pose images join the hook', () => {
-  // On the list, aliases of a listed icon, and a listed word are kept; anything else is left out (the box shows its usual symbol); emoji stay.
-  const fixed = fixIcons({ items: [{ icon: 'piggy-bank' }, { icon: 'Piggy Bank' }, { icon: 'alert-triangle' }, { icon: 'fire-icon' }, { icon: 'zzzz' }, { icon: '🏦' }] });
-  assert.deepEqual(fixed.items.map((item: { icon?: string }) => item.icon), ['piggy-bank', 'piggy-bank', 'triangle-alert', undefined, undefined, '🏦']);
-  assert.ok(!('icon' in fixed.items[4]));
+test('director repairs: any valid Lucide icon is kept, unknown names are dropped, unused pose images join the hook', () => {
+  // Valid Lucide icons (including ones outside the curated prompt examples like "cooking-pot"), aliases, and emoji stay; junk is dropped.
+  const fixed = fixIcons({ items: [{ icon: 'piggy-bank' }, { icon: 'Piggy Bank' }, { icon: 'cooking-pot' }, { icon: 'alert-triangle' }, { icon: 'fire-icon' }, { icon: 'zzzz' }, { icon: '🏦' }] });
+  assert.deepEqual(fixed.items.map((item: { icon?: string }) => item.icon), ['piggy-bank', 'piggy-bank', 'cooking-pot', 'alert-triangle', undefined, undefined, '🏦']);
+  assert.ok(!('icon' in fixed.items[5]));
   const spec = reel([{ scenes: [0, 0], shots: [{ scene: { kind: 'story', image: 'story', focus: { x: 0.5, y: 0.5 } } }] }, ctaBeat], { assets: [
     { id: 'sheet', role: 'character', prompt: 'Rahul: 26, slim, short black hair, mustard-yellow hoodie.' },
     { id: 'story', reference: 'sheet', prompt: 'Rahul on a rooftop balcony at dusk tapping his phone.' },

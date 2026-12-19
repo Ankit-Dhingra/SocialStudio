@@ -102,7 +102,10 @@ export function fixIcons(value: any): any {
   if (!value || typeof value !== 'object') return value;
   return Object.fromEntries(Object.entries(value).flatMap(([key, item]) => {
     if (key !== 'icon' || typeof item !== 'string') return [[key, fixIcons(item)]];
-    if (iconSet.has(item) || !/^[\x20-\x7e]+$/.test(item)) return [[key, item]];
+    // Accept any valid Lucide icon name (1,500+ icons) in kebab-case, or emoji; normalize aliases/casing via listedIcon.
+    if (isKnownIcon(item) || !/^[\x20-\x7e]+$/.test(item)) return [[key, item.trim().toLowerCase().replace(/\s+/g, '-')]];
+    const kebab = item.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (kebab && isKnownIcon(kebab)) return [[key, kebab]];
     const listed = listedIcon(item);
     return listed ? [[key, listed]] : [];
   }));

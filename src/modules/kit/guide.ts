@@ -193,7 +193,7 @@ Omit "op" on the first step. Use for any fee/EMI/interest/ratio/formula/scale/lo
 
 export const guideVocabulary = `## Allowed values
 tone: cyan (data moving / active), purple (processing), green (success / online / correct), amber (waiting / warning), red (error / wrong / offline), white.
-icon: exactly one name from this list (no other names exist). Pick the one that shows the thing itself; if none fits, leave "icon" out and the box gets its usual symbol.
+icon: prefer the most specific real-world Lucide icon name in kebab-case (1,500+ icons are supported, e.g. "cooking-pot", "heart-pulse", "train-front", "flame", "microscope", "landmark" — any valid Lucide name works; common examples below). If nothing fits, leave "icon" out for a neutral symbol.
 ${Object.entries(iconGroups).map(([group, names]) => `  ${group}: ${names.join(', ')}`).join('\n')}
 sub (under a label): one short fact the narration gives, such as a number, a role or a state ("₹50 per car", "Toll plaza", "Offline"). Never the icon, the shape or the box kind ("server", "database", "cylinder", "device"), and never the label again; leave it out rather than repeat.
 logo: the company/product name as people write it ("HDFC Bank", "Google Pay", "Apache Kafka"). Use it for every real brand; omit it for generic components (they get an icon).
