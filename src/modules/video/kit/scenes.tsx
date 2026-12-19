@@ -34,9 +34,11 @@ export function IconByName({ name, size = 48, color }: { name?: string; size?: n
     case 'wifi-off': return <Icon.wifi size={size} color={color} off />;
     case 'gear': return <Icon.gear size={size} color={color} />;
     default: {
-      // Any other name is a Lucide icon ("piggy-bank", "trending-up", "atom"); unknown names fall back to a server.
+      // Any other name is a Lucide icon ("piggy-bank", "trending-up", "atom"); unknown names fall back to a neutral dot.
       const Lucide = lucideIcon(name);
+      const Neutral = lucideIcon('circle-dot');
       return Lucide ? <Lucide size={size} color={color ?? C.ink} strokeWidth={T.stroke >= 3 ? 2.6 : 2.2} absoluteStrokeWidth={false} />
+        : Neutral ? <Neutral size={size} color={color ?? C.ink} strokeWidth={T.stroke >= 3 ? 2.6 : 2.2} absoluteStrokeWidth={false} />
         : <Icon.server size={size} color={color} />;
     }
   }
@@ -669,7 +671,7 @@ function FlowNodeView({ node, box, state, count, events, inPhone }: {
   // A brand without a logo yet falls back to the same neutral icon as a generic node.
   const visual = (node.logo ? Logo({ name: node.logo, size: inPhone ? 48 : 66 }) : null)
     ?? (node.kind === 'person' ? <Avatar name={node.label} hue={hueOf(node.label)} size={inPhone ? 52 : 66} />
-    : <IconByName name={node.icon ?? (node.kind === 'device' ? 'phone' : 'server')} size={inPhone ? 44 : 56}
+    : <IconByName name={node.icon ?? (node.kind === 'device' ? 'smartphone' : 'circle-dot')} size={inPhone ? 44 : 56}
       color={{ idle: C.secondary, active: C.cyan, processing: C.purple, success: C.green, warning: C.amber, error: C.red, dim: C.detail }[s] ?? color} />);
   const badgeView = badge && <Chip color={toneColor(badge.tone)} solid size={26}>{badge.text}</Chip>;
   return (

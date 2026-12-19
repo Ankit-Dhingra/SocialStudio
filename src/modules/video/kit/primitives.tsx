@@ -209,16 +209,18 @@ export function Node({ x, y, w = 300, h = 150, icon, title, sub, state = 'idle',
 }) {
   const color = stateColor[state];
   const lit = state === 'idle' || state === 'dim' ? 'none' : `0 0 0 1px ${color}, ${glow(color, 38, '55')}`;
+  const titleSize = typeof title === 'string' && title.length > 15 ? 27 : 31;
+  const subSize = typeof sub === 'string' && sub.length > 16 ? 22 : 25;
   return (
-    <div style={{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h, opacity: appear,
-      transform: `scale(${0.9 + appear * 0.1})`, borderRadius: radius(26), boxSizing: 'border-box', padding: '18px 22px',
+    <div style={{ position: 'absolute', left: x - w / 2, top: y, width: w, minHeight: h, opacity: appear,
+      transform: `translateY(-50%) scale(${0.9 + appear * 0.1})`, borderRadius: radius(26), boxSizing: 'border-box', padding: '14px 18px',
       background: `linear-gradient(160deg, ${C.elevated}, ${C.surface})`, border: `${stroke(2)}px solid ${color}`,
       boxShadow: `0 20px 44px ${shade(0.45)}${lit === 'none' ? '' : ', ' + lit}`,
-      filter: state === 'dim' ? 'saturate(0.3) brightness(0.6)' : 'none', display: 'flex', alignItems: 'center', gap: 18 }}>
+      filter: state === 'dim' ? 'saturate(0.3) brightness(0.6)' : 'none', display: 'flex', alignItems: 'center', gap: 14 }}>
       {icon && <div style={{ flexShrink: 0, display: 'grid', placeItems: 'center' }}>{icon}</div>}
       <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 32, color: C.ink, lineHeight: 1.1 }}>{title}</div>
-        {sub && <div style={{ fontFamily: sans, fontWeight: 600, fontSize: 26, color: state === 'idle' || state === 'dim' ? C.secondary : color, marginTop: 6 }}>{sub}</div>}
+        <div style={{ fontFamily: sans, fontWeight: 800, fontSize: titleSize, color: C.ink, lineHeight: 1.08 }}>{title}</div>
+        {sub && <div style={{ fontFamily: sans, fontWeight: 600, fontSize: subSize, color: state === 'idle' || state === 'dim' ? C.secondary : color, marginTop: 4, lineHeight: 1.12 }}>{sub}</div>}
         {children}
       </div>
       {/* Below the box, in the gap between rows, so it never covers the node's name or the heading. */}
