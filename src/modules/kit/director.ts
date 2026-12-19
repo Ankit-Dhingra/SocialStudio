@@ -9,6 +9,7 @@ import { beatSchemaFor, outlineSchema } from './schemas.js';
 import type { ScriptSession } from '../ai-script/master-script-service.js';
 import { fullGuide, guideCues, guideImages, guideImagesTwo, guideIntroFor, guideStructure, guideVocabulary, kindGuides } from './guide.js';
 import { genreGuide, genreOf } from './genres.js';
+import { qualityExampleFor } from './quality-examples.js';
 import { brandName } from '../ai-script/script-prompts.js';
 import { segmentsFromSession, validateBeat, type NarrationSegment } from './resolve.js';
 import { nodeKinds, reelBeat, storeLooks, type ReelBeat, type ReelSpec } from './reel-spec.js';
@@ -511,9 +512,10 @@ export function beatSystem(kind: string, genre?: string, mode: StoryPictureMode 
     'Values written like "≤26" in the reference are LENGTH LIMITS. Never output "≤…" — write crisp, short English text grounded in the script (keep Hinglish for voiceover and captions).',
     'Purposeful visual teaching (not filler motion): every animation must clarify the exact words being spoken right now — a state shift, packet, count, break, badge, tag, ticker, title swap, gauge, flip, strike/lock, callout mark, or clean shot cut roughly every 2–3 seconds of narration. Do NOT leave a finished slide sitting idle while the narration introduces new ideas; advance to the next state or cut to a new shot. Never invent unsupported numbers and never add random motion just for movement.',
     (kindGuides[kind] ?? '') + framingNote,
+    qualityExampleFor(kind, genre),
     `## Your task now: ONE beat
 Return JSON: { "scenes": [first,last], "shots": [ { "scene": { "kind": "${kind}", ... } } ] }. Use 1 shot for a tight single idea (~4–8s); split into 2–3 shots (cutting with "at": "S@N") when the beat covers distinct sub-points or runs past ~9s. Every cue must use the numbered words of THIS beat's scenes only.`,
-  ].join('\n\n');
+  ].filter(Boolean).join('\n\n');
 }
 
 /**

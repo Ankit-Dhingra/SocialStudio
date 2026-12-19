@@ -346,7 +346,7 @@ export function PhoneScene({ scene }: { scene: PhoneProps }) {
       <BelowTitle shift={contentShift([scene.title])}>
       <div style={{ transform: `translateX(${shake}px)` }}>
         <IPhoneMockup look={phoneLook()} width={width} top={500} left={left}>
-          <div style={{ position: 'absolute', inset: '9% 6% 6%', display: 'flex', flexDirection: 'column', gap: screen.type === 'steps' ? 18 : 16 }}>
+          <div style={{ position: 'absolute', inset: '11% 6.5% 5.5%', display: 'flex', flexDirection: 'column', gap: screen.type === 'steps' ? 16 : 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 10, borderBottom: `${stroke(1)}px solid ${line(0.1)}` }}>
               {Logo({ name: scene.app.logo, size: 44 })}
               <span style={{ fontFamily: sans, fontWeight: 800, fontSize: 30, color: C.ink }}>{screen.type === 'chat' ? screen.title ?? scene.app.name : scene.app.name}</span>
