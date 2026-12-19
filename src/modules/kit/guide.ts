@@ -175,9 +175,9 @@ Use for anatomy (the heart and its parts), what an SIP is made of, the parts of 
 
   list: `### kind "list" — ranked top-N / checklist / key points with right-side value badges
 { "kind": "list", "title": { "kicker": "KEY POINTS", "text": "≤48" }, "numbered": true,
-  "items": [ { "label": "≤26", "sub": "≤32", "value": "≤12", "icon": "<icon>", "logo": "<logo>", "tone": "<tone>", "at": cue, "highlightAt": cue } ×2–6 ],
+  "items": [ { "label": "≤34", "sub": "≤32", "value": "≤12", "icon": "<icon>", "logo": "<logo>", "tone": "<tone>", "at": cue, "highlightAt": cue } ×2–6 ],
   "note": { "text": "≤36", "tone": "<tone>", "at": cue } }
-Use for ranked lists, rules, mistakes, causes, conditions, trade-offs or facts (with optional right-side badges like "3×", "₹500", "1853"). Keep at least 2 items in every list shot (never split into 1-item shots).`,
+Use for ranked lists, rules, mistakes, causes, conditions, trade-offs or facts (with optional right-side badges like "3×", "₹500", "1853"). Keep labels crisp and complete (put extra detail in "sub"). Keep at least 2 items in every list shot (never split into 1-item shots).`,
 
   calc: `### kind "calc" — step-by-step math or logic breakdown ending in a highlighted result
 { "kind": "calc", "title": { "kicker": "THE MATH", "text": "≤48" },

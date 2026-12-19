@@ -209,7 +209,7 @@ const listScene = z.strictObject({
   title,
   numbered: z.boolean().optional().describe('true = 1, 2, 3 rank badges; false/omit = icon or check badges'),
   items: z.array(z.strictObject({
-    label: short(26), sub: short(32).optional(), value: short(12).optional().describe('Short right-side badge, e.g. "3×", "₹500", "1853"'),
+    label: short(34), sub: short(32).optional(), value: short(12).optional().describe('Short right-side badge, e.g. "3×", "₹500", "1853"'),
     icon: icon.optional(), logo: z.string().optional(), tone, at: cue, highlightAt: cue.optional(),
   })).min(2).max(6),
   note: z.strictObject({ text: short(36), tone, at: cue }).optional(),

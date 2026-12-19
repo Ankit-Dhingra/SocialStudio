@@ -471,8 +471,14 @@ function SummaryScreen({ screen }: { screen: Extract<PhoneProps['screen'], { typ
 }
 
 function Notes({ notes, top, left = 60, width, centered }: { notes?: Array<{ text: string; tone: Tone; solid?: boolean; at: number; until?: number; sub?: string; strike?: boolean }>; top: number; left?: number; width?: number; centered?: boolean }) {
+  const frame = useCurrentFrame();
   if (!notes?.length) return null;
-  return <>{notes.map((note, i) => <NoteChip key={i} note={note} top={top + i * (width ? 200 : 76)} left={left} width={width} centered={centered} />)}</>;
+  if (centered) {
+    // Only stack currently active notes, upward from `top`, so expired notes never push later ones into captions.
+    const visible = notes.filter(n => frame >= (n.at ?? 0) && (n.until === undefined || frame < n.until));
+    return <>{visible.map((note, i) => <NoteChip key={`${note.at}-${note.text}`} note={note} top={top - (visible.length - 1 - i) * 72} left={left} width={width} centered />)}</>;
+  }
+  return <>{notes.map((note, i) => <NoteChip key={i} note={note} top={top + i * (width ? 200 : 76)} left={left} width={width} />)}</>;
 }
 function NoteChip({ note, top, left, width, centered }: { note: { text: string; tone: Tone; solid?: boolean; at: number; until?: number; sub?: string; strike?: boolean }; top: number; left: number; width?: number; centered?: boolean }) {
   const shown = useShown(note.at, note.until);
@@ -480,7 +486,7 @@ function NoteChip({ note, top, left, width, centered }: { note: { text: string; 
   if (width) {
     return (
       <div style={{ position: 'absolute', left, top, width, opacity: shown }}>
-        <div style={{ padding: 18, borderRadius: radius(20), border: `${stroke(2)}px solid ${color}`, background: glass(0.9), fontFamily: sans, fontWeight: 800, fontSize: 28, color }}>
+        <div style={{ boxSizing: 'border-box', padding: 18, borderRadius: radius(20), border: `${stroke(2)}px solid ${color}`, background: glass(0.9), fontFamily: sans, fontWeight: 800, fontSize: 28, color }}>
           {note.text}
           {note.sub && <div style={{ fontSize: 26, color: C.secondary, fontWeight: 700, marginTop: 8, textDecoration: note.strike ? 'line-through' : 'none' }}>{note.sub}</div>}
         </div>
@@ -621,6 +627,10 @@ export function FlowScene({ scene }: { scene: FlowProps }) {
   const title = latest(scene.titles.map(t => ({ ...t, at: t.at ?? 0 })), f) ?? { ...scene.titles[0], at: 0 };
   const tick = latest(scene.ticker, f);
   const notes = scene.events.filter((e): e is Extract<FlowEvent, { type: 'note' }> => e.type === 'note');
+  // Left-margin notes only clear centered single-column flows; route them to the bottom stack in 2-col, phone, or ledger layouts.
+  const canPlaceLeft = !inPhone && !scene.lists?.length && new Set(scene.nodes.map(node => node.col)).size === 1;
+  const leftNotes = canPlaceLeft ? notes.filter(n => n.place === 'left') : [];
+  const bottomNotes = canPlaceLeft ? notes.filter(n => n.place !== 'left') : notes;
   return (
     <AbsoluteFill>
       <TitleSwap key={title.text} title={title} />
@@ -643,10 +653,10 @@ export function FlowScene({ scene }: { scene: FlowProps }) {
       {packets.map((p, i) => <Packet key={i} points={pathFor(p.from, p.to)} from={p.at} to={p.until} label={p.label} color={toneColor(p.tone)}
         lock={p.lock} failAt={p.fail ? 0.5 : undefined} hold={p.fail ? f < (p.holdUntil ?? p.until + 30) : false} />)}
       {scene.lists?.map((list, i) => <Ledger key={list.title} list={list} top={i === 0 ? 560 : 1000} />)}
-      <Notes notes={notes.filter(n => n.place === 'left')} top={560} left={60} width={240} />
+      <Notes notes={leftNotes} top={560} left={60} width={240} />
       </BelowTitle>
       {/* Keep bottom notes in fixed screen space above the captions (y=1520), never pushed down by flowShift. */}
-      <Notes notes={notes.filter(n => n.place !== 'left')} top={1350} centered />
+      <Notes notes={bottomNotes} top={1350} centered />
     </AbsoluteFill>
   );
 }

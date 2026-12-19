@@ -341,7 +341,7 @@ export function ListScene({ scene }: { scene: ListProps }) {
                   {badge ?? (scene.numbered ? String(i + 1) : <IconByName name={item.icon ?? 'circle-check'} size={compact ? 30 : 36} color={color} />)}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: sans, fontWeight: 800, fontSize: compact ? 30 : 34, color: C.ink, lineHeight: 1.1 }}>{item.label}</div>
+                  <div style={{ fontFamily: sans, fontWeight: 800, fontSize: compact ? (item.label.length > 28 ? 27 : 30) : (item.label.length > 28 ? 30 : 34), color: C.ink, lineHeight: 1.1 }}>{item.label}</div>
                   {item.sub && <div style={{ fontFamily: sans, fontWeight: 600, fontSize: compact ? 23 : 26, color: C.secondary, marginTop: 4 }}>{item.sub}</div>}
                 </div>
                 {item.value && <div style={{ flexShrink: 0 }}><Chip color={color} solid={lit} size={compact ? 24 : 28}>{item.value}</Chip></div>}
