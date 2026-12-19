@@ -70,8 +70,8 @@ export const kindGuides: Record<string, string> = {
       "items": [ { "who": "≤24", "text": "≤40", "time": "≤16", "logo": "<brand if the sender is a company>" } ×2–10 ], "remaining": { "from": 1000, "to": 640, "label": "≤20" } },  // phone notification stack
   "question": { "text": "≤40", "accent": "≤20 (amber)", "at": cue },                             // the hook question
   "card": { "who": "≤24", "text": "≤40", "time": "≤16", "altTime": "≤24", "at": cue, "highlightAt": cue },   // one message/receipt card, a value highlighted
-  "takeaways": { "title": { "kicker": "✓ ASLI ENGINEERING", "text": "≤48", "tone": "green", "at": cue },
-      "items": [ { "text": "≤40", "icon": "<icon>", "tone": "<tone>", "at": cue } ×2–5 ], "note": { "text": "≤48", "at": cue } },   // payoff only
+  "takeaways": { "title": { "kicker": "✓ HOW IT WORKS", "text": "≤48", "tone": "green", "at": cue },
+      "items": [ { "text": "≤40", "icon": "<icon>", "tone": "<tone>", "at": cue } ×2–4 ], "note": { "text": "≤48", "at": cue } },   // payoff only (keep concise so the picture stays visible)
   "move": "push" | "pull" | "pan-left" | "pan-right" | "still",                                    // camera move on the first image (default push)
   "poses": [ { "image": "<asset id>", "at": cue, "focus": { "x": 0.5, "y": 0.5 }, "move": "<move>" } ×≤5 ],   // MOTION COMIC: cut to another pose / camera angle on a spoken word
   "fx": ["steam" | "rain" | "snow" | "dust" | "sparkle" | "fireflies" ×≤2] }                         // moving atmosphere over the image

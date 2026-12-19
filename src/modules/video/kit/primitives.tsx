@@ -309,8 +309,8 @@ export function Cylinder({ x, y, w = 260, h = 230, title, count, state = 'idle',
         <ellipse cx={w / 2} cy={ry} rx={w / 2 - 2} ry={ry - 2} fill={C.cap} stroke={color} strokeWidth="3" />
         {[0.45, 0.7].map(k => <path key={k} d={`M2 ${h * k} A${w / 2 - 2} ${ry} 0 0 0 ${w - 2} ${h * k}`} fill="none" stroke={color} strokeOpacity="0.45" strokeWidth="2" />)}
       </svg>
-      <div style={{ position: 'absolute', left: 0, right: 0, top: ry * 2 + 6, textAlign: 'center', fontFamily: sans }}>
-        <div style={{ fontWeight: 800, fontSize: 28, color: C.ink }}>{title}</div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: ry * 2 + 6, padding: '0 18px', boxSizing: 'border-box', textAlign: 'center', fontFamily: sans }}>
+        <div style={{ fontWeight: 800, fontSize: typeof title === 'string' && title.length > 14 ? 23 : typeof title === 'string' && title.length > 11 ? 25 : 28, lineHeight: 1.12, color: C.ink, overflowWrap: 'break-word' }}>{title}</div>
         {count !== undefined && <div style={{ fontFamily: mono, fontWeight: 800, fontSize: 40, color: state === 'idle' ? C.cyan : color, marginTop: 8 }}>{count}</div>}
       </div>
       {badge && <div style={{ position: 'absolute', top: -26, right: -30 }}>{badge}</div>}

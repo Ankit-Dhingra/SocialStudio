@@ -403,3 +403,11 @@ test('qualityIssues catches generic headings, echo compare values, and vague rec
   assert.equal(recordIssues.length, 1);
   assert.match(recordIssues[0], /vague placeholder/);
 });
+
+test('autoFit trims over-long labels at word boundaries without dangling operators', () => {
+  const fitted: any = autoFit(flowBeat([], [
+    { id: 'r', kind: 'person', label: 'Rider', sub: 'Location + availability', col: 0, row: 0 },
+    { id: 'b', kind: 'service', label: 'Backend', col: 0, row: 1 },
+  ]));
+  assert.equal(fitted.shots[0].scene.nodes[0].sub, 'Location');
+});

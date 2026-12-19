@@ -291,12 +291,11 @@ function Takeaways({ title, items, note }: NonNullable<StoryProps['takeaways']>)
     <>
       <SceneTitle at={title.at ?? 0} kicker={title.kicker} kickerColor={toneColor(title.tone, C.green)} color={T.storyText.ink}
         shadow={T.glow === 'hard' ? `3px 3px 0 ${T.storyText.shadow}` : `0 4px 18px ${T.storyText.shadow}`}>{title.text}</SceneTitle>
-      <BelowTitle shift={contentShift([title])}>
-      <div style={{ position: 'absolute', left: 60, top: 520, width: 660, display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {/* Anchor takeaways in the lower safe band above the captions (y=1520) so the character's face stays clear. */}
+      <div style={{ position: 'absolute', left: 60, right: 140, bottom: 470, display: 'flex', flexDirection: 'column', gap: 10 }}>
         {items.map(item => <TakeawayRow key={item.text} {...item} />)}
+        {note && <div style={{ marginTop: 6, opacity: noteShown }}><Chip color={C.green} solid size={28}>{note.text}</Chip></div>}
       </div>
-      {note && <div style={{ position: 'absolute', left: 60, top: 1140, opacity: noteShown }}><Chip color={C.green} solid size={30}>{note.text}</Chip></div>}
-      </BelowTitle>
     </>
   );
 }
@@ -304,10 +303,10 @@ function TakeawayRow({ text, icon, tone, at }: { text: string; icon?: string; to
   const on = usePop(at, 12);
   const color = toneColor(tone);
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '18px 22px', borderRadius: radius(22), background: panel(0.9),
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 18px', borderRadius: radius(20), background: panel(0.9),
       border: `${stroke(2)}px solid ${color}`, opacity: on, transform: `translateX(${(1 - on) * -40}px)`, boxShadow: glow(color, 26, '33'),
-      fontFamily: sans, fontWeight: 800, fontSize: 32, color: C.ink }}>
-      <IconByName name={icon ?? 'circle-check'} size={44} color={color} />{text}
+      fontFamily: sans, fontWeight: 800, fontSize: 28, lineHeight: 1.15, color: C.ink }}>
+      <IconByName name={icon ?? 'circle-check'} size={34} color={color} />{text}
     </div>
   );
 }
@@ -426,11 +425,11 @@ function ChatScreen({ screen }: { screen: Extract<PhoneProps['screen'], { type: 
   );
 }
 
-function Notes({ notes, top, left = 60, width }: { notes?: Array<{ text: string; tone: Tone; solid?: boolean; at: number; until?: number; sub?: string; strike?: boolean }>; top: number; left?: number; width?: number }) {
+function Notes({ notes, top, left = 60, width, centered }: { notes?: Array<{ text: string; tone: Tone; solid?: boolean; at: number; until?: number; sub?: string; strike?: boolean }>; top: number; left?: number; width?: number; centered?: boolean }) {
   if (!notes?.length) return null;
-  return <>{notes.map((note, i) => <NoteChip key={i} note={note} top={top + i * (width ? 200 : 80)} left={left} width={width} />)}</>;
+  return <>{notes.map((note, i) => <NoteChip key={i} note={note} top={top + i * (width ? 200 : 76)} left={left} width={width} centered={centered} />)}</>;
 }
-function NoteChip({ note, top, left, width }: { note: { text: string; tone: Tone; solid?: boolean; at: number; until?: number; sub?: string; strike?: boolean }; top: number; left: number; width?: number }) {
+function NoteChip({ note, top, left, width, centered }: { note: { text: string; tone: Tone; solid?: boolean; at: number; until?: number; sub?: string; strike?: boolean }; top: number; left: number; width?: number; centered?: boolean }) {
   const shown = useShown(note.at, note.until);
   const color = toneColor(note.tone);
   if (width) {
@@ -440,6 +439,13 @@ function NoteChip({ note, top, left, width }: { note: { text: string; tone: Tone
           {note.text}
           {note.sub && <div style={{ fontSize: 26, color: C.secondary, fontWeight: 700, marginTop: 8, textDecoration: note.strike ? 'line-through' : 'none' }}>{note.sub}</div>}
         </div>
+      </div>
+    );
+  }
+  if (centered) {
+    return (
+      <div style={{ position: 'absolute', left: 60, right: 60, top, display: 'flex', justifyContent: 'center', opacity: shown }}>
+        <Chip color={color} solid={note.solid} size={30}>{note.text}</Chip>
       </div>
     );
   }
@@ -592,9 +598,10 @@ export function FlowScene({ scene }: { scene: FlowProps }) {
       {packets.map((p, i) => <Packet key={i} points={pathFor(p.from, p.to)} from={p.at} to={p.until} label={p.label} color={toneColor(p.tone)}
         lock={p.lock} failAt={p.fail ? 0.5 : undefined} hold={p.fail ? f < (p.holdUntil ?? p.until + 30) : false} />)}
       {scene.lists?.map((list, i) => <Ledger key={list.title} list={list} top={i === 0 ? 560 : 1000} />)}
-      <Notes notes={notes.filter(n => n.place !== 'left')} top={inPhone ? 1260 : 1250} left={inPhone ? 60 : 470} />
       <Notes notes={notes.filter(n => n.place === 'left')} top={560} left={60} width={240} />
       </BelowTitle>
+      {/* Keep bottom notes in fixed screen space above the captions (y=1520), never pushed down by flowShift. */}
+      <Notes notes={notes.filter(n => n.place !== 'left')} top={1350} centered />
     </AbsoluteFill>
   );
 }

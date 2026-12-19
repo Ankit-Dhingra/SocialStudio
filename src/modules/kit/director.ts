@@ -396,8 +396,13 @@ function fitLimits(raw: any, issues: any[]) {
     const key = path.at(-1)!;
     if (!parent) continue;
     if (issue.code === 'too_big' && issue.origin === 'string' && typeof parent[key] === 'string') {
-      const cut = parent[key].slice(0, issue.maximum);
-      parent[key] = cut.length < parent[key].length && cut.lastIndexOf(' ') > issue.maximum * 0.6 ? cut.slice(0, cut.lastIndexOf(' ')) : cut;
+      const original = parent[key];
+      const cut = original.slice(0, issue.maximum);
+      const lastSpace = cut.lastIndexOf(' ');
+      const cleanly = original.length > issue.maximum && lastSpace > issue.maximum * 0.35
+        ? cut.slice(0, lastSpace)
+        : cut;
+      parent[key] = cleanly.replace(/[\s+\-&—/,:;]+$/g, '').trim() || cut.trim();
       changed = true;
     } else if (issue.code === 'too_big' && issue.origin === 'array' && Array.isArray(parent[key])) {
       parent[key] = parent[key].slice(0, issue.maximum);
@@ -434,7 +439,7 @@ ${mode === 'two'
 "beats": [ { "scenes": [first,last], "kind": "story|phone|cards|flow|record|window|chart|compare|stat|timeline|diagram|cta", "intent": "1–3 sentences: what is on screen, which names/values, which words trigger the changes" } ] }
 Beats cover every narration scene once, in order, each beat 1–3 scenes (one idea per beat).
 First beat = story hook (kind story), last = cta, the one before = story payoff (kind story, same image, warm). In between, use the genre's preferred scene kinds (best first: ${genreOf(genre).scenes.join(', ')}) and vary them: no two beats in a row of the same kind unless the idea continues.
-Write each intent concretely: name real apps/brands for "logo", list the crisp English on-screen labels/numbers/values from the script, prefer rich visual scenes ("phone" when showing an app experience, "compare"/"stat"/"chart"/"diagram"/"flow" with state changes), and say which spoken words trigger each change.`].join('\n\n');
+Write each intent concretely: name real apps/brands for "logo" ONLY on graphic scenes ("phone", "cards", "flow", "diagram" — "story" does not display brand logo tiles), list the crisp English on-screen labels/numbers/values from the script, prefer rich visual scenes (use "phone" when the script describes an app experience, notifications, or live price/status on screen, plus "compare"/"stat"/"chart"/"diagram"/"flow" with state changes), and say which spoken words trigger each change.`].join('\n\n');
 
 // Shared rules come before the beat-specific kind guide so OpenAI's prefix cache matches across beats (same prompt content, better order).
 export function beatSystem(kind: string, genre?: string, mode: StoryPictureMode = storyPictureMode()) {
@@ -725,7 +730,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
   // The closing words are the studio's, not the model's: the genre's label and promise (models padded them with the kicker
   // and channel name until they were cut off). The channel name and the Follow button are drawn by the scene itself.
   for (const beat of beats as ReelBeat[]) for (const shot of beat.shots) {
-    if (shot.scene.kind === 'cta') Object.assign(shot.scene, { kicker: genreOf(session.genre).ctaKicker, line: session.language === 'english' ? genreOf(session.genre).ctaLineEnglish : genreOf(session.genre).ctaLine });
+    if (shot.scene.kind === 'cta') Object.assign(shot.scene, { kicker: genreOf(session.genre).ctaKicker, line: genreOf(session.genre).ctaLineEnglish });
   }
   if (planned.usedBackup && backup) issues.push(`Outline fell back to ${backup.name}.`);
   return { spec: useSparePoses({ version: 'kit/1', header: outline.header, assets: outline.assets, beats: beats as ReelBeat[] }, segments), model: planned.usedBackup && backup ? backup.name : ai.name, issues };
@@ -733,6 +738,6 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
 
 /** The plain story or closing layout, used only when the model cannot produce a valid one of these two kinds. */
 function fallbackBeat(scenes: [number, number], kind: string, image: string, segments: NarrationSegment[], genre?: string): ReelBeat {
-  if (kind === 'cta') return { scenes, shots: [{ scene: { kind: 'cta', kicker: genreOf(genre).ctaKicker, line: genreOf(genre).ctaLine, followAt: `${scenes[1]}@${Math.max(0, segments[scenes[1]].words.length - 3)}` } }] };
+  if (kind === 'cta') return { scenes, shots: [{ scene: { kind: 'cta', kicker: genreOf(genre).ctaKicker, line: genreOf(genre).ctaLineEnglish, followAt: `${scenes[1]}@${Math.max(0, segments[scenes[1]].words.length - 3)}` } }] };
   return { scenes, shots: [{ scene: { kind: 'story', image, focus: { x: 0.5, y: 0.45 }, grade: scenes[0] === 0 ? 'night' : 'warm' } }] };
 }
