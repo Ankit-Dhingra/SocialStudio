@@ -450,3 +450,31 @@ test('new list, calc, and phone.summary blocks validate and buildChapters wires 
   assert.equal(ch.until, '6@0');
   assert.deepEqual(ch.marks.map(m => m.at), ['1@0', '3@0', '5@0']);
 });
+
+test('qualityIssues flags a long static shot with too few teaching cues and allows well-paced beats', () => {
+  const longSegs: NarrationSegment[] = [
+    { start: 0, duration: 420, words: ['a', 'b', 'c', 'd', 'e'], wordFrames: [0, 80, 160, 240, 320] }, // 14s
+  ];
+  const sparse: any = {
+    scenes: [0, 0],
+    shots: [{
+      scene: {
+        kind: 'compare',
+        title: { text: 'Same fee' },
+        left: { label: 'Orders', value: '100', tone: 'cyan', at: '0@0' },
+        right: { label: 'Riders', value: '20', tone: 'amber', at: '0@1' },
+      },
+    }],
+  };
+  const issues = qualityIssues(sparse, longSegs);
+  assert.ok(issues.some(msg => /14\.0s with only 2/.test(msg)));
+
+  const split: any = {
+    scenes: [0, 0],
+    shots: [
+      { scene: { kind: 'compare', title: { text: 'Dry area' }, left: { label: 'Orders', value: '10', tone: 'cyan', at: '0@0' }, right: { label: 'Riders', value: '10', tone: 'green', at: '0@1' } } },
+      { at: '0@3', scene: { kind: 'compare', title: { text: 'Rain area' }, left: { label: 'Orders', value: '20', tone: 'amber', at: '0@3' }, right: { label: 'Riders', value: '10', tone: 'red', at: '0@4' } } },
+    ],
+  };
+  assert.deepEqual(qualityIssues(split, longSegs), []);
+});

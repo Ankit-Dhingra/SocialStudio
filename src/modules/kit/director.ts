@@ -45,9 +45,39 @@ export function cleanDisplayPunctuation(raw: any) {
   return raw;
 }
 
+const cueKeyNames = new Set(['at', 'until', 'doneAt', 'highlightAt', 'zoomAt', 'shake', 'lockAt', 'strikeAt', 'endAt', 'lineAt', 'followAt', 'rainAt']);
+function countTimedCues(value: unknown): number {
+  let count = 0;
+  JSON.stringify(value, (key, item) => {
+    if (cueKeyNames.has(key) && typeof item === 'string' && item.trim()) count += 1;
+    return item;
+  });
+  return count;
+}
+function beatShotSeconds(beat: ReelBeat, segments: NarrationSegment[] | undefined): number[] {
+  if (!segments?.length) return beat.shots.map(() => 0);
+  const [first, last] = beat.scenes;
+  const startSeg = segments[first];
+  const endSeg = segments[last];
+  if (!startSeg || !endSeg) return beat.shots.map(() => 0);
+  const beatStart = startSeg.start;
+  const beatEnd = endSeg.start + endSeg.duration;
+  const frameFor = (cueText: string | undefined, fallback: number) => {
+    if (!cueText) return fallback;
+    const m = /^(\d+)@(\d+)/.exec(cueText.trim());
+    if (!m) return fallback;
+    const seg = segments[Number(m[1])];
+    const wf = seg?.wordFrames[Number(m[2])];
+    return wf !== undefined ? seg.start + wf : fallback;
+  };
+  const starts = beat.shots.map((shot, i) => i === 0 ? beatStart : frameFor(shot.at, Math.round(beatStart + ((beatEnd - beatStart) * i) / beat.shots.length)));
+  return starts.map((s, i) => Math.max(0, ((i + 1 < starts.length ? starts[i + 1] : beatEnd) - s) / 30));
+}
+
 /** Rules a plan must meet beyond the format: problems the viewer would see. Each issue goes back to the model to fix. */
-export function qualityIssues(beat: ReelBeat): string[] {
+export function qualityIssues(beat: ReelBeat, segments?: NarrationSegment[]): string[] {
   const issues: string[] = [];
+  const durations = beatShotSeconds(beat, segments);
   beat.shots.forEach((shot, i) => {
     const scene = shot.scene as any;
     const rule = minimumItems[scene.kind];
@@ -76,6 +106,14 @@ export function qualityIssues(beat: ReelBeat): string[] {
         if (lazyRecordValues.has(val)) {
           issues.push(`shots.${i}.scene.fields[${j}].value: "${field.value}" is a vague placeholder — write a concrete short value, condition, or state from the narration.`);
         }
+      }
+    }
+
+    const durSec = durations[i] ?? 0;
+    if (segments && scene.kind !== 'story' && scene.kind !== 'cta' && durSec > 9) {
+      const cues = countTimedCues(scene);
+      if (durSec / Math.max(1, cues) > 4) {
+        issues.push(`shots.${i} (${scene.kind}): stays on screen for ${durSec.toFixed(1)}s with only ${cues} timed teaching cue(s) — either split this beat into 2–3 focused shots (with "at": "S@N") or add meaningful word-timed steps/states/packets/highlights/title swaps grounded in the narration (never filler motion).`);
       }
     }
   });
@@ -457,9 +495,9 @@ ${mode === 'two'
   : '"assets": [ {"id":"rahul-sheet","role":"character","prompt":"<character bible>"}, {"id":"hook-wide","reference":"rahul-sheet","prompt":"<bible + scene + wide shot>"}, {"id":"hook-phone","reference":"rahul-sheet","prompt":"<bible + close-up>"} ... max 8 ],'}
 "chapters": {"labels":["<2–4 short English section labels, ≤14 chars each>"]}, // shown as the animated top strip during the explanation
 "beats": [ { "scenes": [first,last], "kind": "${Object.keys(kindGuides).join('|')}", "intent": "2–4 sentences: what is on screen, which names/values/logos/widgets/events are used, which spoken words trigger each change" } ] }
-Beats cover every narration scene once, in order. Group 2–3 connected narration scenes into ONE beat whenever they evolve the same idea, diagram, flow, or comparison (with changing titles and progressive state changes) so animations breathe instead of resetting every 4 seconds.
-First beat = story hook (kind story), last = cta, the one before = story payoff (kind story, same image, warm). In between, choose the best scene kinds for THIS script (the genre's natural favourites first: ${genreOf(genre).scenes.join(', ')}) and vary them: no two beats in a row of the same kind unless the idea continues.
-Write each intent richly and concretely: name real apps/brands for "logo" ONLY on graphic scenes ("phone", "cards", "flow", "diagram", "list", "compare", "record" — "story" shows logos only inside notifications), specify the crisp English on-screen labels/numbers/values grounded in the script, name the animated events/widgets to choreograph (state changes, packets, counts, breaks, badges, tags, ticker, lists, gauges, marks, flips, calc steps, ranked badges, fx), and say which spoken words trigger each change.`].join('\n\n');
+Beats cover every narration scene once, in order. Group 2–3 connected narration scenes into ONE beat ONLY for an evolving "flow" mechanism (with changing titles and progressive state/packet/count/break steps that teach every 2–3 seconds). Keep punchy visual cards ("compare", "stat", "record", "window", "cards", "list", "calc", "diagram", "timeline", "phone") to 1 narration scene — or explicitly plan 2–3 focused shots cutting on spoken words so no single slide sits idle for more than ~8 seconds.
+First beat = story hook (kind story, choreograph 4–6 timed overlays that match what the narration says — e.g. title, focusChip, question, plus people/counter/notifications/card/fx when supported), last = cta, the one before = story payoff (kind story, same image, warm). In between, choose the best scene kinds for THIS script (the genre's natural favourites first: ${genreOf(genre).scenes.join(', ')}) and vary them: no two beats in a row of the same kind unless the idea continues.
+Write each intent richly and concretely: name real apps/brands for "logo" ONLY on graphic scenes ("phone", "cards", "flow", "diagram", "list", "compare", "record" — "story" shows logos only inside notifications), specify the crisp English on-screen labels/numbers/values grounded in the script, name the animated events/widgets that genuinely clarify each spoken point (state changes, packets, counts, breaks, badges, tags, ticker, lists, gauges, marks, flips, calc steps, ranked badges, fx), and say which spoken words trigger each change (never filler motion).`].join('\n\n');
 
 // Shared rules come before the beat-specific kind guide so OpenAI's prefix cache matches across beats (same prompt content, better order).
 export function beatSystem(kind: string, genre?: string, mode: StoryPictureMode = storyPictureMode()) {
@@ -471,10 +509,10 @@ export function beatSystem(kind: string, genre?: string, mode: StoryPictureMode 
     guideCues,
     guideVocabulary,
     'Values written like "≤26" in the reference are LENGTH LIMITS. Never output "≤…" — write crisp, short English text grounded in the script (keep Hinglish for voiceover and captions).',
-    'Choreography: bring this beat to life using every animated detail the narration supports (state shifts, packets, counts, breaks, badges, tags, tickers, side gauges, flip/strike/lock cues, callout marks, highlight pulses, real brand logos, fx) — timed to the exact spoken words. Never invent unsupported numbers and never add filler widgets the narration does not justify.',
+    'Purposeful visual teaching (not filler motion): every animation must clarify the exact words being spoken right now — a state shift, packet, count, break, badge, tag, ticker, title swap, gauge, flip, strike/lock, callout mark, or clean shot cut roughly every 2–3 seconds of narration. Do NOT leave a finished slide sitting idle while the narration introduces new ideas; advance to the next state or cut to a new shot. Never invent unsupported numbers and never add random motion just for movement.',
     (kindGuides[kind] ?? '') + framingNote,
     `## Your task now: ONE beat
-Return JSON: { "scenes": [first,last], "shots": [ { "scene": { "kind": "${kind}", ... } } ] } — usually one shot. Every cue must use the numbered words of THIS beat's scenes only.`,
+Return JSON: { "scenes": [first,last], "shots": [ { "scene": { "kind": "${kind}", ... } } ] }. Use 1 shot for a tight single idea (~4–8s); split into 2–3 shots (cutting with "at": "S@N") when the beat covers distinct sub-points or runs past ~9s. Every cue must use the numbered words of THIS beat's scenes only.`,
   ].join('\n\n');
 }
 
@@ -709,7 +747,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
           if (headings.length) { last = headings; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${headings.join('\n- ')}`; continue; }
           // Devanagari screen text is turned into Roman script before validation, so length limits apply to what is shown.
           const result = validateBeat(autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(dropEchoLabels(fixIcons(cleanDisplayPunctuation(wrapFlatShots({ ...raw, scenes: item.scenes }))))), segments), segments), assetIds)), assetIds, segments, item.scenes);
-          if (result.beat) result.issues.push(...qualityIssues(result.beat));
+          if (result.beat) result.issues.push(...qualityIssues(result.beat, segments));
           if (result.beat && !result.issues.length) accepted = result.beat;
           else { last = result.issues; feedback = `\n\nYour previous answer failed validation. Fix and return the whole beat:\n- ${result.issues.slice(0, 12).join('\n- ')}`; }
         } catch (error) {
