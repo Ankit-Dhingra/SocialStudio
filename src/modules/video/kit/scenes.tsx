@@ -320,7 +320,10 @@ export type PhoneProps = {
   title: Title; app: { name: string; logo?: string };
   screen: { type: 'steps'; counter?: { to: number; label: string; at: number };
     items: Array<{ label: string; icon?: string; tag?: string; tone: Tone; at: number }>; result?: { text: string; tone: Tone; at: number } }
-  | { type: 'chat'; title?: string; items: Array<{ who: string; text: string; time: string; logo?: string }>; highlightAt?: number; flip?: { to: string; at: number; tone: Tone } };
+  | { type: 'chat'; title?: string; items: Array<{ who: string; text: string; time: string; logo?: string }>; highlightAt?: number; flip?: { to: string; at: number; tone: Tone } }
+  | { type: 'summary'; heroLabel?: string; heroValue: string; heroTone?: Tone; change?: { to: string; tone: Tone; at: number };
+      items: Array<{ label: string; value: string; icon?: string; tone?: Tone; at: number; strikeAt?: number }>;
+      status?: { text: string; tone: Tone; at: number } };
   side?: { heading?: string; at?: number; gauges?: Array<{ label: string; from: number; to: number; at: number }>;
     alert?: { text: string; sub?: string; at: number; shake?: boolean } };
   notes?: Array<{ text: string; tone: Tone; solid?: boolean; at: number; until?: number }>;
@@ -346,7 +349,7 @@ export function PhoneScene({ scene }: { scene: PhoneProps }) {
               {Logo({ name: scene.app.logo, size: 44 })}
               <span style={{ fontFamily: sans, fontWeight: 800, fontSize: 30, color: C.ink }}>{screen.type === 'chat' ? screen.title ?? scene.app.name : scene.app.name}</span>
             </div>
-            {screen.type === 'steps' ? <StepsScreen screen={screen} /> : <ChatScreen screen={screen} />}
+            {screen.type === 'steps' ? <StepsScreen screen={screen} /> : screen.type === 'chat' ? <ChatScreen screen={screen} /> : <SummaryScreen screen={screen} />}
           </div>
         </IPhoneMockup>
       </div>
@@ -421,6 +424,46 @@ function ChatScreen({ screen }: { screen: Extract<PhoneProps['screen'], { type: 
           </div>
         );
       })}
+    </>
+  );
+}
+function SummaryScreen({ screen }: { screen: Extract<PhoneProps['screen'], { type: 'summary' }> }) {
+  const f = useCurrentFrame();
+  const changed = Boolean(screen.change && f >= screen.change.at);
+  const statusOn = usePop(screen.status?.at ?? 9e9, 10);
+  const heroColor = toneColor(changed ? screen.change!.tone : screen.heroTone, C.ink);
+  return (
+    <>
+      <div style={{ padding: '14px 16px', borderRadius: radius(20), background: C.elevated, border: `${stroke(2)}px solid ${changed ? heroColor : line(0.14)}`,
+        boxShadow: changed ? glow(heroColor, 24, '44') : 'none', textAlign: 'center' }}>
+        {screen.heroLabel && <div style={{ fontFamily: mono, fontSize: 20, letterSpacing: 1.5, color: C.secondary }}>{screen.heroLabel.toUpperCase()}</div>}
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
+          {changed && <span style={{ fontFamily: mono, fontWeight: 700, fontSize: 26, color: C.detail, textDecoration: 'line-through' }}>{screen.heroValue}</span>}
+          <span style={{ fontFamily: mono, fontWeight: 900, fontSize: changed ? 42 : 46, color: heroColor, lineHeight: 1.05 }}>{changed ? screen.change!.to : screen.heroValue}</span>
+        </div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {screen.items.map((item, i) => {
+          const on = interpolate(f, [item.at, item.at + 10], [0, 1], clamp);
+          const struck = item.strikeAt !== undefined && f >= item.strikeAt;
+          const color = toneColor(item.tone, C.cyan);
+          return (
+            <div key={item.label + i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: radius(14),
+              background: line(0.05), border: `${stroke(1)}px solid ${on > 0.5 ? alpha(color, 0.45) : line(0.08)}`, opacity: 0.25 + on * 0.75 }}>
+              {item.icon && <IconByName name={item.icon} size={24} color={color} />}
+              <span style={{ fontFamily: sans, fontWeight: 700, fontSize: 23, color: C.ink, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                textDecoration: struck ? 'line-through' : 'none' }}>{item.label}</span>
+              <span style={{ fontFamily: mono, fontWeight: 800, fontSize: 22, color: struck ? C.detail : color, flexShrink: 0,
+                textDecoration: struck ? 'line-through' : 'none' }}>{item.value}</span>
+            </div>
+          );
+        })}
+      </div>
+      {screen.status && f >= screen.status.at && (
+        <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'center', opacity: statusOn, transform: `scale(${0.85 + statusOn * 0.15})` }}>
+          <Chip color={toneColor(screen.status.tone)} solid size={26}>{screen.status.text}</Chip>
+        </div>
+      )}
     </>
   );
 }

@@ -427,19 +427,36 @@ export const storyPictureMode = (): StoryPictureMode =>
 type Outline = { header: ReelSpec['header']; assets: Array<{ id: string; prompt: string; role?: 'character' | 'scene'; reference?: string; place?: 'new' }>; chapters?: { labels: string[] };
   beats: Array<{ scenes: [number, number]; kind: string; intent: string }> };
 
-const outlineSystem = (genre?: string, mode: StoryPictureMode = storyPictureMode()) => [guideIntroFor(genre), guideStructure, '## Scene kinds (summary)',
-  Object.entries(kindGuides).map(([kind, text]) => `- ${kind}: ${text.split('\n')[0].replace(/^### kind "[^"]+" — /, '')}`).join('\n'),
+const kindCapabilities: Record<string, string> = {
+  story: 'AI illustration + timed overlays: title, focusChip (status above prop), people (avatars), counter, notifications (with logo), card (highlightAt), question, shake, zoomAt, fx (steam/rain/snow/dust/sparkle/fireflies), move/poses/frame; payoff uses grade "warm" + concise takeaways (2–4)',
+  phone: 'iPhone mockup ONLY when the script involves an app/device/bill/message: screen "steps" (counter/items/result), "chat" (highlightAt/flip), or "summary" (heroValue + optional change flip, itemized rows with strikeAt, status pill); optional side (gauges, alert), notes, rainAt, brand logo',
+  cards: '2–4 numbered principle/step cards with icon, note, and doneAt checkmarks',
+  flow: 'nodes (person/service/store/device + real logo + icon) + links (twoWay) + store look (cylinder/jar/piggy/wallet/bank/vault/book/beaker/globe/box) + frame "phone" (optional) + ticker (clock/value chip) + lists (status table) + events (packet count/fail/lock, state, count, badge, tag, break, note)',
+  record: 'one object/entry card with logo, 1–5 fields (lockAt, strikeAt), optional timeline bar and note',
+  window: 'big dataset slice (e.g. X of Y visible) with optional load gauge and problem teaser',
+  chart: 'animated line or bar chart (1–2 series, unit/suffix, callout marks, note)',
+  compare: 'A vs B with big values, optional proportional amount bars, icons/logos, and verdict',
+  stat: 'one huge count-up number (prefix/suffix/decimals) + 1–3 context lines',
+  timeline: '3–5 dated/ordered events along a growing line with icons and sub-labels',
+  diagram: 'one center concept (icon/logo) surrounded by 2–6 labelled radiating parts + note',
+  list: '2–6 ranked (numbered: true) or icon checklist rows with optional right-side value badges, logo, highlightAt pulse, and note',
+  calc: '2–5 step-by-step math or logic breakdown rows (+, -, ×, ÷, →) ending in a bold highlighted result box + note',
+  cta: 'closing follow screen (studio fills kicker and line; only set lineAt and followAt)',
+};
+
+const outlineSystem = (genre?: string, mode: StoryPictureMode = storyPictureMode()) => [guideIntroFor(genre), guideStructure, '## Scene kinds & animated capabilities (pick what genuinely fits THIS script — never force unused widgets)',
+  Object.entries(kindGuides).map(([kind, text]) => `- ${kind}: ${kindCapabilities[kind] ?? text.split('\n')[0].replace(/^### kind "[^"]+" — /, '')}`).join('\n'),
   mode === 'two' ? guideImagesTwo : guideImages,
   `## Your task now: the OUTLINE only
 Return JSON: { "header": {"series","topic","brand"},
 ${mode === 'two'
   ? '"assets": [ {"id":"story","prompt":"<fixed person descriptions + wide establishing scene>"}, {"id":"story-2","reference":"story","prompt":"<same person descriptions + key moment action>"} ], // optionally "place":"new" on story-2 if somewhere else or years later'
   : '"assets": [ {"id":"rahul-sheet","role":"character","prompt":"<character bible>"}, {"id":"hook-wide","reference":"rahul-sheet","prompt":"<bible + scene + wide shot>"}, {"id":"hook-phone","reference":"rahul-sheet","prompt":"<bible + close-up>"} ... max 8 ],'}
-"chapters": {"labels":[...]} (optional),
-"beats": [ { "scenes": [first,last], "kind": "story|phone|cards|flow|record|window|chart|compare|stat|timeline|diagram|cta", "intent": "1–3 sentences: what is on screen, which names/values, which words trigger the changes" } ] }
-Beats cover every narration scene once, in order, each beat 1–3 scenes (one idea per beat).
-First beat = story hook (kind story), last = cta, the one before = story payoff (kind story, same image, warm). In between, use the genre's preferred scene kinds (best first: ${genreOf(genre).scenes.join(', ')}) and vary them: no two beats in a row of the same kind unless the idea continues.
-Write each intent concretely: name real apps/brands for "logo" ONLY on graphic scenes ("phone", "cards", "flow", "diagram" — "story" does not display brand logo tiles), list the crisp English on-screen labels/numbers/values from the script, prefer rich visual scenes (use "phone" when the script describes an app experience, notifications, or live price/status on screen, plus "compare"/"stat"/"chart"/"diagram"/"flow" with state changes), and say which spoken words trigger each change.`].join('\n\n');
+"chapters": {"labels":["<2–4 short English section labels, ≤14 chars each>"]}, // shown as the animated top strip during the explanation
+"beats": [ { "scenes": [first,last], "kind": "${Object.keys(kindGuides).join('|')}", "intent": "2–4 sentences: what is on screen, which names/values/logos/widgets/events are used, which spoken words trigger each change" } ] }
+Beats cover every narration scene once, in order. Group 2–3 connected narration scenes into ONE beat whenever they evolve the same idea, diagram, flow, or comparison (with changing titles and progressive state changes) so animations breathe instead of resetting every 4 seconds.
+First beat = story hook (kind story), last = cta, the one before = story payoff (kind story, same image, warm). In between, choose the best scene kinds for THIS script (the genre's natural favourites first: ${genreOf(genre).scenes.join(', ')}) and vary them: no two beats in a row of the same kind unless the idea continues.
+Write each intent richly and concretely: name real apps/brands for "logo" ONLY on graphic scenes ("phone", "cards", "flow", "diagram", "list", "compare", "record" — "story" shows logos only inside notifications), specify the crisp English on-screen labels/numbers/values grounded in the script, name the animated events/widgets to choreograph (state changes, packets, counts, breaks, badges, tags, ticker, lists, gauges, marks, flips, calc steps, ranked badges, fx), and say which spoken words trigger each change.`].join('\n\n');
 
 // Shared rules come before the beat-specific kind guide so OpenAI's prefix cache matches across beats (same prompt content, better order).
 export function beatSystem(kind: string, genre?: string, mode: StoryPictureMode = storyPictureMode()) {
@@ -451,6 +468,7 @@ export function beatSystem(kind: string, genre?: string, mode: StoryPictureMode 
     guideCues,
     guideVocabulary,
     'Values written like "≤26" in the reference are LENGTH LIMITS. Never output "≤…" — write crisp, short English text grounded in the script (keep Hinglish for voiceover and captions).',
+    'Choreography: bring this beat to life using every animated detail the narration supports (state shifts, packets, counts, breaks, badges, tags, tickers, side gauges, flip/strike/lock cues, callout marks, highlight pulses, real brand logos, fx) — timed to the exact spoken words. Never invent unsupported numbers and never add filler widgets the narration does not justify.',
     (kindGuides[kind] ?? '') + framingNote,
     `## Your task now: ONE beat
 Return JSON: { "scenes": [first,last], "shots": [ { "scene": { "kind": "${kind}", ... } } ] } — usually one shot. Every cue must use the numbered words of THIS beat's scenes only.`,
@@ -733,7 +751,27 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
     if (shot.scene.kind === 'cta') Object.assign(shot.scene, { kicker: genreOf(session.genre).ctaKicker, line: genreOf(session.genre).ctaLineEnglish });
   }
   if (planned.usedBackup && backup) issues.push(`Outline fell back to ${backup.name}.`);
-  return { spec: useSparePoses({ version: 'kit/1', header: outline.header, assets: outline.assets, beats: beats as ReelBeat[] }, segments), model: planned.usedBackup && backup ? backup.name : ai.name, issues };
+  const chapters = buildChapters(outline.chapters?.labels, beats as ReelBeat[]);
+  return {
+    spec: useSparePoses({ version: 'kit/1', header: outline.header, assets: outline.assets, ...(chapters ? { chapters } : {}), beats: beats as ReelBeat[] }, segments),
+    model: planned.usedBackup && backup ? backup.name : ai.name,
+    issues,
+  };
+}
+
+/** Turns outline chapter labels into timed strip marks spread across the explanation beats (hidden on story/payoff/cta). */
+export function buildChapters(rawLabels: string[] | undefined, beats: ReelBeat[]): ReelSpec['chapters'] | undefined {
+  const labels = (rawLabels ?? []).map(label => String(label ?? '').trim().slice(0, 14).trim()).filter(Boolean).slice(0, 4);
+  if (labels.length < 2) return undefined;
+  const middle = beats.slice(1, Math.max(1, beats.length - 2)).filter(beat => beat.shots[0]?.scene.kind !== 'story' && beat.shots[0]?.scene.kind !== 'cta');
+  if (!middle.length) return undefined;
+  const marks: Array<{ index: number; at: string }> = labels.map((_, i) => {
+    const pick = Math.min(middle.length - 1, Math.floor((i * middle.length) / labels.length));
+    return { index: i, at: `${middle[pick].scenes[0]}@0` };
+  }).filter((mark, i, all) => i === 0 || mark.at !== all[i - 1].at);
+  if (!marks.length) return undefined;
+  const payoff = beats.length >= 2 ? beats[beats.length - 2] : undefined;
+  return { labels, ...(payoff && payoff.shots[0]?.scene.kind === 'story' ? { until: `${payoff.scenes[0]}@0` } : {}), marks };
 }
 
 /** The plain story or closing layout, used only when the model cannot produce a valid one of these two kinds. */

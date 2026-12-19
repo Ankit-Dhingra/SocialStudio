@@ -5,7 +5,7 @@ import { cleanPastedText } from '../dashboard/src/lib/paste-clean.js';
 import { KitCueError, cueFrame, normalizeSpec, resolveReel, type NarrationSegment } from '../src/modules/kit/resolve.js';
 import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
 import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';
-import { autoFit, cleanDisplayPunctuation, repairOutlineBeats, devanagariHeadingIssues, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
+import { autoFit, buildChapters, cleanDisplayPunctuation, repairOutlineBeats, devanagariHeadingIssues, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
 import { reelBeat } from '../src/modules/kit/reel-spec.js';
 import { toHinglish } from '../src/modules/video/hinglish-text.js';
 
@@ -410,4 +410,43 @@ test('autoFit trims over-long labels at word boundaries without dangling operato
     { id: 'b', kind: 'service', label: 'Backend', col: 0, row: 1 },
   ]));
   assert.equal(fitted.shots[0].scene.nodes[0].sub, 'Location');
+});
+
+test('new list, calc, and phone.summary blocks validate and buildChapters wires timed marks', () => {
+  assert.equal(reelBeat.safeParse({
+    scenes: [0, 0],
+    shots: [{ scene: { kind: 'list', title: { text: 'Key rules' }, numbered: true, items: [
+      { label: 'Pay full due', value: '0% fee', tone: 'green', at: '0@0' },
+      { label: 'Avoid min due', sub: 'High interest', tone: 'red', at: '0@1', highlightAt: '0@2' },
+    ] } }],
+  }).success, true);
+  assert.equal(reelBeat.safeParse({
+    scenes: [0, 0],
+    shots: [{ scene: { kind: 'calc', title: { text: 'Demand ratio' }, steps: [
+      { label: 'Orders', value: '100', tone: 'amber', at: '0@0' },
+      { op: '÷', label: 'Riders', value: '20', tone: 'cyan', at: '0@1' },
+    ], result: { label: 'Orders per rider', value: '5', tone: 'green', at: '0@2' } } }],
+  }).success, true);
+  assert.equal(reelBeat.safeParse({
+    scenes: [0, 0],
+    shots: [{ scene: { kind: 'phone', title: { text: 'Bill split' }, app: { name: 'App' }, screen: {
+      type: 'summary', heroLabel: 'Total due', heroValue: '₹30', change: { to: '₹90', tone: 'amber', at: '0@1' },
+      items: [{ label: 'Base fee', value: '₹30', tone: 'cyan', at: '0@0' }, { label: 'Rain surge', value: '+₹60', tone: 'amber', at: '0@1' }],
+      status: { text: 'High demand', tone: 'amber', at: '0@2' },
+    } } }],
+  }).success, true);
+
+  const beats: any[] = [
+    { scenes: [0, 0], shots: [{ scene: { kind: 'story', image: 's', focus: { x: 0.5, y: 0.5 } } }] },
+    { scenes: [1, 2], shots: [{ scene: { kind: 'flow', titles: [{ text: 'A' }], nodes: [], links: [], events: [] } }] },
+    { scenes: [3, 4], shots: [{ scene: { kind: 'calc', title: { text: 'B' }, steps: [], result: { label: 'R', value: '1', tone: 'green', at: '3@0' } } }] },
+    { scenes: [5, 5], shots: [{ scene: { kind: 'list', title: { text: 'C' }, items: [] } }] },
+    { scenes: [6, 6], shots: [{ scene: { kind: 'story', image: 's', focus: { x: 0.5, y: 0.5 } } }] },
+    { scenes: [7, 7], shots: [{ scene: { kind: 'cta', line: 'Follow', followAt: '7@0' } }] },
+  ];
+  const ch = buildChapters(['Grid', 'Math', 'Checks'], beats);
+  assert.ok(ch);
+  assert.deepEqual(ch.labels, ['Grid', 'Math', 'Checks']);
+  assert.equal(ch.until, '6@0');
+  assert.deepEqual(ch.marks.map(m => m.at), ['1@0', '3@0', '5@0']);
 });

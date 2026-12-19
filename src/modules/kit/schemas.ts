@@ -4,7 +4,7 @@ import { sceneSpec } from './reel-spec.js';
 
 export const sceneKindNames = [
   'story', 'phone', 'cards', 'flow', 'record', 'window',
-  'cta', 'chart', 'compare', 'stat', 'timeline', 'diagram',
+  'cta', 'chart', 'compare', 'stat', 'timeline', 'diagram', 'list', 'calc',
 ] as const;
 
 const outlineZod = z.strictObject({

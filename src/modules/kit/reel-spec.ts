@@ -68,6 +68,11 @@ const phoneScene = z.strictObject({
     z.strictObject({ type: z.literal('chat'), title: short(16).optional(),
       items: z.array(z.strictObject({ who: short(16), text: short(28), time: short(14), logo: z.string().optional() })).min(1).max(6),
       highlightAt: cue.optional(), flip: z.strictObject({ to: short(14), at: cue, tone }).optional() }),
+    z.strictObject({ type: z.literal('summary'),
+      heroLabel: short(18).optional(), heroValue: short(14), heroTone: tone.optional(),
+      change: z.strictObject({ to: short(14), tone, at: cue }).optional(),
+      items: z.array(z.strictObject({ label: short(20), value: short(14), icon: icon.optional(), tone: tone.optional(), at: cue, strikeAt: cue.optional() })).min(1).max(5),
+      status: z.strictObject({ text: short(22), tone, at: cue }).optional() }),
   ]),
   side: z.strictObject({
     heading: short(24).optional(), at: cue.optional(),
@@ -198,8 +203,32 @@ const diagramScene = z.strictObject({
   note: z.strictObject({ text: short(36), tone, at: cue }).optional(),
 });
 
+// ---------------------------------------------------------------- list (ranked / top-N / checklist reveal)
+const listScene = z.strictObject({
+  kind: z.literal('list'),
+  title,
+  numbered: z.boolean().optional().describe('true = 1, 2, 3 rank badges; false/omit = icon or check badges'),
+  items: z.array(z.strictObject({
+    label: short(26), sub: short(32).optional(), value: short(12).optional().describe('Short right-side badge, e.g. "3×", "₹500", "1853"'),
+    icon: icon.optional(), logo: z.string().optional(), tone, at: cue, highlightAt: cue.optional(),
+  })).min(2).max(6),
+  note: z.strictObject({ text: short(36), tone, at: cue }).optional(),
+});
+
+// ---------------------------------------------------------------- calc (step-by-step math / logic breakdown)
+const calcScene = z.strictObject({
+  kind: z.literal('calc'),
+  title,
+  steps: z.array(z.strictObject({
+    op: z.enum(['+', '-', '×', '÷', '→']).optional().describe('Operator shown before this row (omit on first row)'),
+    label: short(24), value: short(16), sub: short(28).optional(), icon: icon.optional(), tone: tone.optional(), at: cue,
+  })).min(2).max(5),
+  result: z.strictObject({ label: short(22), value: short(18), sub: short(32).optional(), tone, at: cue }),
+  note: z.strictObject({ text: short(36), tone, at: cue }).optional(),
+});
+
 export const sceneSpec = z.discriminatedUnion('kind', [storyScene, phoneScene, cardsScene, flowScene, recordScene, windowScene, ctaScene,
-  chartScene, compareScene, statScene, timelineScene, diagramScene]);
+  chartScene, compareScene, statScene, timelineScene, diagramScene, listScene, calcScene]);
 
 export const reelBeat = z.strictObject({
   scenes: z.tuple([z.number().int().min(0), z.number().int().min(0)]).describe('[first, last] narration scene covered, inclusive'),

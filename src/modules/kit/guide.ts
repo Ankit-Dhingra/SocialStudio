@@ -87,7 +87,10 @@ export const kindGuides: Record<string, string> = {
               "items": [ { "label": "≤18", "icon": "1 emoji", "tag": "≤8", "tone": "<tone>", "at": cue } ×1–5 ],
               "result": { "text": "≤20", "tone": "red", "at": cue } }
         OR { "type": "chat", "title": "≤16", "items": [ { "who": "≤16", "text": "≤28", "time": "≤14", "logo": "<brand if the sender is a company>" } ×1–6 ],
-              "highlightAt": cue, "flip": { "to": "≤14", "at": cue, "tone": "red" } },     // flip = every time changes (wrong-time bugs, price changes)
+              "highlightAt": cue, "flip": { "to": "≤14", "at": cue, "tone": "red" } }     // flip = every time changes (wrong-time bugs, price changes)
+        OR { "type": "summary", "heroLabel": "≤18", "heroValue": "≤14", "heroTone": "<tone>", "change": { "to": "≤14", "tone": "<tone>", "at": cue },
+              "items": [ { "label": "≤20", "value": "≤14", "icon": "<icon>", "tone": "<tone>", "at": cue, "strikeAt": cue } ×1–5 ],
+              "status": { "text": "≤22", "tone": "<tone>", "at": cue } },                 // fare/bill/balance/receipt card with animated total change
   "side": { "heading": "≤24", "at": cue, "gauges": [ { "label": "≤14", "from": 0–100, "to": 0–100, "at": cue } ×≤3 ],
             "alert": { "text": "≤20", "sub": "≤48", "at": cue } },                          // resources, load, battery, latency
   "notes": [ { "text": "≤36", "tone": "<tone>", "solid": true, "at": cue, "until": cue } ×≤3 ],
@@ -169,6 +172,19 @@ At least 3 points (2 dates are not a timeline: use "compare" instead). when = "1
   "parts": [ { "label": "≤18", "sub": "≤26", "icon": "<icon>", "tone": "<tone>", "at": cue } ×2–6 ],   // placed around the centre, clockwise from the top
   "note": { "text": "≤36", "tone": "<tone>", "at": cue } }
 Use for anatomy (the heart and its parts), what an SIP is made of, the parts of a system, the causes of an event.`,
+
+  list: `### kind "list" — ranked top-N / checklist / key points with right-side value badges
+{ "kind": "list", "title": { "kicker": "KEY POINTS", "text": "≤48" }, "numbered": true,
+  "items": [ { "label": "≤26", "sub": "≤32", "value": "≤12", "icon": "<icon>", "logo": "<logo>", "tone": "<tone>", "at": cue, "highlightAt": cue } ×2–6 ],
+  "note": { "text": "≤36", "tone": "<tone>", "at": cue } }
+Use for ranked lists, rules, mistakes, causes, conditions, trade-offs or facts (with optional right-side badges like "3×", "₹500", "1853").`,
+
+  calc: `### kind "calc" — step-by-step math or logic breakdown ending in a highlighted result
+{ "kind": "calc", "title": { "kicker": "THE MATH", "text": "≤48" },
+  "steps": [ { "op": "+|-|×|÷|→", "label": "≤24", "value": "≤16", "sub": "≤28", "icon": "<icon>", "tone": "<tone>", "at": cue } ×2–5 ],
+  "result": { "label": "≤22", "value": "≤18", "sub": "≤32", "tone": "<tone>", "at": cue },
+  "note": { "text": "≤36", "tone": "<tone>", "at": cue } }
+Omit "op" on the first step. Use for any fee/EMI/interest/ratio/formula/scale/load calculation grounded in the narration.`,
 
   cta: `### kind "cta" — the last scene
 { "kind": "cta", "kicker": "SYSTEM DESIGN · REELS", "line": "≤40", "lineAt": cue, "followAt": cue }   // followAt on the word "follow"

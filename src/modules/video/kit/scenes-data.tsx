@@ -307,3 +307,116 @@ function DiagramPart({ part, at }: { part: DiagramProps['parts'][number]; at: re
     </div>
   );
 }
+
+// ================================================================= LIST (ranked / top-N / checklist)
+export type ListProps = {
+  title: Title; numbered?: boolean;
+  items: Array<{ label: string; sub?: string; value?: string; icon?: string; logo?: string; tone: Tone; at: number; highlightAt?: number }>;
+  note?: { text: string; tone: Tone; at: number };
+};
+export function ListScene({ scene }: { scene: ListProps }) {
+  const f = useCurrentFrame();
+  const compact = scene.items.length >= 5;
+  const rowH = compact ? 104 : 126;
+  const gap = compact ? 16 : 22;
+  const totalH = scene.items.length * rowH + (scene.items.length - 1) * gap;
+  const shift = contentShift([scene.title]);
+  return (
+    <AbsoluteFill>
+      <KitTitle title={scene.title} />
+      <BelowTitle shift={shift + fitOffset(totalH, 500, shift)}>
+        <div style={{ position: 'absolute', left: 60, right: 80, top: 500, display: 'flex', flexDirection: 'column', gap }}>
+          {scene.items.map((item, i) => {
+            const on = usePop(item.at, 12);
+            const lit = item.highlightAt !== undefined && f >= item.highlightAt;
+            const color = toneColor(item.tone);
+            const badge = item.logo ? Logo({ name: item.logo, size: compact ? 48 : 56 }) : null;
+            return (
+              <div key={item.label + i} style={{ minHeight: rowH, display: 'flex', alignItems: 'center', gap: 18, padding: compact ? '12px 20px' : '16px 24px',
+                borderRadius: radius(22), ...card(color, lit || on > 0.5), opacity: 0.22 + on * 0.78,
+                transform: `translateX(${(1 - on) * 32}px) scale(${lit ? 1.02 : 1})` }}>
+                <div style={{ width: compact ? 52 : 62, height: compact ? 52 : 62, flexShrink: 0, borderRadius: radius(16), display: 'grid', placeItems: 'center',
+                  background: scene.numbered ? color : alpha(color, 0.16), fontFamily: mono, fontWeight: 900, fontSize: compact ? 28 : 32,
+                  color: scene.numbered ? C.onAccent : color }}>
+                  {badge ?? (scene.numbered ? String(i + 1) : <IconByName name={item.icon ?? 'circle-check'} size={compact ? 30 : 36} color={color} />)}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontFamily: sans, fontWeight: 800, fontSize: compact ? 30 : 34, color: C.ink, lineHeight: 1.1 }}>{item.label}</div>
+                  {item.sub && <div style={{ fontFamily: sans, fontWeight: 600, fontSize: compact ? 23 : 26, color: C.secondary, marginTop: 4 }}>{item.sub}</div>}
+                </div>
+                {item.value && <div style={{ flexShrink: 0 }}><Chip color={color} solid={lit} size={compact ? 24 : 28}>{item.value}</Chip></div>}
+              </div>
+            );
+          })}
+        </div>
+      </BelowTitle>
+      {scene.note && f >= scene.note.at && (
+        <div style={{ position: 'absolute', left: 60, right: 60, top: 1350, display: 'flex', justifyContent: 'center' }}>
+          <Chip color={toneColor(scene.note.tone)} solid size={30}>{scene.note.text}</Chip>
+        </div>
+      )}
+    </AbsoluteFill>
+  );
+}
+
+// ================================================================= CALC (step-by-step math / logic)
+export type CalcProps = {
+  title: Title;
+  steps: Array<{ op?: '+' | '-' | '×' | '÷' | '→'; label: string; value: string; sub?: string; icon?: string; tone?: Tone; at: number }>;
+  result: { label: string; value: string; sub?: string; tone: Tone; at: number };
+  note?: { text: string; tone: Tone; at: number };
+};
+export function CalcScene({ scene }: { scene: CalcProps }) {
+  const f = useCurrentFrame();
+  const compact = scene.steps.length >= 4;
+  const estH = scene.steps.length * (compact ? 112 : 128) + 170;
+  const shift = contentShift([scene.title]);
+  const resOn = usePop(scene.result.at, 14);
+  const resColor = toneColor(scene.result.tone);
+  return (
+    <AbsoluteFill>
+      <KitTitle title={scene.title} />
+      <BelowTitle shift={shift + fitOffset(estH, 490, shift)}>
+        <div style={{ position: 'absolute', left: 70, right: 90, top: 490, display: 'flex', flexDirection: 'column', gap: compact ? 12 : 16 }}>
+          {scene.steps.map((step, i) => {
+            const on = usePop(step.at, 12);
+            const color = toneColor(step.tone, C.cyan);
+            return (
+              <div key={step.label + i} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: compact ? '14px 22px' : '18px 26px',
+                borderRadius: radius(22), ...card(color, on > 0.5), opacity: 0.2 + on * 0.8, transform: `translateY(${(1 - on) * 20}px)` }}>
+                {step.op ? (
+                  <div style={{ width: 46, height: 46, flexShrink: 0, borderRadius: 23, display: 'grid', placeItems: 'center',
+                    background: alpha(color, 0.18), border: `${stroke(2)}px solid ${color}`, fontFamily: mono, fontWeight: 900, fontSize: 30, color }}>{step.op}</div>
+                ) : (
+                  <div style={{ width: 46, height: 46, flexShrink: 0, display: 'grid', placeItems: 'center' }}>
+                    <IconByName name={step.icon ?? 'circle-dot'} size={34} color={color} />
+                  </div>
+                )}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontFamily: sans, fontWeight: 800, fontSize: compact ? 28 : 32, color: C.ink, lineHeight: 1.1 }}>{step.label}</div>
+                  {step.sub && <div style={{ fontFamily: sans, fontWeight: 600, fontSize: compact ? 22 : 24, color: C.secondary, marginTop: 3 }}>{step.sub}</div>}
+                </div>
+                <div style={{ fontFamily: mono, fontWeight: 900, fontSize: compact ? 32 : 36, color, flexShrink: 0 }}>{step.value}</div>
+              </div>
+            );
+          })}
+          <div style={{ height: stroke(4), borderRadius: 2, background: line(0.22), margin: '6px 12px', opacity: resOn }} />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, padding: '20px 28px', borderRadius: radius(26),
+            ...card(resColor, true), background: alpha(resColor, 0.14), border: `${stroke(3)}px solid ${resColor}`, boxShadow: glow(resColor, 36, '55'),
+            opacity: resOn, transform: `scale(${0.92 + resOn * 0.08})` }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontFamily: mono, fontWeight: 800, fontSize: 22, letterSpacing: 1.5, color: resColor }}>= {scene.result.label.toUpperCase()}</div>
+              {scene.result.sub && <div style={{ fontFamily: sans, fontWeight: 700, fontSize: 24, color: C.secondary, marginTop: 4 }}>{scene.result.sub}</div>}
+            </div>
+            <div style={{ fontFamily: mono, fontWeight: 900, fontSize: 48, color: C.ink, flexShrink: 0 }}>{scene.result.value}</div>
+          </div>
+        </div>
+      </BelowTitle>
+      {scene.note && f >= scene.note.at && (
+        <div style={{ position: 'absolute', left: 60, right: 60, top: 1350, display: 'flex', justifyContent: 'center' }}>
+          <Chip color={toneColor(scene.note.tone)} solid size={30}>{scene.note.text}</Chip>
+        </div>
+      )}
+    </AbsoluteFill>
+  );
+}

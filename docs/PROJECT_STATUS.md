@@ -35,7 +35,7 @@ This file and PRODUCTION_PLAN.md are the only source of truth. This one is **wha
 | Admin panel | ✅ Done; real API prices not entered |
 | Website and legal pages | ✅ Live on dycstudio.in. Not live yet: iPhone 15 Pro mockup and honest Instagram/language wording. Real-phone check left |
 | Hosting | 🟡 Live on free services without rendering; Oracle blocked on the PAYG upgrade |
-| Automation with OpenAI | 🟡 OpenAI provider (`gpt-6.1-terra` script/outline, `gpt-6-luna` beats/moderation) built with Groq fallback; Gemini removed (`Ankit/finalPipeline`). **Locked:** `gpt-6.1-terra` for script + outline, `gpt-6-luna` (`effort: low`) for beats; renderer/trim bugs fixed and re-verified on stills. Not merged yet |
+| Automation with OpenAI | 🟡 OpenAI provider (`gpt-6.1-terra` script/outline, `gpt-6-luna` beats/moderation) built with Groq fallback; Gemini removed (`Ankit/finalPipeline`). **Locked:** `gpt-6.1-terra` for script + outline, `gpt-6-luna` (`effort: low`) for beats; expanded kit to **14 generic scene kinds** (`list`, `calc`, `phone.summary`), wired `chapters`, full capability menu + 2–3 scene grouping in `outlineSystem`. Not merged yet |
 | Limits and safety | 🟡 Credits, concurrency, daily reel limit and watermark live. Moderation, Sentry and the cost alert built (Sentry free Developer plan, projects, warning email alert rule, `SENTRY_DSN` in Render and `VITE_SENTRY_DSN` in Vercel set up 18 Dec; activates live on merge). Image-regeneration cap left |
 | Voice | 🔴 Sarvam has no credits: voice fails everywhere until topped up |
 | Launch | ⬜ Not started |
@@ -101,7 +101,8 @@ The full lists below are ordered. The PRODUCTION_PLAN section with the steps is 
 - [ ] Pronunciation list for normal users (today they respell the word in the scene; the saved list is admin only)
 - [x] Onboarding: "Make your first reel" with example topics (`feat/studio-upgrades`)
 - [ ] Lock the video style: test set, render and check, golden stills, QA gate (after the models; LIVE_CHECKLIST G)
-- [ ] Later scenes: calculator, zoom-in, top-N list, map, old-photo frame
+- [x] Expanded generic scene kit (`Ankit/finalPipeline`, 19 Dec): added **`phone.screen.type: "summary"`** (hero figure + timed flip + itemized rows + status pill), **`kind: "list"`** (ranked/checklist rows 2–6 with right-side value badges, logo, highlight pulse), and **`kind: "calc"`** (step-by-step math/logic breakdown ending in highlighted result); wired **`outline.chapters`** into `spec` via `buildChapters()`; upgraded `outlineSystem` with full per-kind capability menu + 2–3 scene grouping and `beatSystem` with script-driven choreography note across all 5 genres (`137/137` tests pass, zero forced bans)
+- [ ] Later scenes: zoom-in, map, old-photo frame *(top-N `list` and `calc` done above)*
 
 ### 6. Decisions
 - [x] Trial watermark: yes, large and moving, gone after any paid pack

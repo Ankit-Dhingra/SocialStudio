@@ -42,7 +42,7 @@ export const genres: Record<GenreId, Genre> = {
     series: 'System design', ctaKicker: 'SYSTEM DESIGN · REELS', ctaLine: 'Har app ke peeche ki engineering', ctaLineEnglish: 'The engineering behind every app',
     intro: 'A Hinglish tech-explainer reel: how a real app or system works behind the screen.',
     middle: 'TECH EXPLANATION: problem (phone / cards), principles (cards), then the mechanism step by step (flow, record, window, diagram).',
-    scenes: ['flow', 'phone', 'cards', 'record', 'window', 'diagram', 'compare', 'stat', 'chart', 'timeline'],
+    scenes: ['flow', 'phone', 'cards', 'record', 'window', 'diagram', 'compare', 'calc', 'list', 'stat', 'chart', 'timeline'],
     looks: 'store look: "cylinder" (database, queue, cache) by default; "box" for a warehouse or parcel store; "vault" for secure storage.',
     icons: ['server', 'database', 'smartphone', 'cloud', 'cpu', 'router', 'shield-check', 'key-round', 'clock', 'wifi', 'wifi-off', 'zap', 'cog', 'git-branch', 'globe'],
     rules: ['Servers, databases, packets and queues are welcome here.'],
@@ -54,7 +54,7 @@ export const genres: Record<GenreId, Genre> = {
     series: 'Money explained', ctaKicker: 'MONEY · EXPLAINED', ctaLine: 'Paise ke peeche ka logic', ctaLineEnglish: 'The logic behind your money',
     intro: 'A Hinglish personal-finance reel: how money, investing, loans, tax or the economy really work, for everyday Indian viewers.',
     middle: 'MONEY EXPLANATION: the numbers first (stat, compare), then how the money moves or grows (flow with money looks, chart), then the rule or trick (cards).',
-    scenes: ['chart', 'stat', 'compare', 'flow', 'cards', 'record', 'diagram', 'timeline', 'phone'],
+    scenes: ['chart', 'stat', 'calc', 'compare', 'flow', 'list', 'cards', 'record', 'diagram', 'timeline', 'phone'],
     looks: 'store look: "jar" (savings or an investment growing; the count fills the jar with coins), "piggy" (small savings), "wallet" (cash in hand), "bank" (a bank or fund house), "vault" (locked money, FD, lock-in). Never "cylinder".',
     icons: ['indian-rupee', 'piggy-bank', 'wallet', 'landmark', 'coins', 'banknote', 'trending-up', 'trending-down', 'percent', 'calculator', 'credit-card', 'receipt', 'chart-line', 'shield-check', 'calendar'],
     rules: [
@@ -71,7 +71,7 @@ export const genres: Record<GenreId, Genre> = {
     series: 'Science explained', ctaKicker: 'SCIENCE · EXPLAINED', ctaLine: 'Roz ki cheezon ke peeche ka science', ctaLineEnglish: 'The science of everyday things',
     intro: 'A Hinglish science-explainer reel: how something in nature, the human body, space or everyday physics/chemistry works.',
     middle: 'SCIENCE EXPLANATION: what we see (story), what is inside (diagram), how it happens step by step (cards or flow with science looks), the surprising number (stat).',
-    scenes: ['diagram', 'cards', 'flow', 'stat', 'compare', 'chart', 'timeline', 'record'],
+    scenes: ['diagram', 'cards', 'flow', 'calc', 'list', 'stat', 'compare', 'chart', 'timeline', 'record'],
     looks: 'store look: "beaker" (a liquid, a reaction, a level that fills), "globe" (the planet, the atmosphere), "box" (a container or cell). Never "cylinder".',
     icons: ['atom', 'flask-conical', 'microscope', 'dna', 'heart-pulse', 'brain', 'sun', 'moon', 'orbit', 'droplets', 'flame', 'zap', 'leaf', 'thermometer', 'magnet'],
     rules: [
@@ -87,7 +87,7 @@ export const genres: Record<GenreId, Genre> = {
     series: 'Did you know', ctaKicker: 'FACTS · DAILY', ctaLine: 'Roz ek naya fact', ctaLineEnglish: 'A new fact every day',
     intro: 'A Hinglish facts reel: one surprising fact or record, why it is true, and what it means, with big numbers on screen.',
     middle: 'FACT BUILD-UP: the shocking number (stat), the comparison that makes it real (compare, chart), why it happens (cards or diagram).',
-    scenes: ['stat', 'compare', 'chart', 'cards', 'diagram', 'timeline', 'flow'],
+    scenes: ['stat', 'list', 'compare', 'calc', 'chart', 'cards', 'diagram', 'timeline', 'flow'],
     looks: 'store look: "box" (a pile or a collection), "globe" (world-scale numbers), "jar" (something filling up). Never "cylinder".',
     icons: ['circle-help', 'trophy', 'globe', 'ruler', 'scale', 'timer', 'users', 'mountain', 'plane', 'train-front', 'star', 'flag', 'crown', 'lightbulb'],
     rules: [
@@ -103,7 +103,7 @@ export const genres: Record<GenreId, Genre> = {
     series: 'History explained', ctaKicker: 'HISTORY · STORIES', ctaLine: 'Itihaas ke peeche ki kahaniyan', ctaLineEnglish: 'The stories behind history',
     intro: 'A Hinglish history reel: a real event or person from the past, told as a story in order, and why it matters today.',
     middle: 'HISTORY STORY: when and where (timeline), who and what (diagram, record), the turning point (stat or compare), the result today (cards).',
-    scenes: ['timeline', 'record', 'diagram', 'compare', 'stat', 'cards', 'chart', 'flow'],
+    scenes: ['timeline', 'list', 'record', 'diagram', 'compare', 'stat', 'calc', 'cards', 'chart', 'flow'],
     looks: 'store look: "book" (records, laws, archives), "vault" (treasure, a kingdom\'s wealth), "globe" (empires, trade routes), "box" (goods, cargo). Never "cylinder".',
     icons: ['scroll', 'landmark', 'crown', 'swords', 'castle', 'ship', 'map', 'map-pin', 'book-open', 'feather', 'hourglass', 'calendar', 'flag', 'users', 'shield'],
     rules: [

@@ -8,7 +8,7 @@ import { C, T, alpha, applyTheme, clamp, display, glow, line, mono, radius, sans
 import { CardsScene, CtaScene, FlowScene, PhoneScene, RecordScene, StoryScene, WindowScene, registerLogos, toneColor } from './scenes.js';
 import { Watermark } from './Watermark.js';
 import type { KitLogo } from '../../kit/logo-key.js';
-import { ChartScene, CompareScene, DiagramScene, StatScene, TimelineScene } from './scenes-data.js';
+import { CalcScene, ChartScene, CompareScene, DiagramScene, ListScene, StatScene, TimelineScene } from './scenes-data.js';
 
 export type KitNarration = { src: string; text: string; wordFrames: number[]; start: number; duration: number };
 export type KitReelProps = { reel: ResolvedReel; images: Record<string, string>; narration: KitNarration[]; logos?: Record<string, KitLogo>; theme?: string; watermark?: boolean };
@@ -45,6 +45,8 @@ function Shot({ shot, images, brand }: { shot: ResolvedShot; images: Record<stri
     case 'stat': return <StatScene scene={scene} />;
     case 'timeline': return <TimelineScene scene={scene} />;
     case 'diagram': return <DiagramScene scene={scene} />;
+    case 'list': return <ListScene scene={scene} />;
+    case 'calc': return <CalcScene scene={scene} />;
     default: return null;
   }
 }
@@ -121,8 +123,9 @@ function soundCues(reel: ResolvedReel) {
       }
     }
     if (scene.kind === 'phone' && scene.side?.alert) cues.push(['sfx/buzzer.wav', shot.from + scene.side.alert.at, 0.1]);
-    if (['chart', 'compare', 'stat', 'timeline', 'diagram'].includes(scene.kind)) {
+    if (['chart', 'compare', 'stat', 'timeline', 'diagram', 'list', 'calc'].includes(scene.kind)) {
       const ats = [scene.at, scene.left?.at, scene.right?.at, ...(scene.items ?? []).map((item: any) => item.at), ...(scene.parts ?? []).map((part: any) => part.at),
+        ...(scene.steps ?? []).map((step: any) => step.at), scene.result?.at,
         ...(scene.marks ?? []).map((mark: any) => mark.at), ...(scene.context ?? []).map((item: any) => item.at), scene.note?.at, scene.verdict?.at];
       for (const at of ats) if (typeof at === 'number') cues.push(['sfx/pop.wav', shot.from + at, 0.16]);
     }
