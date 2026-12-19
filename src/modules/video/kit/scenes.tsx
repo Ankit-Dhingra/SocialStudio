@@ -463,9 +463,9 @@ function SummaryScreen({ screen, compact = false }: { screen: Extract<PhoneProps
             <div key={item.label + i} style={{ display: 'flex', alignItems: 'center', gap: compact ? 8 : 10, padding: compact ? '9px 10px' : '10px 12px', borderRadius: radius(14),
               background: line(0.05), border: `${stroke(1)}px solid ${on > 0.5 ? alpha(color, 0.45) : line(0.08)}`, opacity: 0.25 + on * 0.75 }}>
               {item.icon && <div style={{ flexShrink: 0 }}><IconByName name={item.icon} size={compact ? 21 : 24} color={color} /></div>}
-              <span style={{ fontFamily: sans, fontWeight: 700, fontSize: compact ? 19 : 21, lineHeight: 1.15, color: C.ink, flex: 1, minWidth: 0, overflowWrap: 'anywhere',
+              <span style={{ fontFamily: sans, fontWeight: 700, fontSize: compact ? 19 : 21, lineHeight: 1.15, color: C.ink, flex: 1, minWidth: 0, overflowWrap: 'break-word',
                 textDecoration: struck ? 'line-through' : 'none' }}>{item.label}</span>
-              <span style={{ fontFamily: mono, fontWeight: 800, fontSize: compact ? 18 : 20, color: struck ? C.detail : color, flexShrink: 0, whiteSpace: 'nowrap',
+              <span style={{ fontFamily: mono, fontWeight: 800, fontSize: compact ? 17 : 19, lineHeight: 1.12, color: struck ? C.detail : color, flexShrink: 0, maxWidth: '46%', textAlign: 'right',
                 textDecoration: struck ? 'line-through' : 'none' }}>{item.value}</span>
             </div>
           );

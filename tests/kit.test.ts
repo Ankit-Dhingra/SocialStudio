@@ -406,10 +406,10 @@ test('qualityIssues catches generic headings, echo compare values, and vague rec
 
 test('autoFit trims over-long labels at word boundaries without dangling operators', () => {
   const fitted: any = autoFit(flowBeat([], [
-    { id: 'r', kind: 'person', label: 'Rider', sub: 'Location + availability', col: 0, row: 0 },
+    { id: 'r', kind: 'person', label: 'Rider', sub: 'Location + live rider availability status', col: 0, row: 0 },
     { id: 'b', kind: 'service', label: 'Backend', col: 0, row: 1 },
   ]));
-  assert.equal(fitted.shots[0].scene.nodes[0].sub, 'Location');
+  assert.equal(fitted.shots[0].scene.nodes[0].sub, 'Location + live rider');
 });
 
 test('new list, calc, and phone.summary blocks validate and buildChapters wires timed marks', () => {

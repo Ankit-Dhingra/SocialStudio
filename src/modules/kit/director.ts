@@ -714,7 +714,8 @@ export function singleShotSystem(genre?: string, storyPictures: StoryPictureMode
     '- **When to use `phone`:** whenever the narration explicitly mentions the viewer seeing a **phone screen, app bill, fare, order, balance, receipt, or chat**, DO show it inside a `phone` (`summary` / `chat` / `steps`). Skip `phone` only when the script has no phone/app/bill moment.',
     '- **Opening `story` hook energy:** when the narration involves an **app, order, bill, payment, phone alert, or message**, actively dramatize the opening image with believable UI storytelling props grounded in the scenario (`card` receipt/alert with optional `time`, OR a short `notifications` stack + `remaining`/`counter`/`people` when quantity matters), contrasting `accent` color on `title`/`question`, tonal `✕ / ● / ✓` `focusChip` state shifts, and `shake` on overload/twist. When the narration is **science, history, or everyday facts with NO app/payment/message moment**, never invent fake phone alerts — use crisp `title` + `accent`, tonal `focusChip` state shifts, `question`, moving `fx`, and dynamic camera framing cuts.',
     '- **`flow` choreography:** use the full renderer toolkit whenever the mechanism supports it — `twoWay` links, live `count` draining/filling stores, `break` for offline/stale/failed paths, `badge` for rules/states, `ticker` for time/clock/rate progression, `tag` for payloads/entities, and real brand `logo`s.',
-    '- **Exact visual continuity:** keep all on-screen labels/headings/values in crisp **English only** (even for Hinglish narration), include `chapters` (2–4 short labels, each ≤14 chars, hidden during `story` shots), and keep every `list`, `cards`, and `calc` shot at ≥2 items.',
+    '- **Exact visual continuity:** keep all on-screen labels/headings/values in crisp **English only** (even for Hinglish narration), include `chapters` (2–4 short labels, aim ≤14 chars, hidden during `story` shots), and keep every `list`, `cards`, and `calc` shot at ≥2 items.',
+    '- **No robotic disclaimer stamps on video:** NEVER put words like `Illustrative`, `Illustrative example`, `Simplified`, `Simplified model`, `Example values`, or `Not real formula` in headings, pills, nodes, status chips, or bottom notes — keep the visuals clean and confident (disclaimers belong in the Instagram caption).',
     '- **Strict anti-clone rule:** the reference JSON below is a DIFFERENT topic and a **quality/choreography bar ONLY**. NEVER copy its topic, character names (pick a fresh Indian name suited to this story), numbers, chat messages, `phone` screens, or `cylinder` stores unless THIS narration genuinely calls for them.',
     '- **Exact version:** set `"version": "kit/1"`.',
     storyPictures === 'two'
@@ -791,7 +792,7 @@ export function cleanSingleShotRaw(raw: any, segments: NarrationSegment[], story
     });
   }
   if (out.chapters?.labels && Array.isArray(out.chapters.labels)) {
-    out.chapters.labels = out.chapters.labels.map((l: any) => String(l ?? '').trim().slice(0, 14).trim()).filter(Boolean).slice(0, 4);
+    out.chapters.labels = out.chapters.labels.map((l: any) => String(l ?? '').trim().slice(0, 18).trim()).filter(Boolean).slice(0, 4);
     if (out.chapters.labels.length < 2) delete out.chapters;
   }
   return out;
@@ -1071,7 +1072,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
 
 /** Turns outline chapter labels into timed strip marks spread across the explanation beats (hidden on story/payoff/cta). */
 export function buildChapters(rawLabels: string[] | undefined, beats: ReelBeat[]): ReelSpec['chapters'] | undefined {
-  const labels = (rawLabels ?? []).map(label => String(label ?? '').trim().slice(0, 14).trim()).filter(Boolean).slice(0, 4);
+  const labels = (rawLabels ?? []).map(label => String(label ?? '').trim().slice(0, 18).trim()).filter(Boolean).slice(0, 4);
   if (labels.length < 2) return undefined;
   const middle = beats.slice(1, Math.max(1, beats.length - 2)).filter(beat => beat.shots[0]?.scene.kind !== 'story' && beat.shots[0]?.scene.kind !== 'cta');
   if (!middle.length) return undefined;

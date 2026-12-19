@@ -76,7 +76,7 @@ const generalExamples: Partial<Record<string, string>> = {
   "series": [ { "label": "Invested", "tone": "amber", "values": [0, 3, 6, 9, 12] }, { "label": "Total", "tone": "green", "values": [0, 4.1, 11.6, 25.2, 50] } ],
   "at": "3@0", "until": "3@14",
   "marks": [ { "index": 2, "series": 1, "text": "₹6L → ~₹12L", "tone": "cyan", "at": "3@7" }, { "index": 3, "series": 1, "text": "₹25L", "tone": "amber", "at": "3@11" } ],
-  "note": { "text": "Illustrative 12% example", "tone": "white", "at": "3@2" } }`,
+  "note": { "text": "Compounding drives later gains", "tone": "white", "at": "3@2" } }`,
 
   compare: `{ "kind": "compare", "title": { "text": "Early vs late growth" },
   "left": { "label": "First 15 yrs", "value": "~₹25L", "sub": "Years 0–15", "amount": 25, "icon": "hourglass", "tone": "cyan", "at": "4@2" },
@@ -90,7 +90,7 @@ const generalExamples: Partial<Record<string, string>> = {
     { "label": "Feedback", "sub": "Multiplies effect", "icon": "trending-up", "tone": "green", "at": "2@8" },
     { "label": "Limit", "sub": "Real-world cap", "icon": "gauge", "tone": "amber", "at": "2@12" }
   ],
-  "note": { "text": "Simplified model", "tone": "cyan", "at": "2@14" } }`,
+  "note": { "text": "All parts interact together", "tone": "cyan", "at": "2@14" } }`,
 };
 
 /** Returns a concise genre-safe structural quality reference for the given scene kind (if available). */

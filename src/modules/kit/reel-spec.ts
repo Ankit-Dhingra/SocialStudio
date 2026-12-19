@@ -67,15 +67,15 @@ const phoneScene = z.strictObject({
   app: z.strictObject({ name: short(20), logo: z.string().optional() }),
   screen: z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('steps'), counter: z.strictObject({ to: z.number().int(), label: short(12), at: cue }).optional(),
-      items: z.array(z.strictObject({ label: short(18), icon: stepIcon.optional(), tag: short(8).optional(), tone, at: cue })).min(1).max(5),
+      items: z.array(z.strictObject({ label: short(26), icon: stepIcon.optional(), tag: short(14).optional(), tone, at: cue })).min(1).max(5),
       result: z.strictObject({ text: short(32), tone, at: cue }).optional() }),
     z.strictObject({ type: z.literal('chat'), title: short(16).optional(),
       items: z.array(z.strictObject({ who: short(16), text: short(28), time: short(14), logo: z.string().optional() })).min(1).max(6),
       highlightAt: cue.optional(), flip: z.strictObject({ to: short(14), at: cue, tone }).optional() }),
     z.strictObject({ type: z.literal('summary'),
-      heroLabel: short(18).optional(), heroValue: short(14), heroTone: tone.optional(),
-      change: z.strictObject({ to: short(14), tone, at: cue }).optional(),
-      items: z.array(z.strictObject({ label: short(26), value: short(14), icon: icon.optional(), tone: tone.optional(), at: cue, strikeAt: cue.optional() })).min(1).max(5),
+      heroLabel: short(18).optional(), heroValue: short(22), heroTone: tone.optional(),
+      change: z.strictObject({ to: short(22), tone, at: cue }).optional(),
+      items: z.array(z.strictObject({ label: short(26), value: short(22), icon: icon.optional(), tone: tone.optional(), at: cue, strikeAt: cue.optional() })).min(1).max(5),
       status: z.strictObject({ text: short(22), tone, at: cue }).optional() }),
   ]),
   side: z.strictObject({
@@ -105,20 +105,20 @@ const flowEvent = z.discriminatedUnion('type', [
     every: z.number().int().min(2).max(30).optional(), fail: z.boolean().optional().describe('Stops halfway and turns red'),
     holdUntil: cue.optional() }),
   z.strictObject({ type: z.literal('state'), node: short(20), state: z.enum(['idle', 'active', 'processing', 'success', 'warning', 'error']),
-    sub: short(26).optional(), at: cue }),
+    sub: short(34).optional(), at: cue }),
   z.strictObject({ type: z.literal('count'), node: short(20), from: z.number().int().optional(), to: z.number().int(), at: cue, until: cue.optional() }),
-  z.strictObject({ type: z.literal('badge'), node: short(20), text: short(20), tone, at: cue, until: cue.optional() }),
+  z.strictObject({ type: z.literal('badge'), node: short(20), text: short(26), tone, at: cue, until: cue.optional() }),
   z.strictObject({ type: z.literal('break'), from: short(20), to: short(20), at: cue, until: cue.optional() }),
   z.strictObject({ type: z.literal('note'), text: short(36), tone, solid: z.boolean().optional(), place: z.enum(['bottom', 'left']).optional(),
     sub: short(40).optional(), strike: z.boolean().optional(), at: cue, until: cue.optional() }),
-  z.strictObject({ type: z.literal('tag'), node: short(20), text: short(18), tone: tone.optional(), lock: z.boolean().optional(), at: cue, until: cue.optional() }),
+  z.strictObject({ type: z.literal('tag'), node: short(20), text: short(24), tone: tone.optional(), lock: z.boolean().optional(), at: cue, until: cue.optional() }),
 ]);
 const flowScene = z.strictObject({
   kind: z.literal('flow'),
   titles: z.array(title.extend({ at: cue.optional() })).min(1).max(4).describe('A later title replaces the earlier one at its cue'),
   frame: z.enum(['none', 'phone']).optional().describe('phone = the whole flow happens inside the user device'),
   nodes: z.array(z.strictObject({
-    id: short(20), kind: nodeKind, label: short(20), sub: short(22).optional(), logo: z.string().optional(), icon: icon.optional(),
+    id: short(20), kind: nodeKind, label: short(26), sub: short(30).optional(), logo: z.string().optional(), icon: icon.optional(),
     look: z.enum(storeLooks).optional().describe('store nodes only: how the container is drawn'),
     col: z.number().int().min(0).max(1), row: z.number().int().min(0).max(2), at: cue.optional(),
   })).min(1).max(5),
@@ -135,7 +135,7 @@ const recordScene = z.strictObject({
   kind: z.literal('record'),
   title,
   header: z.strictObject({ who: short(20), text: short(32), logo: z.string().optional() }),
-  fields: z.array(z.strictObject({ key: short(16), value: short(18), tone, at: cue.optional(), lockAt: cue.optional(), strikeAt: cue.optional() })).min(1).max(5),
+  fields: z.array(z.strictObject({ key: short(16), value: short(28), tone, at: cue.optional(), lockAt: cue.optional(), strikeAt: cue.optional() })).min(1).max(5),
   timeline: z.strictObject({ from: short(10), to: short(10), note: short(20).optional(), at: cue, endAt: cue }).optional(),
   note: z.strictObject({ text: short(36), tone, at: cue }).optional(),
 });
@@ -171,7 +171,7 @@ const chartScene = z.strictObject({
 });
 
 // ---------------------------------------------------------------- compare (A vs B)
-const compareSide = z.strictObject({ label: short(18), value: short(14), sub: short(28).optional(), amount: z.number().nonnegative().optional(),
+const compareSide = z.strictObject({ label: short(18), value: short(22), sub: short(28).optional(), amount: z.number().nonnegative().optional(),
   icon: icon.optional(), logo: z.string().optional(), tone, at: cue });
 const compareScene = z.strictObject({
   kind: z.literal('compare'),
@@ -203,7 +203,7 @@ const diagramScene = z.strictObject({
   kind: z.literal('diagram'),
   title,
   center: z.strictObject({ label: short(20), sub: short(24).optional(), icon: icon.optional(), logo: z.string().optional(), tone: tone.optional(), at: cue.optional() }),
-  parts: z.array(z.strictObject({ label: short(18), sub: short(26).optional(), icon: icon.optional(), tone, at: cue })).min(2).max(6),
+  parts: z.array(z.strictObject({ label: short(26), sub: short(34).optional(), icon: icon.optional(), tone, at: cue })).min(2).max(6),
   note: z.strictObject({ text: short(36), tone, at: cue }).optional(),
 });
 
@@ -213,7 +213,7 @@ const listScene = z.strictObject({
   title,
   numbered: z.boolean().optional().describe('true = 1, 2, 3 rank badges; false/omit = icon or check badges'),
   items: z.array(z.strictObject({
-    label: short(34), sub: short(32).optional(), value: short(12).optional().describe('Short right-side badge, e.g. "3×", "₹500", "1853"'),
+    label: short(34), sub: short(32).optional(), value: short(18).optional().describe('Short right-side badge, e.g. "3×", "₹500", "1853"'),
     icon: icon.optional(), logo: z.string().optional(), tone, at: cue, highlightAt: cue.optional(),
   })).min(2).max(6),
   note: z.strictObject({ text: short(36), tone, at: cue }).optional(),
@@ -252,7 +252,7 @@ export const reelSpec = z.strictObject({
     place: z.literal('new').optional().describe('Drawn from the reference for the people and style only: the moment happens somewhere else (or years later)'),
   })).max(10)
     .describe('Story images. prompt = image-generation prompt (scene only; the channel style is added automatically)'),
-  chapters: z.strictObject({ labels: z.array(short(14)).min(2).max(4), until: cue.optional(),
+  chapters: z.strictObject({ labels: z.array(short(18)).min(2).max(4), until: cue.optional(),
     marks: z.array(z.strictObject({ index: z.number().int().min(-1).max(3), at: cue })).min(1)
       .describe('From each cue the strip highlights labels[index]; -1 shows the strip with nothing highlighted') }).optional(),
   beats: z.array(reelBeat).min(1),
