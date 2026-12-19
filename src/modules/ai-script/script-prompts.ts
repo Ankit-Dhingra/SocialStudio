@@ -376,6 +376,7 @@ ${list(profile.fields.solution)}
 
 ### \`tech_explained\` (roughly 30–70 seconds, 115–135 words) — the explanation
 ${list(profile.fields.tech_explained)}
+- **Go one layer deeper than the obvious textbook answer:** highlight the non-obvious real-world mechanism, trade-off, hidden constraint, or surprising cause behind what people see (a compounding/rule effect in finance, a deeper physical force in science, the hidden biological/material reason in facts, or the structural incentive/turning point in history) — only when factually sound, never inventing unverified claims.
 - Whenever quantities, money, time, or ratios make the idea easier to picture, walk through **one simple, clearly-framed illustrative example** with realistic rounded numbers ("मान लो" / "example के लिए"). Never invent official facts or hardcode the same numbers across unrelated topics.
 - Explain each new term in plain words before the next one arrives; never five ideas in one sentence.
 

@@ -5,7 +5,7 @@ import { cleanPastedText } from '../dashboard/src/lib/paste-clean.js';
 import { KitCueError, cueFrame, normalizeSpec, resolveReel, type NarrationSegment } from '../src/modules/kit/resolve.js';
 import { contentShift, designedTitleBottom, titleMetrics } from '../src/modules/kit/title-metrics.js';
 import { applyPronunciations, riskyWords } from '../src/modules/tts/pronunciations.js';
-import { autoFit, buildChapters, cleanDisplayPunctuation, repairOutlineBeats, devanagariHeadingIssues, dropEchoLabels, qualityIssues, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
+import { autoFit, buildChapters, cleanDisplayPunctuation, cleanSingleShotRaw, repairOutlineBeats, devanagariHeadingIssues, dropEchoLabels, qualityIssues, runAutomaticDirector, wrapFlatShots, clampCues, fillShotCuts, fixIcons, romanizeScreenText, useSparePoses } from '../src/modules/kit/director.js';
 import { reelBeat } from '../src/modules/kit/reel-spec.js';
 import { toHinglish } from '../src/modules/video/hinglish-text.js';
 
@@ -477,4 +477,76 @@ test('qualityIssues flags a long static shot with too few teaching cues and allo
     ],
   };
   assert.deepEqual(qualityIssues(split, longSegs), []);
+});
+
+test('cleanSingleShotRaw deterministically strips shots[0].at, empty card.time, caps shots/titles, and allows phone.steps Lucide icons', () => {
+  const segs: NarrationSegment[] = [
+    { start: 0, duration: 90, words: ['one', 'two', 'three', 'four'], wordFrames: [0, 20, 40, 60] },
+    { start: 90, duration: 90, words: ['five', 'six', 'seven', 'eight'], wordFrames: [0, 20, 40, 60] },
+  ];
+  const raw = {
+    version: '2',
+    header: { series: 'TEST', topic: 'Topic', brand: 'DYC' },
+    assets: [{ id: 'a', prompt: 'Wide scene of desk.' }, { id: 'b', prompt: 'Close scene of phone.' }],
+    beats: [
+      {
+        scenes: [0, 0],
+        shots: [{
+          at: '0@1',
+          scene: { kind: 'story', image: 'story', focus: { x: 0.5, y: 0.5 }, card: { who: 'Alert', text: 'Updated', time: '   ', at: '0@1' } },
+        }],
+      },
+      {
+        scenes: [1, 1],
+        shots: [
+          { at: '1@0', scene: { kind: 'phone', title: { text: 'Steps' }, app: { name: 'App' }, screen: { type: 'steps', items: [{ label: 'Check', icon: 'map-pin', tone: 'cyan', at: '1@1' }], result: { text: 'Sent for bank verification', tone: 'green', at: '1@2' } } } },
+          { at: '1@1', scene: { kind: 'flow', titles: [{ text: 'T1' }, { text: 'T2' }, { text: 'T3' }, { text: 'T4' }, { text: 'T5' }], nodes: [{ id: 'a', kind: 'service', label: 'A', col: 0, row: 0 }, { id: 'b', kind: 'service', label: 'B', col: 0, row: 1 }], links: [{ from: 'a', to: 'b' }], events: [] } },
+          { at: '1@2', scene: { kind: 'cta', kicker: 'K', line: 'L', followAt: '1@3' } },
+          { at: '1@3', scene: { kind: 'cta', kicker: 'K', line: 'L', followAt: '1@3' } },
+        ],
+      },
+    ],
+  };
+  const cleaned = cleanSingleShotRaw(raw, segs, 'two', 'tech');
+  assert.equal(cleaned.version, 'kit/1');
+  assert.equal(cleaned.beats[0].shots[0].at, undefined);
+  assert.equal(cleaned.beats[0].shots[0].scene.card.time, undefined);
+  assert.equal(cleaned.beats[1].shots.length, 3);
+  assert.equal(cleaned.beats[1].shots[0].at, undefined);
+  assert.equal(cleaned.beats[1].shots[0].scene.screen.items[0].icon, 'map-pin');
+  assert.equal(cleaned.beats[1].shots[0].scene.screen.result.text, 'Sent for bank verification');
+  assert.equal(cleaned.beats[1].shots[1].scene.titles.length, 4);
+});
+
+test('single-shot repairs only the failed beat and keeps valid beats intact', async () => {
+  const session: any = {
+    id: 'test_partial',
+    topic: 'Test',
+    genre: 'tech',
+    brand: 'DYC',
+    storyboard: { title: 'Test', scenes: [{ type: 'hook', narration: 'ek do teen' }, { type: 'cta', narration: 'follow karo' }] },
+    timeline: { segments: [{ startFrame: 0, durationInFrames: 90, wordFrames: [0, 30, 60] }, { startFrame: 90, durationInFrames: 90, wordFrames: [0, 30] }] },
+  };
+  let calls = 0;
+  const mockAi = {
+    name: 'mock',
+    json: async () => {
+      calls += 1;
+      if (calls === 1) {
+        return JSON.stringify({
+          version: 'kit/1',
+          header: { series: 'SYS', topic: 'Test', brand: 'DYC' },
+          assets: [{ id: 'story', prompt: 'Wide scene of a desk with a phone.' }, { id: 'story-2', reference: 'story', prompt: 'Close view of the phone screen.' }],
+          beats: [
+            { scenes: [0, 0], shots: [{ scene: { kind: 'story', image: 'story', focus: { x: 0.5, y: 0.5 } } }] },
+            { scenes: [1, 1], shots: [{ scene: { kind: 'cta', kicker: 'K', line: 'L', followAt: '99@99' } }] },
+          ],
+        });
+      }
+      return JSON.stringify({ scenes: [1, 1], shots: [{ scene: { kind: 'cta', kicker: 'K', line: 'L', followAt: '1@1' } }] });
+    },
+  };
+  const res = await runAutomaticDirector(session, () => {}, { directorMode: 'single', storyPictures: 'two', clients: { ai: mockAi } });
+  assert.equal(calls, 2, 'must repair only the 1 failed beat without re-running valid beat 0 or outline');
+  assert.equal(res.spec.beats.length, 2);
 });

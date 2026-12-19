@@ -85,7 +85,7 @@ export const kindGuides: Record<string, string> = {
   "app": { "name": "≤20", "logo": "<logo>" },
   "screen": { "type": "steps", "counter": { "to": 1000, "label": "≤12", "at": cue },
               "items": [ { "label": "≤18", "icon": "<icon> or 1 emoji", "tag": "≤8", "tone": "<tone>", "at": cue } ×1–5 ],
-              "result": { "text": "≤20", "tone": "red", "at": cue } }
+              "result": { "text": "≤32", "tone": "red", "at": cue } }
         OR { "type": "chat", "title": "≤16", "items": [ { "who": "≤16", "text": "≤28", "time": "≤14", "logo": "<brand if the sender is a company>" } ×1–6 ],
               "highlightAt": cue, "flip": { "to": "≤14", "at": cue, "tone": "red" } }     // flip = every time changes (wrong-time bugs, price changes)
         OR { "type": "summary", "heroLabel": "≤18", "heroValue": "≤14", "heroTone": "<tone>", "change": { "to": "≤14", "tone": "<tone>", "at": cue },

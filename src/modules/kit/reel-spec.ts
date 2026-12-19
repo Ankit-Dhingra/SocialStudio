@@ -68,7 +68,7 @@ const phoneScene = z.strictObject({
   screen: z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('steps'), counter: z.strictObject({ to: z.number().int(), label: short(12), at: cue }).optional(),
       items: z.array(z.strictObject({ label: short(18), icon: stepIcon.optional(), tag: short(8).optional(), tone, at: cue })).min(1).max(5),
-      result: z.strictObject({ text: short(20), tone, at: cue }).optional() }),
+      result: z.strictObject({ text: short(32), tone, at: cue }).optional() }),
     z.strictObject({ type: z.literal('chat'), title: short(16).optional(),
       items: z.array(z.strictObject({ who: short(16), text: short(28), time: short(14), logo: z.string().optional() })).min(1).max(6),
       highlightAt: cue.optional(), flip: z.strictObject({ to: short(14), at: cue, tone }).optional() }),

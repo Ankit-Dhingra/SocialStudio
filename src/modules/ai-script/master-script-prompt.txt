@@ -82,6 +82,7 @@ Every reel MUST progress in this exact causal order:
 - Limit the story to ONE primary concept and at most 2–3 supporting concepts. Every mentioned technology must have a reason to be there.
 - Whenever quantities, money, time, or ratios make the mechanism easier to picture, walk through **one simple, clearly-framed illustrative example** with realistic rounded numbers (introduced naturally with `मान लो` or `example के लिए`). Never present illustrative numbers as official company facts, and never hardcode the same numbers across unrelated topics.
 - Include **one meaningful real-world limitation or production failure mode** (stale location, duplicated events, retries, race conditions, delayed updates, cache staleness, etc.) and explain both the wrong outcome and a mitigation **if it fits the learning goal**. Never add an unrelated edge case just to seem advanced.
+- **Go one layer deeper than the obvious explanation:** reveal the non-obvious real-world mechanism, shortcut, trade-off, or hidden step that makes experts think *"Oh, THAT's how it actually works!"* (for example: deferred/batched settlement instead of instant fund movement, local vs global state, queues, indexes, caches, retries, or physical bottlenecks) — only when accurate and grounded in real systems, never inventing unverified internals.
 - Explain terms when they first appear, in plain language, before proceeding. Avoid five concepts in one sentence.
 - Keep the teaching concrete enough that a developer could sketch the data flow after hearing it once.
 

@@ -743,7 +743,7 @@ function finalizeSpec(spec: ReelSpec, segments: NarrationSegment[], genre?: stri
   return useSparePoses({ ...spec, ...(chapters ? { chapters } : { chapters: undefined }) }, segments);
 }
 
-function cleanSingleShotRaw(raw: any, segments: NarrationSegment[], storyPictures: StoryPictureMode, genre?: string) {
+export function cleanSingleShotRaw(raw: any, segments: NarrationSegment[], storyPictures: StoryPictureMode, genre?: string) {
   if (!raw || typeof raw !== 'object') return raw;
   const out = { ...raw, version: 'kit/1' };
   if (Array.isArray(out.assets)) {
@@ -761,17 +761,31 @@ function cleanSingleShotRaw(raw: any, segments: NarrationSegment[], storyPicture
   if (Array.isArray(out.beats)) {
     out.beats = out.beats.map((b: any) => {
       if (!b || typeof b !== 'object') return b;
-      const cleaned = autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(dropEchoLabels(fixIcons(cleanDisplayPunctuation(wrapFlatShots(b))))), segments), segments), assetIds));
-      if (Array.isArray(cleaned?.shots) && cleaned.shots[0] && cleaned.shots[0].at !== undefined) {
-        delete cleaned.shots[0].at;
-      }
-      if (Array.isArray(cleaned?.shots)) {
-        for (const sh of cleaned.shots) {
-          if (sh?.scene?.kind === 'cta') {
-            sh.scene.kicker = genreOf(genre).ctaKicker;
-            sh.scene.line = genreOf(genre).ctaLineEnglish;
+      const pre = wrapFlatShots({ ...b });
+      if (Array.isArray(pre.shots)) {
+        // Deterministically repair harmless structural slips before validation/autoFit so we never pay an AI retry for them.
+        if (pre.shots.length > 3) pre.shots = pre.shots.slice(0, 3);
+        if (pre.shots[0] && pre.shots[0].at !== undefined) delete pre.shots[0].at;
+        for (const sh of pre.shots) {
+          const sc = sh?.scene;
+          if (!sc || typeof sc !== 'object') continue;
+          if (sc.kind === 'story' && sc.card && (typeof sc.card.time !== 'string' || !sc.card.time.trim())) {
+            delete sc.card.time;
+          }
+          if (sc.kind === 'flow' && Array.isArray(sc.titles) && sc.titles.length > 4) {
+            // Keep first, last, and two evenly spaced middle title swaps.
+            const last = sc.titles.length - 1;
+            sc.titles = [sc.titles[0], sc.titles[Math.floor(last / 3)], sc.titles[Math.floor((last * 2) / 3)], sc.titles[last]];
+          }
+          if (sc.kind === 'cta') {
+            sc.kicker = genreOf(genre).ctaKicker;
+            sc.line = genreOf(genre).ctaLineEnglish;
           }
         }
+      }
+      const cleaned = autoFit(autoFixReferences(clampCues(fillShotCuts(romanizeScreenText(dropEchoLabels(fixIcons(cleanDisplayPunctuation(pre)))), segments), segments), assetIds));
+      if (Array.isArray(cleaned?.shots) && cleaned.shots[0] && cleaned.shots[0].at !== undefined) {
+        delete cleaned.shots[0].at;
       }
       return cleaned;
     });
@@ -783,12 +797,17 @@ function cleanSingleShotRaw(raw: any, segments: NarrationSegment[], storyPicture
   return out;
 }
 
+type SingleShotOutcome =
+  | { status: 'ok'; spec: ReelSpec; model: string; issues: string[] }
+  | { status: 'partial'; draft: PlanDraft; issues: string[] }
+  | { status: 'failed' };
+
 /**
  * Cost-capped single-shot planner: 1 whole-reel call on gpt-6-luna (medium by default),
  * followed by at most 1 whole-reel repair OR up to 2 targeted strict-schema beat repairs (hard cap: 3 calls total).
- * Falls back to split mode on provider outage or if the cap is exceeded.
+ * Never discards valid beats: if 1–2 beats still fail, returns a partial PlanDraft so split mode re-plans ONLY those beats.
  */
-async function runSingleShotDirector(session: ScriptSession, segments: NarrationSegment[], job: string, onProgress: (p: DirectorProgress) => void, options: DirectorOptions, storyPictures: StoryPictureMode): Promise<{ spec: ReelSpec; model: string; issues: string[] } | null> {
+async function runSingleShotDirector(session: ScriptSession, segments: NarrationSegment[], job: string, key: string, onProgress: (p: DirectorProgress) => void, options: DirectorOptions, storyPictures: StoryPictureMode): Promise<SingleShotOutcome> {
   const singleModel = process.env.SINGLE_DIRECTOR_MODEL || process.env.BEAT_MODEL || 'gpt-6-luna';
   const rawEffort = (process.env.SINGLE_DIRECTOR_EFFORT || 'medium').trim().toLowerCase();
   const singleEffort: OpenAIReasoningEffort = rawEffort === 'none' || rawEffort === 'low' || rawEffort === 'medium' || rawEffort === 'high' || rawEffort === 'xhigh' || rawEffort === 'max' ? rawEffort : 'medium';
@@ -841,7 +860,7 @@ async function runSingleShotDirector(session: ScriptSession, segments: Narration
     obj = cleanSingleShotRaw(parse(await client.json(prompt, sys, 28000, onWait)), segments, storyPictures, session.genre);
   } catch (error) {
     console.warn(`[Director] Single-shot failed (${(error as Error).message}); falling back to split mode.`);
-    return null;
+    return { status: 'failed' };
   }
 
   let check = validateWhole(obj);
@@ -882,12 +901,56 @@ async function runSingleShotDirector(session: ScriptSession, segments: Narration
     }
   }
 
-  if (!check.ok || !check.spec) {
-    console.warn(`[Director] Single-shot still invalid after retry cap (${check.msgs.slice(0, 3).join(' | ')}); falling back to split mode.`);
-    return null;
+  if (check.ok && check.spec) {
+    onProgress({ message: 'Visual plan ready.', completed: 1, total: 1 });
+    return { status: 'ok', spec: finalizeSpec(check.spec, segments, session.genre), model: client.name, issues };
   }
-  onProgress({ message: 'Visual plan ready.', completed: 1, total: 1 });
-  return { spec: finalizeSpec(check.spec, segments, session.genre), model: client.name, issues };
+
+  // Zero-waste partial fallback: keep EVERY valid beat from single-shot so split mode re-plans ONLY the missing beat(s).
+  const validDraft = buildPartialDraft(obj, key, segments, session.genre);
+  if (validDraft) {
+    const missing = validDraft.beats.filter(b => !b).length;
+    console.warn(`[Director] Single-shot keeping ${validDraft.beats.length - missing}/${validDraft.beats.length} valid beats; split mode will repair only ${missing} beat(s).`);
+    return { status: 'partial', draft: validDraft, issues };
+  }
+  console.warn(`[Director] Single-shot still invalid after retry cap (${check.msgs.slice(0, 3).join(' | ')}); falling back to split mode.`);
+  return { status: 'failed' };
+}
+
+function buildPartialDraft(obj: any, key: string, segments: NarrationSegment[], genre?: string): PlanDraft | null {
+  if (!obj || typeof obj !== 'object' || !obj.header || !Array.isArray(obj.assets) || !obj.assets.length || !Array.isArray(obj.beats) || !obj.beats.length) return null;
+  const header = {
+    series: String(obj.header.series ?? genreOf(genre).series).trim().slice(0, 28) || genreOf(genre).series,
+    topic: String(obj.header.topic ?? '').trim().slice(0, 20) || 'Reel',
+    brand: String(obj.header.brand ?? '').trim().slice(0, 28) || 'DYC Studio',
+  };
+  const assetIds = obj.assets.filter((a: any) => a?.role !== 'character' && typeof a?.id === 'string').map((a: any) => a.id);
+  if (!assetIds.length) return null;
+  let expected = 0;
+  const outlineBeats: Outline['beats'] = [];
+  const keptBeats: Array<ReelBeat | null> = [];
+  for (const rawBeat of obj.beats) {
+    if (!rawBeat || !Array.isArray(rawBeat.scenes) || rawBeat.scenes.length !== 2) return null;
+    const [first, last] = rawBeat.scenes.map(Number);
+    if (!Number.isInteger(first) || !Number.isInteger(last) || first !== expected || last < first || last >= segments.length) return null;
+    expected = last + 1;
+    const kind = String(rawBeat.shots?.[0]?.scene?.kind ?? 'cards');
+    const intent = String(rawBeat.shots?.[0]?.scene?.title?.text ?? rawBeat.shots?.[0]?.scene?.titles?.[0]?.text ?? `Explain scenes ${first}–${last}`).trim().slice(0, 120);
+    outlineBeats.push({ scenes: [first, last], kind, intent });
+    const parsedBeat = reelBeat.safeParse(rawBeat);
+    if (parsedBeat.success) {
+      const checked = validateBeat(parsedBeat.data, assetIds, segments, [first, last]);
+      keptBeats.push(checked.beat && !checked.issues.length ? checked.beat : null);
+    } else {
+      keptBeats.push(null);
+    }
+  }
+  if (expected !== segments.length || keptBeats.every(b => b === null)) return null;
+  return {
+    key,
+    outline: { header, assets: obj.assets, ...(obj.chapters?.labels ? { chapters: obj.chapters } : {}), beats: outlineBeats },
+    beats: keptBeats,
+  };
 }
 
 export async function runAutomaticDirector(session: ScriptSession, onProgress: (p: DirectorProgress) => void, options: DirectorOptions = {}): Promise<{ spec: ReelSpec; model: string; issues: string[] }> {
@@ -895,17 +958,23 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
   const mode = options.directorMode ?? (clients ? 'split' : directorMode());
   const segments = segmentsFromSession(session as any);
   const job = directorJob(session, segments);
-  if (mode === 'single' && !draft) {
-    const single = await runSingleShotDirector(session, segments, job, onProgress, options, storyPictures);
-    if (single) return single;
+  const key = planDraftKey(session, segments);
+  let activeDraft = draft;
+  const carriedIssues: string[] = [];
+  if (mode === 'single' && !activeDraft) {
+    const single = await runSingleShotDirector(session, segments, job, key, onProgress, options, storyPictures);
+    if (single.status === 'ok') return { spec: single.spec, model: single.model, issues: single.issues };
+    if (single.status === 'partial') {
+      activeDraft = single.draft;
+      carriedIssues.push(...single.issues, `Kept ${single.draft.beats.filter(Boolean).length}/${single.draft.beats.length} valid single-shot beats; repaired only the rest.`);
+    }
   }
   const ai = clients?.ai ?? provider();
   const beatAi = clients?.ai ?? (ai.name.startsWith('openai:')
     ? provider('openai', process.env.BEAT_MODEL || 'gpt-6-luna', reasoningEffort())
     : ai);
   const backup = clients ? clients.backup : backupProvider(ai.name);
-  const key = planDraftKey(session, segments);
-  const resume = draft?.key === key && draft.beats.length === draft.outline.beats.length ? draft : undefined;
+  const resume = activeDraft?.key === key && activeDraft.beats.length === activeDraft.outline.beats.length ? activeDraft : undefined;
   const planned = resume?.outline ? { outline: resume.outline, usedBackup: false } : await planOutline(ai, backup, session, segments, job, onProgress, storyPictures);
   const { outline } = planned;
   // If the outline already had to switch to backup due to a primary outage/quota error, keep beats on backup for this run.
@@ -914,7 +983,7 @@ export async function runAutomaticDirector(session: ScriptSession, onProgress: (
   // Character sheets are references only; beats show the scene images.
   const assetIds = outline.assets.filter(asset => asset.role !== 'character').map(asset => asset.id);
   const beats: Array<ReelBeat | null> = resume ? [...resume.beats] : outline.beats.map(() => null);
-  const issues: string[] = [];
+  const issues: string[] = [...carriedIssues];
   const plan = outline.beats.map((beat, i) => `${i}. scenes ${beat.scenes.join('–')} · ${beat.kind}: ${beat.intent}`).join('\n');
   const total = outline.beats.length;
   const doneCount = () => beats.filter(Boolean).length;

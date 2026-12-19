@@ -694,10 +694,12 @@ export class MasterScriptService {
     // 1. Try OpenAI first if key is available (read dynamically so env updates take effect immediately)
     const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
     const scriptModel = (process.env.SCRIPT_MODEL || process.env.OPENAI_MODEL || 'gpt-6.1-terra').trim() || 'gpt-6.1-terra';
+    const rawEffort = (process.env.SCRIPT_REASONING_EFFORT || 'low').trim().toLowerCase();
+    const reasoningEffort = (['none', 'low', 'medium', 'high', 'xhigh', 'max'].includes(rawEffort) ? rawEffort : 'low') as 'none' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
     if (openaiKey) {
       try {
         const openai = new OpenAIProvider(openaiKey, scriptModel);
-        const options = { maxOutputTokens: 8192, timeoutMs: 120_000, retries: 2, ...(responseJsonSchema ? { responseJsonSchema } : {}) };
+        const options = { maxOutputTokens: 8192, reasoningEffort, timeoutMs: 120_000, retries: 2, ...(responseJsonSchema ? { responseJsonSchema } : {}) };
         // JSON mode / strict schema needs the word "JSON" in the request; every script, version and caption prompt asks for it.
         return responseJsonSchema || /json/i.test(`${systemInstruction}\n${prompt}`)
           ? await openai.generateJSON(prompt, systemInstruction, options)

@@ -410,8 +410,8 @@ function StepsScreen({ screen }: { screen: Extract<PhoneProps['screen'], { type:
           </div>
         );
       })}
-      {screen.result && f >= screen.result.at && <div style={{ marginTop: 'auto', textAlign: 'center', fontFamily: sans, fontWeight: 900, fontSize: 40,
-        color: toneColor(screen.result.tone), opacity: result }}>{screen.result.text}</div>}
+      {screen.result && f >= screen.result.at && <div style={{ marginTop: 'auto', textAlign: 'center', fontFamily: sans, fontWeight: 900,
+        fontSize: screen.result.text.length > 22 ? 28 : 36, lineHeight: 1.15, color: toneColor(screen.result.tone), opacity: result }}>{screen.result.text}</div>}
     </>
   );
 }
@@ -447,9 +447,11 @@ function SummaryScreen({ screen, compact = false }: { screen: Extract<PhoneProps
       <div style={{ padding: '14px 16px', borderRadius: radius(20), background: C.elevated, border: `${stroke(2)}px solid ${changed ? heroColor : line(0.14)}`,
         boxShadow: changed ? glow(heroColor, 24, '44') : 'none', textAlign: 'center' }}>
         {screen.heroLabel && <div style={{ fontFamily: mono, fontSize: 20, letterSpacing: 1.5, color: C.secondary }}>{screen.heroLabel.toUpperCase()}</div>}
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
-          {changed && <span style={{ fontFamily: mono, fontWeight: 700, fontSize: 26, color: C.detail, textDecoration: 'line-through' }}>{screen.heroValue}</span>}
-          <span style={{ fontFamily: mono, fontWeight: 900, fontSize: changed ? 42 : 46, color: heroColor, lineHeight: 1.05 }}>{changed ? screen.change!.to : screen.heroValue}</span>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', flexWrap: 'nowrap', gap: 10, marginTop: 4 }}>
+          {changed && <span style={{ fontFamily: mono, fontWeight: 700, whiteSpace: 'nowrap',
+            fontSize: (screen.heroValue.length + screen.change!.to.length) > 12 ? 19 : 24, color: C.detail, textDecoration: 'line-through' }}>{screen.heroValue}</span>}
+          <span style={{ fontFamily: mono, fontWeight: 900, whiteSpace: 'nowrap', lineHeight: 1.05, color: heroColor,
+            fontSize: changed ? ((screen.heroValue.length + screen.change!.to.length) > 12 ? 30 : 38) : (screen.heroValue.length > 10 ? 36 : 46) }}>{changed ? screen.change!.to : screen.heroValue}</span>
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -482,9 +484,9 @@ function Notes({ notes, top, left = 60, width, centered }: { notes?: Array<{ tex
   const frame = useCurrentFrame();
   if (!notes?.length) return null;
   if (centered) {
-    // Only stack currently active notes, upward from `top`, so expired notes never push later ones into captions.
-    const visible = notes.filter(n => frame >= (n.at ?? 0) && (n.until === undefined || frame < n.until));
-    return <>{visible.map((note, i) => <NoteChip key={`${note.at}-${note.text}`} note={note} top={top - (visible.length - 1 - i) * 72} left={left} width={width} centered />)}</>;
+    // Show at most 1 active bottom note (latest replaces earlier, like focusChip) so notes can never stack into content above.
+    const latestNote = notes.filter(n => frame >= (n.at ?? 0) && (n.until === undefined || frame < n.until)).at(-1);
+    return latestNote ? <NoteChip key={`${latestNote.at}-${latestNote.text}`} note={latestNote} top={top} left={left} width={width} centered /> : null;
   }
   return <>{notes.map((note, i) => <NoteChip key={i} note={note} top={top + i * (width ? 200 : 76)} left={left} width={width} />)}</>;
 }
@@ -503,8 +505,8 @@ function NoteChip({ note, top, left, width, centered }: { note: { text: string; 
   }
   if (centered) {
     return (
-      <div style={{ position: 'absolute', left: 60, right: 60, top, display: 'flex', justifyContent: 'center', opacity: shown }}>
-        <Chip color={color} solid={note.solid} size={30}>{note.text}</Chip>
+      <div style={{ position: 'absolute', left: 50, right: 50, top, display: 'flex', justifyContent: 'center', opacity: shown }}>
+        <Chip color={color} solid={note.solid} size={note.text.length > 30 ? 26 : 29} style={{ whiteSpace: 'normal', textAlign: 'center', maxWidth: 940 }}>{note.text}</Chip>
       </div>
     );
   }
@@ -575,7 +577,8 @@ type Box = { x: number; y: number; w: number; h: number };
 function layout(scene: FlowProps): Map<string, Box> {
   const inPhone = scene.frame === 'phone';
   const cols = scene.lists?.length ? [300, 300] : [300, 760];
-  const rows = inPhone ? [640, 860, 1130] : [545, 845, 1160];
+  const hasRow2Store = scene.nodes.some(n => n.row === 2 && n.kind === 'store');
+  const rows = inPhone ? [640, 860, 1130] : hasRow2Store ? [495, 775, 1065] : [545, 845, 1160];
   // Nodes that all sit in one column are centred rather than left on one side of an empty screen.
   const oneColumn = !scene.lists?.length && new Set(scene.nodes.map(node => node.col)).size === 1;
   return new Map(scene.nodes.map(node => {
@@ -609,7 +612,9 @@ export function FlowScene({ scene }: { scene: FlowProps }) {
   const titleShift = contentShift(scene.titles);
   const used = [...boxes.values()];
   const flowTop = Math.min(...used.map(box => box.y - box.h / 2));
-  const flowShift = titleShift + (inPhone || scene.lists?.length || scene.ticker?.length ? 0
+  // Keep the bottom note clear of row-2 tall stores even when a 2-line title shifts BelowTitle down.
+  const hasRow2Store = scene.nodes.some(n => n.row === 2 && n.kind === 'store');
+  const flowShift = titleShift + (inPhone || scene.lists?.length || scene.ticker?.length || hasRow2Store ? 0
     : fitOffset(Math.max(...used.map(box => box.y + box.h / 2)) - flowTop, flowTop, titleShift));
   const linkOf = (from: string, to: string) => scene.links.find(l => (l.from === from && l.to === to) || (l.from === to && l.to === from));
   const pathFor = (from: string, to: string) => {
@@ -868,7 +873,7 @@ function RecordField({ field }: { field: RecordProps['fields'][number] }) {
   const struck = field.strikeAt !== undefined && f >= field.strikeAt;
   const color = toneColor(field.tone);
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 22px', borderRadius: radius(18),
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', borderRadius: radius(18),
       background: line(0.04), border: `${stroke(2)}px solid ${on > 0.5 ? color : line(0.08)}`, boxShadow: on > 0.5 ? glow(color, 26, '44') : 'none' }}>
       <span style={{ fontFamily: mono, fontSize: 30, color: C.secondary }}>{field.key}</span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 12, fontFamily: mono, fontWeight: 800, fontSize: 32, color: on > 0.5 ? color : C.detail,
