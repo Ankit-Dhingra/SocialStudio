@@ -288,7 +288,7 @@ export function manualDirectorPrompt(session: ScriptSession, options: { withGuid
   const parts = options.withGuide
     ? [fullGuide(session.genre), '## Complete example (a different topic; copy the quality, not the content)\n```json\n' + exampleSpec() + '\n```', '---', '# THIS REEL', directorJob(session), task]
     : ['Use the "Behind The Tech — Visual Director" guide and the example reel from this project\'s sources. This reel\'s genre overrides the guide\'s tech defaults:',
-      genreGuide(session.genre), kindGuides.chart, kindGuides.compare, kindGuides.stat, kindGuides.timeline, kindGuides.diagram, '# THIS REEL', directorJob(session), task];
+      genreGuide(session.genre), kindGuides.chart, kindGuides.compare, kindGuides.stat, kindGuides.timeline, kindGuides.diagram, kindGuides.list, kindGuides.calc, '# THIS REEL', directorJob(session), task];
   return parts.join('\n\n');
 }
 
